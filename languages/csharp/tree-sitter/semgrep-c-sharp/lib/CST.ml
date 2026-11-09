@@ -573,6 +573,7 @@ and bracketed_argument_list = (
     Token.t (* "[" *)
   * argument
   * (Token.t (* "," *) * argument) list (* zero or more *)
+  * Token.t (* "," *) option
   * Token.t (* "]" *)
 )
 

@@ -1355,7 +1355,7 @@ and map_block (env : env) ((v1, v2, v3) : CST.block) =
   let v3 = (* "}" *) token env v3 in
   R.Tuple [v1; v2; v3]
 
-and map_bracketed_argument_list (env : env) ((v1, v2, v3, v4) : CST.bracketed_argument_list) =
+and map_bracketed_argument_list (env : env) ((v1, v2, v3, v4, v5) : CST.bracketed_argument_list) =
   let v1 = (* "[" *) token env v1 in
   let v2 = map_argument env v2 in
   let v3 =
@@ -1365,8 +1365,15 @@ and map_bracketed_argument_list (env : env) ((v1, v2, v3, v4) : CST.bracketed_ar
       R.Tuple [v1; v2]
     ) v3)
   in
-  let v4 = (* "]" *) token env v4 in
-  R.Tuple [v1; v2; v3; v4]
+  let v4 =
+    (match v4 with
+    | Some tok -> R.Option (Some (
+        (* "," *) token env tok
+      ))
+    | None -> R.Option None)
+  in
+  let v5 = (* "]" *) token env v5 in
+  R.Tuple [v1; v2; v3; v4; v5]
 
 and map_case_pattern_switch_label (env : env) ((v1, v2, v3, v4) : CST.case_pattern_switch_label) =
   let v1 = (* "case" *) token env v1 in
