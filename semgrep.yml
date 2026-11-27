@@ -41,10 +41,11 @@ rules:
         - Check_*.ml
         - Unit_*.ml
         - Test_*.ml
-        - libs/*
-        - languages/*
-        - scripts/*
-        - tools/*
+        # **/… so excludes still match under OSS/ when dogfood scans the monorepo root
+        - "**/libs/**"
+        - "**/languages/**"
+        - "**/scripts/**"
+        - "**/tools/**"
 
   - id: use-state-for-global-settings
     pattern: global $VAR
@@ -160,7 +161,7 @@ rules:
     severity: ERROR
     paths:
       include:
-        - cli/*
+        - "**/cli/**"
 
   - id: no-env-vars-on-top-level
     patterns:
@@ -178,7 +179,7 @@ rules:
     severity: ERROR
     paths:
       include:
-        - cli/src/*
+        - "**/cli/src/**"
 
   - id: typehint-run-semgrep
     patterns:
@@ -198,7 +199,7 @@ rules:
     severity: ERROR
     paths:
       include:
-        - cli/tests/*
+        - "**/cli/tests/**"
 
   - id: use-git-check-output-helper
     pattern-either:
@@ -212,7 +213,7 @@ rules:
     severity: ERROR
     paths:
       include:
-        - cli/src/*
+        - "**/cli/src/**"
 
   # Rules that used to be in pfff.yml and could be put in p/ocaml at some point
   - id: bad-pervasives
@@ -248,7 +249,7 @@ rules:
     #TODO: fix at some point
     paths:
       exclude:
-        - libs/commons2/common2.ml
+        - "**/libs/commons2/common2.ml"
 
   - id: bad-changelog-extension
     pattern-regex: .*
@@ -259,15 +260,15 @@ rules:
     severity: WARNING
     paths:
       include:
-        - changelog.d/*
+        - "**/changelog.d/**"
       exclude:
-        - changelog.d/.gitignore
-        - changelog.d/README
-        - changelog.d/gh-1234.example
-        - changelog.d/*.added
-        - changelog.d/*.changed
-        - changelog.d/*.fixed
-        - changelog.d/*.infra
+        - "**/changelog.d/.gitignore"
+        - "**/changelog.d/README"
+        - "**/changelog.d/gh-1234.example"
+        - "**/changelog.d/*.added"
+        - "**/changelog.d/*.changed"
+        - "**/changelog.d/*.fixed"
+        - "**/changelog.d/*.infra"
 
   - id: pass-console-to-rich-progress
     patterns:
@@ -342,5 +343,5 @@ rules:
     severity: ERROR
     paths:
       include:
-        - src/*
-        - libs/*
+        - "**/src/**"
+        - "**/libs/**"

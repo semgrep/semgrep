@@ -12,12 +12,10 @@
 local ocaml = import 'p/ocaml';
 
 //Temporary hack to not report p/ocaml findings on semgrep libs
-//TODO: we should use +: instead of :, as in
-//  [ r + { paths +: { exclude +: [ "libs/*", "tools/*", "languages/*" ] } }
-// but this is not supported yet by ojsonnet hence the use of :
+// **/… so excludes still match under OSS/ when dogfood scans the monorepo root
 local ocaml_rules =
   [
-    r { paths: { exclude: ['libs/*', 'tools/*', 'languages/*'] } }
+    r { paths: { exclude: ['**/libs/**', '**/tools/**', '**/languages/**'] } }
     for r in ocaml.rules
   ];
 
@@ -168,12 +166,12 @@ local semgrep_rules = [
         'Test_*',
         'Unit_*',
         '*_mock_*',
-        'tools/*',
-        'scripts/*',
-        'libs/commons/Logs_.ml',
-        'libs/profiling/Profiling.ml',
-        'src/core/Log_semgrep.ml',
-        'libs/process_limits/Memory_limit.ml',
+        '**/tools/**',
+        '**/scripts/**',
+        '**/libs/commons/Logs_.ml',
+        '**/libs/profiling/Profiling.ml',
+        '**/src/core/Log_semgrep.ml',
+        '**/libs/process_limits/Memory_limit.ml',
       ],
     },
   },
