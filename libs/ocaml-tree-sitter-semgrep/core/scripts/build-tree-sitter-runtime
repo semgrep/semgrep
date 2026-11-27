@@ -13,11 +13,18 @@ chmod -R u+w "$work"
 
 mkdir -p "$out"
 out_abs=$(cd "$out" && pwd)
+is_windows=false
 if command -v cygpath >/dev/null 2>&1; then
   out_abs=$(cygpath -m "$out_abs")
+  is_windows=true
 fi
 "$make_cmd" -C "$work" "PREFIX=$out_abs" install
 
-pc="$out/lib/pkgconfig/tree-sitter.pc"
-sed 's|^prefix=.*|prefix=${pcfiledir}/../..|' "$pc" > "$work/tree-sitter.pc.tmp"
-mv "$work/tree-sitter.pc.tmp" "$pc"
+# Upstream Makefile bakes $(PREFIX) into tree-sitter.pc and reuses it for
+# install dirs/macOS install_name; rewrite post-install for POSIX relocatability.
+# Skip on Windows: Cygwin pkg-config strips backslashes when expanding ${pcfiledir}.
+if [ "$is_windows" = false ]; then
+  pc="$out/lib/pkgconfig/tree-sitter.pc"
+  sed 's|^prefix=.*|prefix=${pcfiledir}/../..|' "$pc" > "$work/tree-sitter.pc.tmp"
+  mv "$work/tree-sitter.pc.tmp" "$pc"
+fi
