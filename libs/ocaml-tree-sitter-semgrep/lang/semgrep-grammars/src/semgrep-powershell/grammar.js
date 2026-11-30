@@ -44,6 +44,28 @@ module.exports = grammar(base_grammar, {
       $.semgrep_ellipsis,
     )),
 
+    // A tab after a bare dash must separate the next argument, not disappear
+    // as an extra after the scanner has recognized the dash.
+    command_argument_sep: $ => prec.right(choice(repeat1(choice(' ', '\t')), ':')),
+
+    // Keep digit suffixes on named options, but don't treat `--` as a name:
+    // lexing `--1` as an option would split `--1.0` at the period.
+    command_parameter: $ => choice(
+      token(choice(
+        /-+[a-zA-Z_?`][a-zA-Z0-9_?`-]*/,
+        /---[a-zA-Z0-9_?`-]*/,
+        /--?[a-zA-Z_][a-zA-Z0-9_-]*=([^\s"'`;|&(){}]|"[^"\r\n]*"|'[^'\r\n]*')*/,
+      )),
+      $._bare_dashes,
+    ),
+
+    // Keep a leading block comment and the following argument separate, even
+    // without whitespace between them (as in `-- <# comment #>$X`).
+    generic_token: $ => token(choice(
+      /[^()$"'\-{}@|\[`&\s<][^&\s()}|;,]*/,
+      /<([^#&\s()}|;,][^&\s()}|;,]*)?/,
+    )),
+
     // Allow ellipsis in method invocation argument lists
     // e.g. $OBJ.GetMethods(...)
     argument_expression: ($, previous) => choice(
