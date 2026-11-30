@@ -1,0 +1,1 @@
+PowerShell parsing and pattern matching now support `tree-sitter-powershell` v0.26.6, including bare `-`/`--` arguments, digit-suffixed flags and attached option values (e.g., `-A5`, `--pretty=format:"%B %s"`), comma-separated unquoted argument lists, postfix `&` background pipelines, and single-quoted command-name suffixes (e.g., `Invoke-'Tool'`).

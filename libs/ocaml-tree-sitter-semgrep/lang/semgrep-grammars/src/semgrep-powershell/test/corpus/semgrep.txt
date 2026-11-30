@@ -347,3 +347,207 @@ $X -eq $Y
                       (array_literal_expression
                         (unary_expression
                           (variable))))))))))))))
+
+=====================================
+Tab and a block comment after bare dashes
+=====================================
+
+Invoke-Test --	<#note#>$X ...
+
+---
+
+(program
+  (statement_list
+    (pipeline
+      (pipeline_chain
+        (command
+          command_name: (command_name)
+          command_elements: (command_elements
+            (command_parameter)
+            (command_argument_sep)
+            (comment)
+            (array_literal_expression
+              (unary_expression
+                (variable)))
+            (command_argument_sep)
+            (semgrep_ellipsis)))))))
+
+=====================================
+Tab after a lone dash with an unquoted comma list
+=====================================
+
+Invoke-Test -	Name,<value>, $X ...
+
+---
+
+(program
+  (statement_list
+    (pipeline
+      (pipeline_chain
+        (command
+          command_name: (command_name)
+          command_elements: (command_elements
+            (command_parameter)
+            (command_argument_sep)
+            (generic_token)
+            (generic_token)
+            (unary_expression
+              (variable))
+            (command_argument_sep)
+            (semgrep_ellipsis)))))))
+
+=====================================
+Unterminated block comment after a bare dash
+:error
+=====================================
+
+Invoke-Test --	<# unfinished
+
+---
+
+(program)
+
+=====================================
+Double dash followed by a decimal operand in a pattern
+=====================================
+
+Invoke-Test --1.0, $X ...
+
+---
+
+(program
+  (statement_list
+    (pipeline
+      (pipeline_chain
+        (command
+          command_name: (command_name)
+          command_elements: (command_elements
+            (command_argument_sep)
+            (array_literal_expression
+              (unary_expression
+                (expression_with_unary_operator
+                  (pre_decrement_expression
+                    (unary_expression
+                      (real_literal)))))
+              (unary_expression
+                (variable)))
+            (command_argument_sep)
+            (semgrep_ellipsis)))))))
+
+=====================================
+Double dash numeric operand before a line continuation
+=====================================
+
+Invoke-Test --1`
+ $X ...
+
+---
+
+(program
+  (statement_list
+    (pipeline
+      (pipeline_chain
+        (command
+          command_name: (command_name)
+          command_elements: (command_elements
+            (command_argument_sep)
+            (array_literal_expression
+              (unary_expression
+                (expression_with_unary_operator
+                  (pre_decrement_expression
+                    (unary_expression
+                      (integer_literal
+                        (decimal_integer_literal)))))))
+            (command_argument_sep)
+            (array_literal_expression
+              (unary_expression
+                (variable)))
+            (command_argument_sep)
+            (semgrep_ellipsis)))))))
+
+=====================================
+Digit suffixes and attached native options next to patterns
+=====================================
+
+Invoke-Test -N0:$X ---1 --fmt="text value" ...
+
+---
+
+(program
+  (statement_list
+    (pipeline
+      (pipeline_chain
+        (command
+          command_name: (command_name)
+          command_elements: (command_elements
+            (command_argument_sep)
+            (command_parameter)
+            (command_argument_sep)
+            (array_literal_expression
+              (unary_expression
+                (variable)))
+            (command_argument_sep)
+            (command_parameter)
+            (command_argument_sep)
+            (command_parameter)
+            (command_argument_sep)
+            (semgrep_ellipsis)))))))
+
+=====================================
+Unterminated quoted native option value
+:error
+=====================================
+
+Invoke-Test --fmt="unfinished
+
+---
+
+(program)
+
+=====================================
+Patterns in a background command and a following invocation
+=====================================
+
+Invoke-'Example' $(<... $X ...>) ... & & $COMMAND ...
+
+---
+
+(program
+  (statement_list
+    (pipeline
+      (pipeline_chain
+        (command
+          command_name: (command_name)
+          command_elements: (command_elements
+            (command_argument_sep)
+            (array_literal_expression
+              (unary_expression
+                (sub_expression
+                  statements: (statement_list
+                    (pipeline
+                      (pipeline_chain
+                        (semgrep_deep_ellipsis
+                          (logical_expression
+                            (bitwise_expression
+                              (comparison_expression
+                                (additive_expression
+                                  (multiplicative_expression
+                                    (format_expression
+                                      (range_expression
+                                        (array_literal_expression
+                                          (unary_expression
+                                            (variable)))))))))))))))))
+            (command_argument_sep)
+            (semgrep_ellipsis)
+            (command_argument_sep)))))
+    (background_operator)
+    (pipeline
+      (pipeline_chain
+        (command
+          (command_invokation_operator)
+          command_name: (command_name_expr
+            (path_command_name
+              (variable)))
+          command_elements: (command_elements
+            (command_argument_sep)
+            (semgrep_ellipsis)))))))
