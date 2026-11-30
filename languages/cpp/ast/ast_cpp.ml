@@ -173,6 +173,11 @@ and typeC =
    *)
   | TSized of sized_type wrap list * type_ option (* *)
   | TPointer of tok (*'*'*) * type_ * pointer_modifier list
+  | TPointerToMember of
+      (tok (*::*) option * qualifier list)
+      * tok (*'*'*)
+      * type_
+      * pointer_modifier list
   (* c++ext: *)
   | TReference of tok (*'&'*) * type_
   (* c++0x: *)
@@ -1211,8 +1216,7 @@ let (ii_of_name : name -> tok) =
     | IdConverter (tok, _ft) -> tok
     | IdDestructor (tok, (_s, _ii)) -> tok
     | IdTemplated (x, _args) -> ident_or_op x
-    (* TODO? *)
-    | IdDeref _ -> failwith "ii_of_name: IdDeref"
+    | IdDeref (tok, _) -> tok
   in
   ident_or_op id
 

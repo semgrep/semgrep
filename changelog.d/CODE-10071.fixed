@@ -1,0 +1,1 @@
+Fix C++ parsing for pointer-to-member declarations, function parameters, and template parameters.
