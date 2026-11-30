@@ -1,12 +1,13 @@
 /*
   semgrep-requirements
 
-  Extends the standard requirements grammar with semgrep pattern constructs.
+  Uses the upstream requirements grammar without adding pattern syntax.
 */
 
-const base_grammar = require('tree-sitter-requirements/grammar');
+// QuickJS must load the upstream ES module via import, not require.
+import base_grammar from '../tree-sitter-requirements/grammar.js';
 
-module.exports = grammar(base_grammar, {
+export default grammar(base_grammar, {
   name: 'requirements',
 
   conflicts: ($, previous) => previous.concat([
