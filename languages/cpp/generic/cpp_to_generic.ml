@@ -209,7 +209,13 @@ and map_ident_or_op (env : env) = function
       let id = (Tok.content_of_tok t1 ^ s, Tok.combine_toks t1 [ t2 ]) in
       (id, None)
   | IdConverter (v1, v2) ->
-      let v1 = map_tok env v1 and v2 = map_type_ env v2 in
+      let v1 = map_tok env v1 in
+      let target_ty =
+        match v2 with
+        | [], TFunction { ft_ret; ft_params = _, [], _; _ } -> ft_ret
+        | _ -> v2
+      in
+      let v2 = map_type_ env target_ty in
       let ii = AST_generic_helpers.ii_of_any (G.T v2) in
       let s = v1 :: ii |> List.map Tok.content_of_tok |> String.concat "" in
       let t = Tok.combine_toks v1 ii in
@@ -265,7 +271,26 @@ and map_a_ident_name env v = map_name env v
 
 and map_type_ env (v1, v2) : G.type_ =
   let v1 = map_type_qualifiers env v1 and v2 = map_typeC env v2 in
-  { v2 with t_attrs = v1 }
+  match v1 with
+  | [] -> v2
+  | _ -> { v2 with t_attrs = v1 @ v2.t_attrs }
+
+and map_pointer_to_member_scope env (tcolcol, quals) : G.any list =
+  match List.rev quals with
+  | [] -> []
+  | last :: rev_init ->
+      let init = List.rev rev_init in
+      let scope_ty =
+        match last with
+        | QClassname id -> G.TyN (map_name env (tcolcol, init, IdIdent id))
+        | QTemplateId (id, args)
+        | QTemplateTokId (_, id, args) ->
+            G.TyN (map_name env (tcolcol, init, IdTemplated (IdIdent id, args)))
+        | QDecltype (tok, (_l, e, _r)) ->
+            let tok = map_tok env tok and e = map_expr env e in
+            G.OtherType (("Decltype", tok), [ G.E e ])
+      in
+      [ G.T (G.t scope_ty) ]
 
 and map_typeC env x : G.type_ =
   match x with
@@ -283,6 +308,15 @@ and map_typeC env x : G.type_ =
       and v2 = map_type_ env v2
       and v3 = map_of_list (map_pointer_modifier env) v3 in
       { t = G.TyPointer (v1, v2); t_attrs = v3 }
+  | TPointerToMember (scope, star, ty, mods) ->
+      let scope_anys = map_pointer_to_member_scope env scope in
+      let star = map_tok env star in
+      let ty = map_type_ env ty in
+      let mods = map_of_list (map_pointer_modifier env) mods in
+      {
+        t = G.OtherType (("PtrToMember", star), scope_anys @ [ G.T ty ]);
+        t_attrs = mods;
+      }
   | TReference (v1, v2) ->
       let v1 = map_tok env v1 and v2 = map_type_ env v2 in
       G.TyRef (v1, v2) |> G.t
@@ -294,8 +328,8 @@ and map_typeC env x : G.type_ =
       and v2 = map_type_ env v2 in
       G.TyArray (v1, v2) |> G.t
   | TFunction v1 ->
-      let (_, ps, _), tret = map_functionType env v1 in
-      G.TyFun (ps, tret) |> G.t
+      let (_, ps, _), tret, ft_attrs = map_functionType env v1 in
+      { t = G.TyFun (ps, tret); t_attrs = ft_attrs }
   | TypeName v1 ->
       let v1 = map_a_ident_name env v1 in
       G.TyN v1 |> G.t
@@ -1709,10 +1743,10 @@ and map_function_definition env
     G.function_definition =
   let _v_f_specsTODO = map_of_list (map_specifier env) v_f_specs in
   let fbody, _attrsTODO = map_function_body env v_f_body in
-  let fparams, fret = map_functionType env v_f_type in
+  let fparams, fret, _ft_attrsTODO = map_functionType env v_f_type in
   { G.fkind = (G.Function, G.fake ""); fparams; frettype = Some fret; fbody }
 
-and map_functionType env x : G.parameters * G.type_ =
+and map_functionType env x : G.parameters * G.type_ * G.attribute list =
   match x with
   | {
    ft_ret = v_ft_ret;
@@ -1723,14 +1757,18 @@ and map_functionType env x : G.parameters * G.type_ =
    ft_requires = v_ft_requires;
   } ->
       let _v_ft_throwTODO = map_of_list (map_exn_spec env) v_ft_throw in
-      let _v_ft_constTODO = map_of_option (map_tok env) v_ft_const in
-      let _v_ft_specsTODO = map_of_list (map_specifier env) v_ft_specs in
+      let ft_specs = map_of_list (map_specifier env) v_ft_specs in
+      let ft_attrs =
+        match v_ft_const with
+        | None -> ft_specs
+        | Some tk -> G.attr G.Const (map_tok env tk) :: ft_specs
+      in
       let _v_ft_requiresTODO = map_of_option (map_expr env) v_ft_requires in
       let params =
         map_paren env (map_of_list (map_parameter env)) v_ft_params
       in
       let tret = map_type_ env v_ft_ret in
-      (params, tret)
+      (params, tret, ft_attrs)
 
 and map_parameter env x : G.parameter =
   match x with
