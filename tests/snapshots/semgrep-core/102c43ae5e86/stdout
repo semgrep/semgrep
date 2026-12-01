@@ -308,23 +308,15 @@
                                                     _));
                                                 s_range = None });
                                               (_,
-                                               (CatchPattern
-                                                  (PatWhen (
-                                                     (PatTyped (
-                                                        (PatId (("e", _),
-                                                           { id_resolved =
-                                                             ref ((Some (
-                                                             LocalVar, _)));
-                                                             id_resolved_alternatives =
-                                                             ref ([]);
-                                                             id_type =
-                                                             ref ((Some 
-                                                             { t =
-                                                               (TyN
-                                                                  (Id (
-                                                                    ("FormatException",
-                                                                    _),
-                                                                    { id_resolved =
+                                               (CatchParam
+                                                  { pname = (Some ("e", _));
+                                                    ptype =
+                                                    (Some { t =
+                                                            (TyN
+                                                               (Id (
+                                                                  ("FormatException",
+                                                                   _),
+                                                                  { id_resolved =
                                                                     ref (None);
                                                                     id_resolved_alternatives =
                                                                     ref (
@@ -336,41 +328,20 @@
                                                                     id_flags =
                                                                     ref (0);
                                                                     id_info_id =
-                                                                    _ })));
-                                                               t_attrs = [] }));
-                                                             id_svalue =
-                                                             ref (Unknown);
-                                                             id_flags =
-                                                             ref (0);
-                                                             id_info_id = _ }
-                                                           )),
-                                                        { t =
-                                                          (TyN
-                                                             (Id (
-                                                                ("FormatException",
-                                                                 _),
-                                                                { id_resolved =
-                                                                  ref (None);
-                                                                  id_resolved_alternatives =
-                                                                  ref (
-                                                                  []);
-                                                                  id_type =
-                                                                  ref (None);
-                                                                  id_svalue =
-                                                                  ref (Unknown);
-                                                                  id_flags =
-                                                                  ref (0);
-                                                                  id_info_id =
-                                                                  _ }
-                                                                )));
-                                                          t_attrs = [] }
-                                                        )),
-                                                     { e =
-                                                       (Call (
-                                                          { e =
-                                                            (DotAccess (
-                                                               { e =
-                                                                 (Call (
+                                                                    _ }
+                                                                  )));
+                                                            t_attrs = [] });
+                                                    pdefault = None;
+                                                    pattrs =
+                                                    [(OtherAttribute (
+                                                        ("when", _),
+                                                        [(E
+                                                            { e =
+                                                              (Call (
+                                                                 { e =
+                                                                   (DotAccess (
+                                                                    { e =
+                                                                    (Call (
                                                                     { e =
                                                                     (DotAccess (
                                                                     { e =
@@ -385,27 +356,7 @@
                                                                     ref (
                                                                     []);
                                                                     id_type =
-                                                                    ref ((Some 
-                                                                    { t =
-                                                                    (TyN
-                                                                    (Id (
-                                                                    ("FormatException",
-                                                                    _),
-                                                                    { id_resolved =
                                                                     ref (None);
-                                                                    id_resolved_alternatives =
-                                                                    ref (
-                                                                    []);
-                                                                    id_type =
-                                                                    ref (None);
-                                                                    id_svalue =
-                                                                    ref (Unknown);
-                                                                    id_flags =
-                                                                    ref (0);
-                                                                    id_info_id =
-                                                                    _ })));
-                                                                    t_attrs =
-                                                                    [] }));
                                                                     id_svalue =
                                                                     ref (Unknown);
                                                                     id_flags =
@@ -459,19 +410,18 @@
                                                                     facts =
                                                                     <opaque>
                                                                     },
-                                                                    (
-                                                                    _, [], _)
+                                                                    (_, [], _)
                                                                     ));
-                                                                 e_id = 0;
-                                                                 e_range =
-                                                                 None;
-                                                                 is_implicit_return =
-                                                                 false;
-                                                                 facts =
-                                                                 <opaque> },
-                                                               _,
-                                                               (FN
-                                                                  (Id (
+                                                                    e_id = 0;
+                                                                    e_range =
+                                                                    None;
+                                                                    is_implicit_return =
+                                                                    false;
+                                                                    facts =
+                                                                    <opaque>
+                                                                    }, _,
+                                                                    (FN
+                                                                    (Id (
                                                                     ("Contains",
                                                                     _),
                                                                     { id_resolved =
@@ -500,39 +450,52 @@
                                                                     id_flags =
                                                                     ref (0);
                                                                     id_info_id =
-                                                                    _ })))
-                                                               ));
-                                                            e_id = 0;
-                                                            e_range = None;
-                                                            is_implicit_return =
-                                                            false;
-                                                            facts = <opaque>
-                                                            },
-                                                          (_,
-                                                           [(Arg
-                                                               { e =
-                                                                 (L
-                                                                    (
-                                                                    String
+                                                                    _ })))));
+                                                                   e_id = 0;
+                                                                   e_range =
+                                                                   None;
+                                                                   is_implicit_return =
+                                                                   false;
+                                                                   facts =
+                                                                   <opaque> },
+                                                                 (_,
+                                                                  [(Arg
+                                                                    { e =
+                                                                    (L
+                                                                    (String
                                                                     (_,
                                                                     ("world",
                                                                     _), _)));
-                                                                 e_id = 0;
-                                                                 e_range =
-                                                                 None;
-                                                                 is_implicit_return =
-                                                                 false;
-                                                                 facts =
-                                                                 <opaque> })
-                                                             ],
-                                                           _)
-                                                          ));
-                                                       e_id = 0;
-                                                       e_range = None;
-                                                       is_implicit_return =
-                                                       false;
-                                                       facts = <opaque> }
-                                                     ))),
+                                                                    e_id = 0;
+                                                                    e_range =
+                                                                    None;
+                                                                    is_implicit_return =
+                                                                    false;
+                                                                    facts =
+                                                                    <opaque>
+                                                                    })],
+                                                                  _)
+                                                                 ));
+                                                              e_id = 0;
+                                                              e_range = None;
+                                                              is_implicit_return =
+                                                              false;
+                                                              facts =
+                                                              <opaque> })
+                                                          ]
+                                                        ))
+                                                      ];
+                                                    pinfo =
+                                                    { id_resolved =
+                                                      ref ((Some (LocalVar, _)));
+                                                      id_resolved_alternatives =
+                                                      ref ([]);
+                                                      id_type = ref (None);
+                                                      id_svalue =
+                                                      ref (Unknown);
+                                                      id_flags = ref (0);
+                                                      id_info_id = _ }
+                                                    }),
                                                { s =
                                                  (Block
                                                     (_,
@@ -637,23 +600,15 @@
                                                      _));
                                                  s_range = None });
                                               (_,
-                                               (CatchPattern
-                                                  (PatWhen (
-                                                     (PatTyped (
-                                                        (PatId (("e", _),
-                                                           { id_resolved =
-                                                             ref ((Some (
-                                                             LocalVar, _)));
-                                                             id_resolved_alternatives =
-                                                             ref ([]);
-                                                             id_type =
-                                                             ref ((Some 
-                                                             { t =
-                                                               (TyN
-                                                                  (Id (
-                                                                    ("FormatException",
-                                                                    _),
-                                                                    { id_resolved =
+                                               (CatchParam
+                                                  { pname = (Some ("e", _));
+                                                    ptype =
+                                                    (Some { t =
+                                                            (TyN
+                                                               (Id (
+                                                                  ("FormatException",
+                                                                   _),
+                                                                  { id_resolved =
                                                                     ref (None);
                                                                     id_resolved_alternatives =
                                                                     ref (
@@ -665,41 +620,20 @@
                                                                     id_flags =
                                                                     ref (0);
                                                                     id_info_id =
-                                                                    _ })));
-                                                               t_attrs = [] }));
-                                                             id_svalue =
-                                                             ref (Unknown);
-                                                             id_flags =
-                                                             ref (0);
-                                                             id_info_id = _ }
-                                                           )),
-                                                        { t =
-                                                          (TyN
-                                                             (Id (
-                                                                ("FormatException",
-                                                                 _),
-                                                                { id_resolved =
-                                                                  ref (None);
-                                                                  id_resolved_alternatives =
-                                                                  ref (
-                                                                  []);
-                                                                  id_type =
-                                                                  ref (None);
-                                                                  id_svalue =
-                                                                  ref (Unknown);
-                                                                  id_flags =
-                                                                  ref (0);
-                                                                  id_info_id =
-                                                                  _ }
-                                                                )));
-                                                          t_attrs = [] }
-                                                        )),
-                                                     { e =
-                                                       (Call (
-                                                          { e =
-                                                            (DotAccess (
-                                                               { e =
-                                                                 (Call (
+                                                                    _ }
+                                                                  )));
+                                                            t_attrs = [] });
+                                                    pdefault = None;
+                                                    pattrs =
+                                                    [(OtherAttribute (
+                                                        ("when", _),
+                                                        [(E
+                                                            { e =
+                                                              (Call (
+                                                                 { e =
+                                                                   (DotAccess (
+                                                                    { e =
+                                                                    (Call (
                                                                     { e =
                                                                     (DotAccess (
                                                                     { e =
@@ -714,27 +648,7 @@
                                                                     ref (
                                                                     []);
                                                                     id_type =
-                                                                    ref ((Some 
-                                                                    { t =
-                                                                    (TyN
-                                                                    (Id (
-                                                                    ("FormatException",
-                                                                    _),
-                                                                    { id_resolved =
                                                                     ref (None);
-                                                                    id_resolved_alternatives =
-                                                                    ref (
-                                                                    []);
-                                                                    id_type =
-                                                                    ref (None);
-                                                                    id_svalue =
-                                                                    ref (Unknown);
-                                                                    id_flags =
-                                                                    ref (0);
-                                                                    id_info_id =
-                                                                    _ })));
-                                                                    t_attrs =
-                                                                    [] }));
                                                                     id_svalue =
                                                                     ref (Unknown);
                                                                     id_flags =
@@ -788,19 +702,18 @@
                                                                     facts =
                                                                     <opaque>
                                                                     },
-                                                                    (
-                                                                    _, [], _)
+                                                                    (_, [], _)
                                                                     ));
-                                                                 e_id = 0;
-                                                                 e_range =
-                                                                 None;
-                                                                 is_implicit_return =
-                                                                 false;
-                                                                 facts =
-                                                                 <opaque> },
-                                                               _,
-                                                               (FN
-                                                                  (Id (
+                                                                    e_id = 0;
+                                                                    e_range =
+                                                                    None;
+                                                                    is_implicit_return =
+                                                                    false;
+                                                                    facts =
+                                                                    <opaque>
+                                                                    }, _,
+                                                                    (FN
+                                                                    (Id (
                                                                     ("Contains",
                                                                     _),
                                                                     { id_resolved =
@@ -829,39 +742,52 @@
                                                                     id_flags =
                                                                     ref (0);
                                                                     id_info_id =
-                                                                    _ })))
-                                                               ));
-                                                            e_id = 0;
-                                                            e_range = None;
-                                                            is_implicit_return =
-                                                            false;
-                                                            facts = <opaque>
-                                                            },
-                                                          (_,
-                                                           [(Arg
-                                                               { e =
-                                                                 (L
-                                                                    (
-                                                                    String
+                                                                    _ })))));
+                                                                   e_id = 0;
+                                                                   e_range =
+                                                                   None;
+                                                                   is_implicit_return =
+                                                                   false;
+                                                                   facts =
+                                                                   <opaque> },
+                                                                 (_,
+                                                                  [(Arg
+                                                                    { e =
+                                                                    (L
+                                                                    (String
                                                                     (_,
                                                                     ("Input",
                                                                     _), _)));
-                                                                 e_id = 0;
-                                                                 e_range =
-                                                                 None;
-                                                                 is_implicit_return =
-                                                                 false;
-                                                                 facts =
-                                                                 <opaque> })
-                                                             ],
-                                                           _)
-                                                          ));
-                                                       e_id = 0;
-                                                       e_range = None;
-                                                       is_implicit_return =
-                                                       false;
-                                                       facts = <opaque> }
-                                                     ))),
+                                                                    e_id = 0;
+                                                                    e_range =
+                                                                    None;
+                                                                    is_implicit_return =
+                                                                    false;
+                                                                    facts =
+                                                                    <opaque>
+                                                                    })],
+                                                                  _)
+                                                                 ));
+                                                              e_id = 0;
+                                                              e_range = None;
+                                                              is_implicit_return =
+                                                              false;
+                                                              facts =
+                                                              <opaque> })
+                                                          ]
+                                                        ))
+                                                      ];
+                                                    pinfo =
+                                                    { id_resolved =
+                                                      ref ((Some (LocalVar, _)));
+                                                      id_resolved_alternatives =
+                                                      ref ([]);
+                                                      id_type = ref (None);
+                                                      id_svalue =
+                                                      ref (Unknown);
+                                                      id_flags = ref (0);
+                                                      id_info_id = _ }
+                                                    }),
                                                { s =
                                                  (Block
                                                     (_,

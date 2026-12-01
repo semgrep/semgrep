@@ -379,7 +379,18 @@
                                            id_flags = ref (0); id_info_id = _
                                            }
                                          )),
-                                      (_, [], _)))
+                                      (_, [], _)));
+                                    (KeywordAttr (Public, _));
+                                    (NamedAttr (_,
+                                       (Id (("partial", _),
+                                          { id_resolved = ref (None);
+                                            id_resolved_alternatives =
+                                            ref ([]); id_type = ref (None);
+                                            id_svalue = ref (Unknown);
+                                            id_flags = ref (0);
+                                            id_info_id = _ }
+                                          )),
+                                       (_, [], _)))
                                     ];
                                   tparams = None },
                                 (VarDef

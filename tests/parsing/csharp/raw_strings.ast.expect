@@ -97,7 +97,7 @@
                                                           (L
                                                              (String
                                                                 (_,
-                                                                 ("\n            SELECT *\n            FROM \"Users\"\n            WHERE Active = true\n        ",
+                                                                 ("    SELECT *\n    FROM \"Users\"\n    WHERE Active = true",
                                                                   _),
                                                                  _)));
                                                           e_id = 0;
@@ -170,7 +170,7 @@
                                                            (L
                                                               (String
                                                                  (_,
-                                                                  ("\n            {\n                \"name\": \"value\",\n                \"nested\": { \"x\": 1 }\n            }\n        ",
+                                                                  ("    {\n        \"name\": \"value\",\n        \"nested\": { \"x\": 1 }\n    }",
                                                                    _),
                                                                   _)));
                                                            e_id = 0;
@@ -243,7 +243,7 @@
                                                            (L
                                                               (String
                                                                  (_,
-                                                                  ("\n            string s = \"\"\"raw inside raw\"\"\";\n        ",
+                                                                  ("    string s = \"\"\"raw inside raw\"\"\";",
                                                                    _),
                                                                   _)));
                                                            e_id = 0;
@@ -656,7 +656,7 @@
                                                            (L
                                                               (String
                                                                  (_,
-                                                                  ("\n            hello\n        ",
+                                                                  ("    hello",
                                                                    _),
                                                                   _)));
                                                            e_id = 0;
@@ -819,7 +819,7 @@
                                                                  Lit
                                                                    (String
                                                                     (_,
-                                                                    ("\n            SELECT *\n            FROM \"Users\"\n            WHERE Active = true\n        ",
+                                                                    ("    SELECT *\n    FROM \"Users\"\n    WHERE Active = true",
                                                                     _), _))));
                                                                  id_flags =
                                                                  ref (0);
@@ -941,7 +941,7 @@
                                                                  Lit
                                                                    (String
                                                                     (_,
-                                                                    ("\n            {\n                \"name\": \"value\",\n                \"nested\": { \"x\": 1 }\n            }\n        ",
+                                                                    ("    {\n        \"name\": \"value\",\n        \"nested\": { \"x\": 1 }\n    }",
                                                                     _), _))));
                                                                  id_flags =
                                                                  ref (0);
@@ -1063,7 +1063,7 @@
                                                                  Lit
                                                                    (String
                                                                     (_,
-                                                                    ("\n            string s = \"\"\"raw inside raw\"\"\";\n        ",
+                                                                    ("    string s = \"\"\"raw inside raw\"\"\";",
                                                                     _), _))));
                                                                  id_flags =
                                                                  ref (0);
@@ -1344,7 +1344,7 @@
                                                                     Lit
                                                                     (String
                                                                     (_,
-                                                                    ("\n            hello\n        ",
+                                                                    ("    hello",
                                                                     _), _))));
                                                                     id_flags =
                                                                     ref (0);

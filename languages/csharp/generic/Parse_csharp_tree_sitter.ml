@@ -493,6 +493,44 @@ let interpolated_raw_string_text (env : env)
     (tok : CST.interpolation_string_content) =
   String (fb (str env tok))
 
+(* The value of a raw string literal's content `s` (between the
+   delimiters). On one line, it is `s` itself. On several lines, C# drops
+   the line break after the opening delimiter and the one before the
+   closing delimiter, and removes the whitespace that precedes the closing
+   delimiter from the start of every line. (Interpolated raw strings are
+   split around their interpolations and keep their text as is.) *)
+let raw_string_value (s : string) : string =
+  match String.split_on_char '\n' s with
+  | []
+  | [ _ ] ->
+      s
+  | _first :: rest -> (
+      match List.rev rest with
+      | [] -> s
+      | indent :: rev_lines ->
+          let strip_cr l =
+            let n = String.length l in
+            if n > 0 && Char.equal l.[n - 1] '\r' then String.sub l 0 (n - 1)
+            else l
+          in
+          let is_blank l = String.trim (strip_cr l) = "" in
+          let ni = String.length indent in
+          let dedent l =
+            if String.length l >= ni && String.sub l 0 ni = indent then
+              String.sub l ni (String.length l - ni)
+            else if is_blank l then ""
+            else l
+          in
+          let lines = List.rev_map dedent rev_lines in
+          (* The last line break before the closing delimiter may be
+             `\r\n`: its `\r` is not part of the value either. *)
+          let lines =
+            match List.rev lines with
+            | last :: before -> List.rev (strip_cr last :: before)
+            | [] -> []
+          in
+          String.concat "\n" lines)
+
 let real_literal (env : env) (tok : CST.real_literal) =
   let s, t =
     str env tok
@@ -710,12 +748,14 @@ let literal (env : env) (x : CST.literal) : literal =
   | `Verb_str_lit tok -> verbatim_string_literal env tok
   | `Raw_str_lit (v1, v2, v3, v4_encoding) ->
       (* C# 11 raw string literal: """ <content> """[u8 encoding]?
-         Take the content as the string body and combine the opening
+         The string value is the content as C# reads it (see
+         `raw_string_value`); combine the opening
          delimiter, closing delimiter, and optional `u8` suffix into a
          single bracket span so source-location info covers the whole
          literal. *)
       let l = token env v1 in
-      let content = str env v2 in
+      let s, t = str env v2 in
+      let content = (raw_string_value s, t) in
       let r =
         let close = token env v3 in
         match v4_encoding with
@@ -1346,31 +1386,44 @@ and catch_clause (env : env) ((v1, v2, v3) : CST.catch_clause) =
     token env v1
     (* "catch" *)
   in
-  (* A filter `when (cond)` is kept as `CatchPattern (PatWhen (p, cond))`,
-     with `p` the declaration as a typed pattern (`(E e)`: `PatTyped (e, E)`). *)
-  let as_pattern = function
-    | CatchPattern p -> p
-    | CatchParam { pname; ptype; pinfo; _ } -> (
-        let p =
-          match pname with
-          | Some id -> PatId (id, pinfo)
-          | None -> PatWildcard (fake "_")
-        in
-        match ptype with
-        | Some t -> PatTyped (p, t)
-        | None -> p)
-    | OtherCatch _ as x -> OtherPat (("Catch", fake "catch"), [ Ce x ])
+  (* A filter `when (cond)` on a declaration `(E e)` stays a `CatchParam`,
+     with the filter as an attribute of the parameter: a pattern without
+     `when` (no attributes) still matches it, and `when ($C)` in a pattern
+     matches the filter. Without a declaration (`catch when (cond)`), the
+     filter is `CatchPattern (PatWhen (_, cond))`. *)
+  let decl, filters =
+    List.fold_left
+      (fun (decl, filters) x ->
+        match x with
+        | `Catch_decl d -> (Some (catch_declaration env d), filters)
+        | `Catch_filter_clause ((when_tok, _, _, _) as f) ->
+            let cond = catch_filter_clause env f in
+            (decl, filters @ [ (token env when_tok, cond) ]))
+      (None, []) v2
   in
   let exn =
-    List.fold_left
-      (fun acc x ->
-        match x with
-        | `Catch_decl decl -> catch_declaration env decl
-        | `Catch_filter_clause f ->
-            let cond = catch_filter_clause env f in
-            CatchPattern (PatWhen (as_pattern acc, cond)))
-      (CatchPattern (PatWildcard (fake "_")))
-      v2
+    match (decl, filters) with
+    | Some x, [] -> x
+    | Some (CatchParam p), _ :: _ ->
+        let when_attrs =
+          filters
+          |> List.map (fun (tok, cond) ->
+              OtherAttribute (("when", tok), [ E cond ]))
+        in
+        CatchParam { p with pattrs = p.pattrs @ when_attrs }
+    | None, [] -> CatchPattern (PatWildcard (fake "_"))
+    | _ ->
+        let p =
+          match decl with
+          | Some (CatchPattern p) -> p
+          | Some (OtherCatch _ as x) ->
+              OtherPat (("Catch", fake "catch"), [ Ce x ])
+          | Some (CatchParam _)
+          | None ->
+              PatWildcard (fake "_")
+        in
+        CatchPattern
+          (List.fold_left (fun p (_, cond) -> PatWhen (p, cond)) p filters)
   in
   let v3 = block env v3 in
   (v1, exn, v3)
@@ -1483,6 +1536,33 @@ and member_access_expression env (v1, v2, v3) =
   let v3 = simple_name env v3 in
   let n = H2.name_of_ids_with_opt_typeargs [ v3 ] in
   G.DotAccess (v1, v2, G.FN n) |> G.e
+
+(* `Foo.Bar` or `List<int>` read as an expression: the type name it
+   spells, as `type_` maps it (`o is Foo.Bar` is a type test). *)
+and type_name_of_expr (e : G.expr) : G.name option =
+  match e.e with
+  | G.N n -> Some n
+  | G.DotAccess (recv, _, G.FN last) -> (
+      let rec ids (e : G.expr) =
+        match e.e with
+        | G.N (G.Id (id, _)) -> Some [ id ]
+        | G.DotAccess (e, _, G.FN (G.Id (id, _))) ->
+            Option.map (fun xs -> xs @ [ id ]) (ids e)
+        | _ -> None
+      in
+      match (ids recv, last) with
+      | Some prefix, G.Id (id, _) -> Some (H2.name_of_ids (prefix @ [ id ]))
+      | ( Some prefix,
+          G.IdQualified ({ name_middle = None; name_top = None; _ } as q) ) ->
+          Some
+            (G.IdQualified
+               {
+                 q with
+                 name_middle =
+                   Some (G.QDots (List.map (fun id -> (id, None)) prefix));
+               })
+      | _ -> None)
+  | _ -> None
 
 and invocation_expression env (v1, v2) =
   let v1 = expression env v1 in
@@ -1864,6 +1944,11 @@ and non_lvalue_expression (env : env) (x : CST.non_lvalue_expression) : G.expr =
       in
       match v3 with
       | PatId (id, _) -> type_test (TyN (Id (id, empty_id_info ())) |> G.t)
+      | OtherPat (("ExprToPattern", _), [ E e ])
+        when type_name_of_expr e <> None -> (
+          match type_name_of_expr e with
+          | Some n -> type_test (TyN n |> G.t)
+          | None -> LetPattern (v3, v1) |> G.e)
       | PatConstructor (n, []) -> type_test (TyN n |> G.t)
       | PatType ty -> type_test ty
       | _ -> LetPattern (v3, v1) |> G.e)
@@ -2960,8 +3045,6 @@ and case_pattern_to_case env (case_tok : Tree_sitter_run.Token.t)
       let mapped = pattern env pat in
       match (when_opt, mapped) with
       | None, PatLiteral lit -> G.CaseEqualExpr (v1, G.L lit |> G.e)
-      | None, PatId (id, _) ->
-          G.CaseEqualExpr (v1, G.N (G.Id (id, empty_id_info ())) |> G.e)
       | None, PatConstructor (n, []) -> G.CaseEqualExpr (v1, G.N n |> G.e)
       | None, _ -> G.Case (v1, mapped)
       | Some x, _ -> G.Case (v1, PatWhen (mapped, when_clause env x)))
@@ -3631,8 +3714,13 @@ and ref_type (env : env) ((v1, v2, v3) : CST.ref_type) =
     | None -> None
   in
   (* ref_type now uses `type_pattern` (= `type_`) directly instead of
-     the narrower `ref_base_type` choice. *)
-  let v3 = type_ env v3 in
+     the narrower `ref_base_type` choice; `type_` rejects `var`, which is
+     valid here (`ref var x = ref a[0];`). *)
+  let v3 =
+    match v3 with
+    | `Impl_type tok -> G.OtherType (("var", token env tok), []) |> G.t
+    | x -> type_ env x
+  in
   (* not exactly a real ref
      https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/ref#passing-an-argument-by-reference
   *)
@@ -4703,7 +4791,7 @@ and declaration (env : env) (x : CST.declaration) : stmt =
       G.DefStmt (ent, def) |> G.s
   | `Event_decl (v1, v2, v3, v4, v5, v6, v7) ->
       let v1 = List.concat_map (attribute_list_ env) v1 in
-      let _v2TODO = List.map (modifier env) v2 in
+      let v2 = List.map (modifier env) v2 in
       let v3 =
         unhandled_keywordattr (str env v3)
         (* "event" *)
@@ -4754,7 +4842,7 @@ and declaration (env : env) (x : CST.declaration) : stmt =
             in
             fb [ todo_stmt env tok ]
       in
-      let ent = basic_entity id ~attrs:(v1 @ v1 @ [ v3 ]) in
+      let ent = basic_entity id ~attrs:((v3 :: v1) @ v2) in
       let vardef = { vinit = None; vtype = Some v4; vtok = G.no_sc } in
       let open_br, funcs, close_br = v7 in
       Block (open_br, (DefStmt (ent, VarDef vardef) |> G.s) :: funcs, close_br)
@@ -4814,7 +4902,8 @@ and declaration (env : env) (x : CST.declaration) : stmt =
                         }
                     in
                     DefStmt (ent, funcdef) |> G.s
-                | "set" ->
+                | _ ->
+                    (* `set` or `init` *)
                     let valparam =
                       Param
                         {
@@ -4835,8 +4924,7 @@ and declaration (env : env) (x : CST.declaration) : stmt =
                           fbody;
                         }
                     in
-                    DefStmt (ent, funcdef) |> G.s
-                | _ -> raise Impossible)
+                    DefStmt (ent, funcdef) |> G.s)
           in
           Block (open_br, funcs, close_br) |> G.s
       | `Arrow_exp_clause_SEMI (v1, v2) ->

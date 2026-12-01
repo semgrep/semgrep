@@ -15,6 +15,11 @@ class C {
       case 1 + 2:
         break;
     }
+    // `var x` binds, it is not a constant: no match.
+    switch (n) {
+      case var x:
+        break;
+    }
     // A positional pattern is a pattern, not a constant: no match.
     switch (p) {
       case Point(1, 2):
