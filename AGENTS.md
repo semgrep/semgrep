@@ -74,7 +74,20 @@ build errors.
 ### Changelog
 For any nontrivial user-facing change, add an entry under `changelog.d/`. Name the file after the Linear ticket with an appropriate suffix (e.g. `changelog.d/ENGINE-1234.fixed`). Valid suffixes are `.added`, `.changed`, `.fixed`, and `.infra` — see `changelog.d/README` for details.
 
+### Small, stacked PRs
+Each PR should do one thing that a reviewer can understand in a single sitting. Large changes must land as a stack of small PRs, each based on the one before it, using Graphite (`gt create`, `gt submit --stack`) or GitHub stacked PRs. Do not open one PR that bundles a whole feature.
+
+- Plan the split before writing code. If a branch has already grown large, restructure it into a stack before opening any PR.
+- Every PR in the stack must build and pass tests on its own, so it can be reviewed, merged, and reverted independently.
+- Keep mechanical changes (renames, moves, formatting, signature plumbing) in separate PRs from behavior changes.
+- A typical order is: preparatory refactors with no behavior change; new code that is not yet called or is behind a flag; the change that turns it on; removal of the old code.
+- Tests go in the same PR as the code they test. A changelog entry goes in the PR that introduces the user-facing change.
+
 ### Pull Requests
+**PR descriptions must be written by a human.** The description shows reviewers that the person submitting the PR understands its purpose and its implementation, even if an agent wrote the code. Agents must not write, draft, or fill in PR descriptions, including text offered for the human to paste. When an agent opens a PR, leave the body as the unmodified template from `.github/pull_request_template.md` (or open it as a draft) and tell the user they need to write the description. An agent may answer the user's questions about the change while they write it.
+
+Guidance for the human author: the "Test plan:" section is for reviewers. Use it to say which tests were added or changed, whether the change needs testing that automated tests and CI do not cover (e.g. manual verification steps), and a short summary of any extra benchmarking. Leave out details about the local machine or environment.
+
 Before submitting:
 - Update documentation if relevant
 - Add a changelog entry (see above) for nontrivial user-facing changes
