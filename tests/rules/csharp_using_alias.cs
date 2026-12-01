@@ -11,9 +11,11 @@ using System.Text;
 
 class C {
   void M(Coord c, (int, int) t) {
+    // Matches coord-typed only: `Coord` is not expanded to `(int, int)`.
     // ruleid: coord-typed
     Use(c);
-    // ok: coord-typed
+    // Matches tuple-typed only.
+    // ruleid: tuple-typed
     Use(t);
   }
 }

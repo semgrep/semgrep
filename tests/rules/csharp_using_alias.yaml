@@ -18,3 +18,9 @@ rules:
     message: Coord $X
     severity: WARNING
     pattern: Use((Coord $X));
+  # Conversely, the target type does not match a variable of the alias type.
+  - id: tuple-typed
+    languages: [csharp]
+    message: (int, int) $X
+    severity: WARNING
+    pattern: Use(((int, int) $X));
