@@ -510,6 +510,12 @@ def ci(
                     + "This flag will be removed in a future version of Semgrep."
                 )
 
+        if x_parmap:
+            logger.warning(
+                "WARN: --x-parmap (process-based parallelism) is deprecated and "
+                "will be removed soon."
+            )
+
         if x_no_python_schema_validation:
             logger.warning(
                 "WARN: --x-no-python-schema-validation is deprecated and now "
