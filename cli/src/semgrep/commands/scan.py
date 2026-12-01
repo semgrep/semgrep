@@ -861,6 +861,15 @@ def scan(
                 )
             )
 
+    if x_parmap:
+        logger.warning(
+            with_color(
+                Colors.yellow,
+                "WARN: --x-parmap (process-based parallelism) is deprecated and "
+                "will be removed soon.",
+            )
+        )
+
     if x_no_python_schema_validation:
         logger.warning(
             with_color(
