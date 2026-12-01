@@ -429,6 +429,7 @@ and definition_kind =
   | FuncDef of function_definition
   | VarDef of variable_definition
   | ClassDef of class_definition
+  | ModuleDef of stmt list
   | DefTodo of a_todo_category * any list
 
 and variable_definition = {

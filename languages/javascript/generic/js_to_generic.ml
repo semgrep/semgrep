@@ -564,6 +564,8 @@ and definition (ent, def) =
   | ClassDef def ->
       let def, more_attrs = class_ def in
       ({ ent with G.attrs = ent.G.attrs @ more_attrs }, G.ClassDef def)
+  | ModuleDef statements ->
+      (ent, G.ModuleDef { mbody = G.ModuleStruct (None, list stmt statements) })
   | DefTodo (v1, v2) ->
       let v2 = list any v2 in
       (ent, G.OtherDef (v1, v2))
