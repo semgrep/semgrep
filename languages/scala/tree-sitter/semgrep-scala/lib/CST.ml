@@ -8,15 +8,15 @@
 open! Sexplib.Conv
 open Tree_sitter_run
 
-type tok_using = Token.t
+type comment_text = Token.t
 
-type outdent = Token.t
+type operator_identifier = Token.t
 
-type raw_string_multiline_middle = Token.t
+type tok_slashstar = Token.t
 
-type imm_tok_prec_p2_gt = Token.t (* ">" *)
+type floating_point_literal = Token.t
 
-type simple_multiline_string_start = Token.t
+type imm_tok_dquotdquotdquot = Token.t (* "\"\"\"" *)
 
 type boolean_literal = [
     `True of Token.t (* "true" *)
@@ -25,38 +25,17 @@ type boolean_literal = [
 
 type character_literal = Token.t
 
-type tok_starslash = Token.t
+type tok_using = Token.t
 
-type indent = Token.t
-
-type backquoted_id = Token.t (* pattern `[^\n`]+` *)
+type using_directive_key = Token.t
 
 type semgrep_ellipsis = Token.t
 
-type tok_slashstar = Token.t
-
-type escape_sequence = Token.t
-
 type tok_slashslash = Token.t
 
-type alpha_identifier =
-  Token.t (* pattern [\p{Lu}\p{Lt}\p{Nl}\p{Lo}\p{Lm}\$\p{Ll}_\u00AA\u00BB\u02B0-\u02B8\u02C0-\u02C1\u02E0-\u02E4\u037A\u1D78\u1D9B-\u1DBF\u2071\u207F\u2090-\u209C\u2C7C-\u2C7D\uA69C-\uA69D\uA770\uA7F8-\uA7F9\uAB5C-\uAB5F\$][\p{Lu}\p{Lt}\p{Nl}\p{Lo}\p{Lm}\$\p{Ll}_\u00AA\u00BB\u02B0-\u02B8\u02C0-\u02C1\u02E0-\u02E4\u037A\u1D78\u1D9B-\u1DBF\u2071\u207F\u2090-\u209C\u2C7C-\u2C7D\uA69C-\uA69D\uA770\uA7F8-\uA7F9\uAB5C-\uAB5F0-9\$_\p{Ll}]*(_[\-!#%&*+\/\\:<=>?@\u005e\u007c~\p{Sm}\p{So}]+)? *)
+type imm_tok_match = Token.t (* "match" *)
 
-type floating_point_literal = Token.t
-
-type interpolated_string_middle = Token.t
-
-type tok_prec_p100___semgrep_statement = Token.t
-
-type unit_ = (Token.t (* "(" *) * Token.t (* ")" *))
-
-type automatic_semicolon = Token.t
-
-type simple_string_middle = Token.t
-
-type raw_string_middle = Token.t
-
-type comment_text = Token.t
+type backquoted_id = Token.t (* pattern `[^\n`]+` *)
 
 type soft_identifier = [
     `Infix of Token.t (* "infix" *)
@@ -68,60 +47,80 @@ type soft_identifier = [
   | `End of Token.t (* "end" *)
 ]
 
-type semgrep_ellipsis_metavariable = Token.t
-
-type using_directive_key = Token.t
-
-type semgrep_metavariable = Token.t
-
-type integer_literal = Token.t
-
-type tok_prec_p100___semgrep_expression = Token.t
-
-type tok_prec_p100___semgrep_member_decl = Token.t
-
-type operator_identifier = Token.t
-
-type tok_dollar_choice_dollar = Token.t
-
-type imm_tok_dquot = Token.t (* "\"" *)
-
-type raw_string_start = Token.t
-
-type single_line_string_end = Token.t
-
-type tok_pat_5058f1a = Token.t
-
-type anon_choice_EQGT_ce418c1 = [
-    `EQGT of Token.t (* "=>" *)
-  | `QMARKEQGT of Token.t (* "?=>" *)
-]
-
-type tok_hashbang_pat_4fd4a56 = Token.t
-
-type interpolation_identifier =
-  Token.t (* pattern [\p{Lu}\p{Lt}\p{Nl}\p{Lo}\p{Lm}\p{Ll}_\u00AA\u00BB\u02B0-\u02B8\u02C0-\u02C1\u02E0-\u02E4\u037A\u1D78\u1D9B-\u1DBF\u2071\u207F\u2090-\u209C\u2C7C-\u2C7D\uA69C-\uA69D\uA770\uA7F8-\uA7F9\uAB5C-\uAB5F][\p{Lu}\p{Lt}\p{Nl}\p{Lo}\p{Lm}\p{Ll}_\u00AA\u00BB\u02B0-\u02B8\u02C0-\u02C1\u02E0-\u02E4\u037A\u1D78\u1D9B-\u1DBF\u2071\u207F\u2090-\u209C\u2C7C-\u2C7D\uA69C-\uA69D\uA770\uA7F8-\uA7F9\uAB5C-\uAB5F0-9_\p{Ll}]* *)
-
-type simple_string_start = Token.t
-
-type multiline_string_end = Token.t
-
-type using_directive_value = Token.t
-
-type interpolated_multiline_string_middle = Token.t
-
-type imm_tok_dquotdquotdquot = Token.t (* "\"\"\"" *)
-
 type namespace_wildcard = [
     `STAR of Token.t (* "*" *)
   | `X__ of Token.t (* "_" *)
   | `Given of Token.t (* "given" *)
 ]
 
-type semicolon = [
-    `SEMI of Token.t (* ";" *)
-  | `Auto_semi of automatic_semicolon (*tok*)
+type raw_string_multiline_middle = Token.t
+
+type tok_prec_p100___semgrep_statement = Token.t
+
+type tok_starslash = Token.t
+
+type tok_prec_p100___semgrep_member_decl = Token.t
+
+type alpha_identifier =
+  Token.t (* pattern [\p{Lu}\p{Lt}\p{Nl}\p{Lo}\p{Lm}\$\p{Ll}_\u00AA\u00BB\u02B0-\u02B8\u02C0-\u02C1\u02E0-\u02E4\u037A\u1D78\u1D9B-\u1DBF\u2071\u207F\u2090-\u209C\u2C7C-\u2C7D\uA69C-\uA69D\uA770\uA7F8-\uA7F9\uAB5C-\uAB5F\$][\p{Lu}\p{Lt}\p{Nl}\p{Lo}\p{Lm}\$\p{Ll}_\u00AA\u00BB\u02B0-\u02B8\u02C0-\u02C1\u02E0-\u02E4\u037A\u1D78\u1D9B-\u1DBF\u2071\u207F\u2090-\u209C\u2C7C-\u2C7D\uA69C-\uA69D\uA770\uA7F8-\uA7F9\uAB5C-\uAB5F0-9\$_\p{Ll}]*(_[\-!#%&*+\/\\:<=>?@\u005e\u007c~\p{Sm}\p{So}]+)? *)
+
+type comma_outdent = Token.t
+
+type escape_sequence = Token.t
+
+type integer_literal = Token.t
+
+type tok_prec_p100___semgrep_expression = Token.t
+
+type semgrep_ellipsis_metavariable = Token.t
+
+type automatic_semicolon = Token.t
+
+type outdent = Token.t
+
+type imm_tok_prec_p2_gt = Token.t (* ">" *)
+
+type using_directive_value = Token.t
+
+type single_line_string_end = Token.t
+
+type raw_string_start = Token.t
+
+type semgrep_metavariable = Token.t
+
+type interpolated_string_middle = Token.t
+
+type unit_ = (Token.t (* "(" *) * Token.t (* ")" *))
+
+type tok_hashbang_pat_4fd4a56 = Token.t
+
+type tok_pat_5058f1a = Token.t
+
+type raw_string_middle = Token.t
+
+type simple_string_middle = Token.t
+
+type tok_dollar_choice_dollar = Token.t
+
+type multiline_string_end = Token.t
+
+type anon_choice_EQGT_ce418c1 = [
+    `EQGT of Token.t (* "=>" *)
+  | `QMARKEQGT of Token.t (* "?=>" *)
 ]
+
+type indent = Token.t
+
+type interpolated_multiline_string_middle = Token.t
+
+type simple_multiline_string_start = Token.t
+
+type interpolation_identifier =
+  Token.t (* pattern [\p{Lu}\p{Lt}\p{Nl}\p{Lo}\p{Lm}\p{Ll}_\u00AA\u00BB\u02B0-\u02B8\u02C0-\u02C1\u02E0-\u02E4\u037A\u1D78\u1D9B-\u1DBF\u2071\u207F\u2090-\u209C\u2C7C-\u2C7D\uA69C-\uA69D\uA770\uA7F8-\uA7F9\uAB5C-\uAB5F][\p{Lu}\p{Lt}\p{Nl}\p{Lo}\p{Lm}\p{Ll}_\u00AA\u00BB\u02B0-\u02B8\u02C0-\u02C1\u02E0-\u02E4\u037A\u1D78\u1D9B-\u1DBF\u2071\u207F\u2090-\u209C\u2C7C-\u2C7D\uA69C-\uA69D\uA770\uA7F8-\uA7F9\uAB5C-\uAB5F0-9_\p{Ll}]* *)
+
+type simple_string_start = Token.t
+
+type imm_tok_dquot = Token.t (* "\"" *)
 
 type identifier = [
     `Alpha_id of alpha_identifier (*tok*)
@@ -129,9 +128,19 @@ type identifier = [
   | `Soft_id of soft_identifier
 ]
 
-type dollar_escape = tok_dollar_choice_dollar
+type semicolon = [
+    `SEMI of Token.t (* ";" *)
+  | `Auto_semi of automatic_semicolon (*tok*)
+]
+
+type using_directive = (
+    imm_tok_prec_p2_gt (*tok*) * tok_using (*tok*)
+  * using_directive_key (*tok*) * using_directive_value (*tok*)
+)
 
 type shebang = tok_hashbang_pat_4fd4a56
+
+type dollar_escape = tok_dollar_choice_dollar
 
 type string_ = [
     `Simple_str_start_rep_simple_str_middle_esc_seq_single_line_str_end of (
@@ -144,11 +153,6 @@ type string_ = [
         simple_multiline_string_start (*tok*) * multiline_string_end (*tok*)
     )
 ]
-
-type using_directive = (
-    imm_tok_prec_p2_gt (*tok*) * tok_using (*tok*)
-  * using_directive_key (*tok*) * using_directive_value (*tok*)
-)
 
 type type_identifier = [
     `Id of identifier
@@ -172,6 +176,11 @@ type access_qualifier = (
     Token.t (* "[" *) * type_identifier * Token.t (* "]" *)
 )
 
+type anon_choice_type_id_0797463 = [
+    `Choice_id of type_identifier
+  | `Wild of Token.t (* "_" *)
+]
+
 type end_marker = (
     Token.t (* "end" *)
   * [
@@ -188,11 +197,6 @@ type end_marker = (
       | `Choice_id of type_identifier
     ]
 )
-
-type anon_choice_type_id_0797463 = [
-    `Choice_id of type_identifier
-  | `Wild of Token.t (* "_" *)
-]
 
 type anon_choice_type_id_4bf0d65 = [
     `Choice_id of type_identifier
@@ -265,6 +269,21 @@ and annotation = (
   * arguments list (* zero or more *)
 )
 
+and anon_choice_bindis_f78fae0 = [
+    `Bindis of bindings
+  | `Wild of Token.t (* "_" *)
+  | `Single_lambda_param of (
+        Token.t (* "implicit" *) option
+      * type_identifier
+      * self_type_ascription option
+    )
+]
+
+and anon_choice_case_blk_9948cb9 = [
+    `Case_blk of case_block
+  | `Inde_cases of indented_cases
+]
+
 and anon_choice_dollar_esc_fba2882 = [
     `Dollar_esc of dollar_escape
   | `Interp of interpolation
@@ -320,6 +339,12 @@ and anon_choice_pat_a6d147b = [
     )
 ]
 
+and anon_class_param_rep_COMMA_class_param_opt_COMMA_7c6fd30 = (
+    class_parameter
+  * (Token.t (* "," *) * class_parameter) list (* zero or more *)
+  * Token.t (* "," *) option
+)
+
 and anon_param_rep_COMMA_param_opt_COMMA_bde8b1d = (
     parameter
   * (Token.t (* "," *) * parameter) list (* zero or more *)
@@ -365,7 +390,15 @@ and block = (
   * semicolon option
 )
 
-and block_ = (Token.t (* "{" *) * block option * Token.t (* "}" *))
+and block_ = (
+    Token.t (* "{" *)
+  * [ `Blk of block | `Blk_lambda_exp of block_lambda_expression ] option
+  * Token.t (* "}" *)
+)
+
+and block_lambda_expression = (
+    anon_choice_bindis_f78fae0 * anon_choice_EQGT_ce418c1 * block
+)
 
 and braced_template_body1 = (self_type option * block)
 
@@ -474,14 +507,21 @@ and class_parameter = [
 and class_parameters = (
     automatic_semicolon (*tok*) option
   * Token.t (* "(" *)
-  * [ `Impl of Token.t (* "implicit" *) | `Using of Token.t (* "using" *) ]
-      option
-  * (
-        class_parameter
-      * (Token.t (* "," *) * class_parameter) list (* zero or more *)
-      * Token.t (* "," *) option
-    )
-      option
+  * [
+        `Using_choice_class_param_rep_COMMA_class_param_opt_COMMA of (
+            Token.t (* "using" *)
+          * [
+                `Class_param_rep_COMMA_class_param_opt_COMMA of
+                  anon_class_param_rep_COMMA_class_param_opt_COMMA_7c6fd30
+              | `Choice_type_rep_COMMA_choice_type_opt_COMMA of
+                  anon_param_type_rep_COMMA_param_type_opt_COMMA_dbcd678
+            ]
+        )
+      | `Opt_impl_opt_class_param_rep_COMMA_class_param_opt_COMMA of (
+            Token.t (* "implicit" *) option
+          * anon_class_param_rep_COMMA_class_param_opt_COMMA_7c6fd30 option
+        )
+    ]
   * Token.t (* ")" *)
 )
 
@@ -588,6 +628,11 @@ and definition = [
 
 and definition_body = (automatic_semicolon (*tok*) option * structural_type)
 
+and dot_match_expression = (
+    simple_expression * Token.t (* "." *) * imm_tok_match (*tok*)
+  * anon_choice_case_blk_9948cb9
+)
+
 and enum_block = (
     anon_choice_enum_case_defins_b7955e9
   * (semicolon * anon_choice_enum_case_defins_b7955e9)
@@ -608,6 +653,7 @@ and enum_body = [
 
 and enum_definition = (
     annotation list (* zero or more *)
+  * modifiers option
   * Token.t (* "enum" *)
   * class_constructor
   * extends_clause option
@@ -665,12 +711,7 @@ and expression = [
         )
           option
     )
-  | `Match_exp of (
-        Token.t (* "inline" *) option
-      * expression
-      * Token.t (* "match" *)
-      * [ `Case_blk of case_block | `Inde_cases of indented_cases ]
-    )
+  | `Match_exp of match_expression
   | `Try_exp of (
         Token.t (* "try" *)
       * indentable_expression
@@ -687,14 +728,7 @@ and expression = [
     )
   | `Lambda_exp of (
         (type_parameters * Token.t (* "=>" *)) option
-      * [
-            `Bindis of bindings
-          | `Opt_impl_choice_id of (
-                Token.t (* "implicit" *) option
-              * type_identifier
-            )
-          | `Wild of Token.t (* "_" *)
-        ]
+      * anon_choice_bindis_f78fae0
       * anon_choice_EQGT_ce418c1
       * indentable_expression
     )
@@ -727,13 +761,13 @@ and exprs_in_parens = (
 and extends_clause = (
     Token.t (* "extends" *)
   * constructor_applications
-  * arguments option
+  * arguments list (* zero or more *)
 )
 
 and extension_definition = (
     Token.t (* "extension" *)
   * type_parameters option
-  * given_conditional list (* zero or more *)
+  * parameters list (* zero or more *)
   * [
         `Exte_temp_body of extension_template_body
       | `Func_defi of function_definition
@@ -743,7 +777,11 @@ and extension_definition = (
 
 and extension_template_body = [
     `Indent_blk_outd of (indent (*tok*) * block * outdent (*tok*))
-  | `LCURL_opt_blk_RCURL of block_
+  | `LCURL_opt_blk_RCURL of (
+        Token.t (* "{" *)
+      * block option
+      * Token.t (* "}" *)
+    )
 ]
 
 and field_expression = (
@@ -792,10 +830,7 @@ and full_enum_def = (
 
 and function_constructor = (
     type_identifier
-  * (
-        automatic_semicolon (*tok*) option
-      * [ `Params of given_conditional | `Type_params of type_parameters ]
-    )
+  * (automatic_semicolon (*tok*) option * given_conditional)
       list (* zero or more *)
   * automatic_semicolon (*tok*) option
 )
@@ -825,13 +860,15 @@ and function_type = [
 
 and generic_function = (expression * type_arguments)
 
-and given_conditional = parameters
+and given_conditional = [
+    `Params of parameters
+  | `Type_params of type_parameters
+]
 
 and given_constructor = (
     type_identifier option
   * type_parameters option
-  * (automatic_semicolon (*tok*) option * given_conditional)
-      list (* zero or more *)
+  * (automatic_semicolon (*tok*) option * parameters) list (* zero or more *)
   * automatic_semicolon (*tok*) option
   * Token.t (* ":" *)
 )
@@ -879,19 +916,13 @@ and indentable_expression = [
 and indented_block = (
     indent (*tok*)
   * block
-  * outdent (*tok*)
+  * [ `Outd of outdent (*tok*) | `Comma_outd of comma_outdent (*tok*) ]
   * end_marker option
 )
 
 and indented_cases = (
     indent (*tok*)
   * case_clause list (* one or more *)
-  * outdent (*tok*)
-)
-
-and indented_type_cases = (
-    indent (*tok*)
-  * type_case_clause list (* one or more *)
   * outdent (*tok*)
 )
 
@@ -963,6 +994,16 @@ and lazy_parameter_type = (Token.t (* "=>" *) * type_)
 
 and lower_bound = (Token.t (* ">:" *) * type_)
 
+and match_expression = [
+    `Opt_inline_modi_exp_match_choice_case_blk of (
+        Token.t (* "inline" *) option
+      * expression
+      * Token.t (* "match" *)
+      * anon_choice_case_blk_9948cb9
+    )
+  | `Dot_match_exp of dot_match_expression
+]
+
 and name_and_type = (type_identifier * Token.t (* ":" *) * param_type)
 
 and named_pattern = (type_identifier * Token.t (* "=" *) * pattern)
@@ -975,19 +1016,22 @@ and named_tuple_pattern = (
   * Token.t (* ")" *)
 )
 
-and namespace_expression = (
-    type_identifier
-  * (Token.t (* "." *) * type_identifier) list (* zero or more *)
-  * (
-        Token.t (* "." *)
-      * [
-            `Name_wild of namespace_wildcard
-          | `Name_selecs of import_selectors
-          | `As_rena_id of as_renamed_identifier
-        ]
+and namespace_expression = [
+    `Choice_id_rep_DOT_choice_id_opt_DOT_choice_name_wild of (
+        type_identifier
+      * (Token.t (* "." *) * type_identifier) list (* zero or more *)
+      * (
+            Token.t (* "." *)
+          * [
+                `Name_wild of namespace_wildcard
+              | `Name_selecs of import_selectors
+              | `As_rena_id of as_renamed_identifier
+            ]
+        )
+          option
     )
-      option
-)
+  | `As_rena_id of as_renamed_identifier
+]
 
 and namespace_selectors = (
     Token.t (* "{" *)
@@ -1122,7 +1166,11 @@ and prefix_expression = (
 and quote_expression = (
     Token.t (* "'" *)
   * [
-        `LCURL_opt_blk_RCURL of block_
+        `LCURL_opt_blk_RCURL of (
+            Token.t (* "{" *)
+          * block option
+          * Token.t (* "}" *)
+        )
       | `LBRACK_type_RBRACK of (
             Token.t (* "[" *) * type_ * Token.t (* "]" *)
         )
@@ -1180,6 +1228,7 @@ and simple_expression = [
       | `Field_exp of field_expression
       | `Gene_func of generic_function
       | `Call_exp of call_expression
+      | `Dot_match_exp of dot_match_expression
     ]
   | `Symb_lit of (Token.t (* "'" *) * identifier)
   | `Semg_meta of semgrep_metavariable (*tok*)
@@ -1293,7 +1342,20 @@ and type_ = [
   | `Comp_type of compound_type
   | `Infix_type of infix_type
   | `Match_type of (
-        infix_type_choice * Token.t (* "match" *) * indented_type_cases
+        infix_type_choice
+      * Token.t (* "match" *)
+      * [
+            `Indent_rep1_type_case_clause_outd of (
+                indent (*tok*)
+              * type_case_clause list (* one or more *)
+              * outdent (*tok*)
+            )
+          | `LCURL_rep1_type_case_clause_RCURL of (
+                Token.t (* "{" *)
+              * type_case_clause list (* one or more *)
+              * Token.t (* "}" *)
+            )
+        ]
     )
   | `Anno_type of annotated_type
   | `Lit_type of literal_type
@@ -1456,25 +1518,25 @@ type compilation_unit = (
       option
 )
 
-type tracked_modifier (* inlined *) = Token.t (* "tracked" *)
-
-type wildcard (* inlined *) = Token.t (* "_" *)
-
-type null_literal (* inlined *) = Token.t (* "null" *)
-
-type infix_modifier (* inlined *) = Token.t (* "infix" *)
-
-type into_modifier (* inlined *) = Token.t (* "into" *)
+type open_modifier (* inlined *) = Token.t (* "open" *)
 
 type error_sentinel (* inlined *) = Token.t
 
-type open_modifier (* inlined *) = Token.t (* "open" *)
+type transparent_modifier (* inlined *) = Token.t (* "transparent" *)
 
-type inline_modifier (* inlined *) = Token.t (* "inline" *)
+type into_modifier (* inlined *) = Token.t (* "into" *)
+
+type tracked_modifier (* inlined *) = Token.t (* "tracked" *)
+
+type infix_modifier (* inlined *) = Token.t (* "infix" *)
 
 type opaque_modifier (* inlined *) = Token.t (* "opaque" *)
 
-type transparent_modifier (* inlined *) = Token.t (* "transparent" *)
+type null_literal (* inlined *) = Token.t (* "null" *)
+
+type wildcard (* inlined *) = Token.t (* "_" *)
+
+type inline_modifier (* inlined *) = Token.t (* "inline" *)
 
 type block_comment (* inlined *) = (
     tok_slashstar (*tok*)
@@ -1489,8 +1551,6 @@ type block_comment (* inlined *) = (
 type aliased_interpolation_identifier (* inlined *) =
   interpolation_identifier (*tok*)
 
-type symbol_literal (* inlined *) = (Token.t (* "'" *) * identifier)
-
 type identifier_ (* inlined *) = [
     `Id of identifier
   | `Op_id of operator_identifier (*tok*)
@@ -1502,6 +1562,8 @@ type identifiers (* inlined *) = (
   * identifier
   * (Token.t (* "," *) * identifier) list (* zero or more *)
 )
+
+type symbol_literal (* inlined *) = (Token.t (* "'" *) * identifier)
 
 type comment (* inlined *) = (
     tok_slashslash (*tok*)
@@ -1587,14 +1649,7 @@ type indented_template_body (* inlined *) = (
 
 type lambda_expression (* inlined *) = (
     (type_parameters * Token.t (* "=>" *)) option
-  * [
-        `Bindis of bindings
-      | `Opt_impl_choice_id of (
-            Token.t (* "implicit" *) option
-          * type_identifier
-        )
-      | `Wild of Token.t (* "_" *)
-    ]
+  * anon_choice_bindis_f78fae0
   * anon_choice_EQGT_ce418c1
   * indentable_expression
 )
@@ -1603,15 +1658,21 @@ type macro_body (* inlined *) = (
     Token.t (* "macro" *) * anon_choice_infix_exp_dc476f6
 )
 
-type match_expression (* inlined *) = (
-    Token.t (* "inline" *) option
-  * expression
-  * Token.t (* "match" *)
-  * [ `Case_blk of case_block | `Inde_cases of indented_cases ]
-)
-
 type match_type (* inlined *) = (
-    infix_type_choice * Token.t (* "match" *) * indented_type_cases
+    infix_type_choice
+  * Token.t (* "match" *)
+  * [
+        `Indent_rep1_type_case_clause_outd of (
+            indent (*tok*)
+          * type_case_clause list (* one or more *)
+          * outdent (*tok*)
+        )
+      | `LCURL_rep1_type_case_clause_RCURL of (
+            Token.t (* "{" *)
+          * type_case_clause list (* one or more *)
+          * Token.t (* "}" *)
+        )
+    ]
 )
 
 type named_tuple_type (* inlined *) = (
@@ -1646,6 +1707,12 @@ type semgrep_val_or_var_definition (* inlined *) = (
   * indentable_expression
 )
 
+type single_lambda_param (* inlined *) = (
+    Token.t (* "implicit" *) option
+  * type_identifier
+  * self_type_ascription option
+)
+
 type throw_expression (* inlined *) = (Token.t (* "throw" *) * expression)
 
 type try_expression (* inlined *) = (
@@ -1675,10 +1742,6 @@ type using_parameters_clause (* inlined *) = (
   * Token.t (* ")" *)
 )
 
-type semgrep_expression (* inlined *) = (
-    tok_prec_p100___semgrep_expression (*tok*) * expression
-)
-
 type semgrep_member_decl (* inlined *) = (
     tok_prec_p100___semgrep_member_decl (*tok*)
   * [
@@ -1694,6 +1757,10 @@ type semgrep_member_decl (* inlined *) = (
 type semgrep_statement (* inlined *) = (
     tok_prec_p100___semgrep_statement (*tok*)
   * [ `Exp of expression | `Choice_choice_given_defi of definition ]
+)
+
+type semgrep_expression (* inlined *) = (
+    tok_prec_p100___semgrep_expression (*tok*) * expression
 )
 
 type extra = [

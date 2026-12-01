@@ -1208,7 +1208,7 @@ and v_template_parents
   in
   let v2 = v_list v_type_ v_cwith in
   let v3 = v_list v_type_ v_cderives in
-  (parents, v2, v3)
+  (parents @ List.map (fun t -> (t, None)) v2, [], v3)
 
 and v_template_body v =
   v_bracket

@@ -131,20 +131,19 @@
                          id_flags = ref (0); id_info_id = _ }
                        )));
                  t_attrs = [] },
-               None)];
-             cimplements = [];
-             cmixins =
-             [{ t =
-                (TyN
-                   (Id (("Right", _),
-                      { id_resolved = ref (None);
-                        id_resolved_alternatives = ref ([]);
-                        id_type = ref (None); id_svalue = ref (Unknown);
-                        id_flags = ref (0); id_info_id = _ }
-                      )));
-                t_attrs = [] }
+               None);
+               ({ t =
+                  (TyN
+                     (Id (("Right", _),
+                        { id_resolved = ref (None);
+                          id_resolved_alternatives = ref ([]);
+                          id_type = ref (None); id_svalue = ref (Unknown);
+                          id_flags = ref (0); id_info_id = _ }
+                        )));
+                  t_attrs = [] },
+                None)
                ];
-             cparams = (_, [], _);
+             cimplements = []; cmixins = []; cparams = (_, [], _);
              cbody =
              (_,
               [(F
@@ -668,20 +667,19 @@
                          id_flags = ref (0); id_info_id = _ }
                        )));
                  t_attrs = [] },
-               None)];
-             cimplements = [];
-             cmixins =
-             [{ t =
-                (TyN
-                   (Id (("Right", _),
-                      { id_resolved = ref (None);
-                        id_resolved_alternatives = ref ([]);
-                        id_type = ref (None); id_svalue = ref (Unknown);
-                        id_flags = ref (0); id_info_id = _ }
-                      )));
-                t_attrs = [] }
+               None);
+               ({ t =
+                  (TyN
+                     (Id (("Right", _),
+                        { id_resolved = ref (None);
+                          id_resolved_alternatives = ref ([]);
+                          id_type = ref (None); id_svalue = ref (Unknown);
+                          id_flags = ref (0); id_info_id = _ }
+                        )));
+                  t_attrs = [] },
+                None)
                ];
-             cparams = (_, [], _);
+             cimplements = []; cmixins = []; cparams = (_, [], _);
              cbody =
              (_,
               [(F

@@ -309,11 +309,11 @@
     "url": "https://github.com/tree-sitter/tree-sitter-rust"
   },
   "scala": {
-    "commit": "97aead18d97708190a51d4f551ea9b05b60641c9",
+    "commit": "a067c39163b62b19e76cea17476f3188da8c9e51",
     "regen": [
       "scala"
     ],
-    "tree_sitter": "0.22.6",
+    "tree_sitter": "0.26.11",
     "url": "https://github.com/tree-sitter/tree-sitter-scala/"
   },
   "sfapex": {

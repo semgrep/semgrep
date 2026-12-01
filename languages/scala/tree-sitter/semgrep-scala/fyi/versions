@@ -1,6 +1,6 @@
 File: semgrep-grammars/src/tree-sitter-scala/LICENSE
 Git repo name: tree-sitter-scala
-Latest commit in repo: 97aead18d97708190a51d4f551ea9b05b60641c9
+Latest commit in repo: a067c39163b62b19e76cea17476f3188da8c9e51
 Last change in file:
   commit 18b7392472ae43a9f3f7f8c881bba6f452d0f97f
   Author: Max Brunsfeld <maxbrunsfeld@gmail.com>
@@ -12,28 +12,21 @@ Last change in file:
 ---
 File: semgrep-grammars/src/tree-sitter-scala/grammar.js
 Git repo name: tree-sitter-scala
-Latest commit in repo: 97aead18d97708190a51d4f551ea9b05b60641c9
+Latest commit in repo: a067c39163b62b19e76cea17476f3188da8c9e51
 Last change in file:
-  commit 24114684a4b0543c89199873c6193345432aabb4
+  commit 6b97cdbc90a5a00c85de42635b364d7ea90b059a
   Author: GitHub <noreply@github.com>
-  Date:   Thu Aug 7 05:11:26 2025 +0000
+  Date:   Sat Apr 18 20:59:32 2026 +0000
   
-      chore: generate and sync from 98bca07a3043ecb195f61817a94a909445d7d637
+      chore: generate and sync from 4381c54d97db1e253ff1b5296f02499df32c513f
 ---
 File: semgrep-grammars/src/semgrep-scala/grammar.js
-Git repo name: phoenix
-Latest commit in repo: 7a1949b4d82471269260ebcf945d542b5849ad52
+Git repo name: workspace
+Latest commit in repo: e48b96eee30f0c4ec1a1142408c8eff6e002422d
 Last change in file:
-  commit 7a1949b4d82471269260ebcf945d542b5849ad52
-  Author: Cooper Pierce <cooper@semgrep.com>
-  Date:   Mon Apr 13 15:21:53 2026 -0400
+  commit 4cb51f1dc753d38a0bee41000215a1bec8290c3b
+  Author: Marc-André Laverdière <marc-andre@semgrep.com>
+  Date:   Tue Oct 27 16:05:52 2026 -0600
   
-      feat(scala): add Scala 2 symbol literal support
-      
-      Scala 2 symbol literals (`'foo`) use the same `'` prefix as Scala 3
-      quote expressions. Adds `symbol_literal` as a lower-precedence rule
-      so `quote_expression` wins by default. Downstream consumers (like
-      semgrep's mapper) can check context to decide interpretation.
-      
-      Co-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>
+      test: record consecutive Scala guards as known parse failures
 ---

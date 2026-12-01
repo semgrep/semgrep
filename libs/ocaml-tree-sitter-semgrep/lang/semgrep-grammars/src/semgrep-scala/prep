@@ -26,7 +26,8 @@ mkdir -p test/corpus
   # - _constructor_annotation limits annotation to single argument list,
   #   changing the tree structure for class definitions with annotations.
   if [[ -f inherited/definitions.txt ]]; then
-    patch -s -p0 < ../../patches/definitions.patch || true
+    # Backup files would be discovered as duplicate, unpatched corpus tests.
+    patch -s --no-backup-if-mismatch -p0 < ../../patches/definitions.patch || true
   fi
 )
 echo !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!

@@ -19,20 +19,20 @@ let token (env : env) (tok : Tree_sitter_run.Token.t) =
 let blank (env : env) () =
   R.Tuple []
 
-let map_tok_using (env : env) (tok : CST.tok_using) =
-  (* tok_using *) token env tok
+let map_comment_text (env : env) (tok : CST.comment_text) =
+  (* comment_text *) token env tok
 
-let map_outdent (env : env) (tok : CST.outdent) =
-  (* outdent *) token env tok
+let map_operator_identifier (env : env) (tok : CST.operator_identifier) =
+  (* operator_identifier *) token env tok
 
-let map_raw_string_multiline_middle (env : env) (tok : CST.raw_string_multiline_middle) =
-  (* raw_string_multiline_middle *) token env tok
+let map_tok_slashstar (env : env) (tok : CST.tok_slashstar) =
+  (* tok_slashstar *) token env tok
 
-let map_imm_tok_prec_p2_gt (env : env) (tok : CST.imm_tok_prec_p2_gt) =
-  (* ">" *) token env tok
+let map_floating_point_literal (env : env) (tok : CST.floating_point_literal) =
+  (* floating_point_literal *) token env tok
 
-let map_simple_multiline_string_start (env : env) (tok : CST.simple_multiline_string_start) =
-  (* simple_multiline_string_start *) token env tok
+let map_imm_tok_dquotdquotdquot (env : env) (tok : CST.imm_tok_dquotdquotdquot) =
+  (* "\"\"\"" *) token env tok
 
 let map_boolean_literal (env : env) (x : CST.boolean_literal) =
   (match x with
@@ -47,55 +47,23 @@ let map_boolean_literal (env : env) (x : CST.boolean_literal) =
 let map_character_literal (env : env) (tok : CST.character_literal) =
   (* character_literal *) token env tok
 
-let map_tok_starslash (env : env) (tok : CST.tok_starslash) =
-  (* tok_starslash *) token env tok
+let map_tok_using (env : env) (tok : CST.tok_using) =
+  (* tok_using *) token env tok
 
-let map_indent (env : env) (tok : CST.indent) =
-  (* indent *) token env tok
-
-let map_backquoted_id (env : env) (tok : CST.backquoted_id) =
-  (* pattern `[^\n`]+` *) token env tok
+let map_using_directive_key (env : env) (tok : CST.using_directive_key) =
+  (* using_directive_key *) token env tok
 
 let map_semgrep_ellipsis (env : env) (tok : CST.semgrep_ellipsis) =
   (* semgrep_ellipsis *) token env tok
 
-let map_tok_slashstar (env : env) (tok : CST.tok_slashstar) =
-  (* tok_slashstar *) token env tok
-
-let map_escape_sequence (env : env) (tok : CST.escape_sequence) =
-  (* escape_sequence *) token env tok
-
 let map_tok_slashslash (env : env) (tok : CST.tok_slashslash) =
   (* tok_slashslash *) token env tok
 
-let map_alpha_identifier (env : env) (tok : CST.alpha_identifier) =
-  (* pattern [\p{Lu}\p{Lt}\p{Nl}\p{Lo}\p{Lm}\$\p{Ll}_\u00AA\u00BB\u02B0-\u02B8\u02C0-\u02C1\u02E0-\u02E4\u037A\u1D78\u1D9B-\u1DBF\u2071\u207F\u2090-\u209C\u2C7C-\u2C7D\uA69C-\uA69D\uA770\uA7F8-\uA7F9\uAB5C-\uAB5F\$][\p{Lu}\p{Lt}\p{Nl}\p{Lo}\p{Lm}\$\p{Ll}_\u00AA\u00BB\u02B0-\u02B8\u02C0-\u02C1\u02E0-\u02E4\u037A\u1D78\u1D9B-\u1DBF\u2071\u207F\u2090-\u209C\u2C7C-\u2C7D\uA69C-\uA69D\uA770\uA7F8-\uA7F9\uAB5C-\uAB5F0-9\$_\p{Ll}]*(_[\-!#%&*+\/\\:<=>?@\u005e\u007c~\p{Sm}\p{So}]+)? *) token env tok
+let map_imm_tok_match (env : env) (tok : CST.imm_tok_match) =
+  (* "match" *) token env tok
 
-let map_floating_point_literal (env : env) (tok : CST.floating_point_literal) =
-  (* floating_point_literal *) token env tok
-
-let map_interpolated_string_middle (env : env) (tok : CST.interpolated_string_middle) =
-  (* interpolated_string_middle *) token env tok
-
-let map_tok_prec_p100___semgrep_statement (env : env) (tok : CST.tok_prec_p100___semgrep_statement) =
-  (* tok_prec_p100___semgrep_statement *) token env tok
-
-let map_unit_ (env : env) ((v1, v2) : CST.unit_) =
-  let v1 = (* "(" *) token env v1 in
-  let v2 = (* ")" *) token env v2 in
-  R.Tuple [v1; v2]
-
-let map_automatic_semicolon (env : env) (tok : CST.automatic_semicolon) =
-  (* automatic_semicolon *) token env tok
-
-let map_simple_string_middle (env : env) (tok : CST.simple_string_middle) =
-  (* simple_string_middle *) token env tok
-
-let map_raw_string_middle (env : env) (tok : CST.raw_string_middle) =
-  (* raw_string_middle *) token env tok
-
-let map_comment_text (env : env) (tok : CST.comment_text) =
-  (* comment_text *) token env tok
+let map_backquoted_id (env : env) (tok : CST.backquoted_id) =
+  (* pattern `[^\n`]+` *) token env tok
 
 let map_soft_identifier (env : env) (x : CST.soft_identifier) =
   (match x with
@@ -122,73 +90,6 @@ let map_soft_identifier (env : env) (x : CST.soft_identifier) =
     )
   )
 
-let map_semgrep_ellipsis_metavariable (env : env) (tok : CST.semgrep_ellipsis_metavariable) =
-  (* semgrep_ellipsis_metavariable *) token env tok
-
-let map_using_directive_key (env : env) (tok : CST.using_directive_key) =
-  (* using_directive_key *) token env tok
-
-let map_semgrep_metavariable (env : env) (tok : CST.semgrep_metavariable) =
-  (* semgrep_metavariable *) token env tok
-
-let map_integer_literal (env : env) (tok : CST.integer_literal) =
-  (* integer_literal *) token env tok
-
-let map_tok_prec_p100___semgrep_expression (env : env) (tok : CST.tok_prec_p100___semgrep_expression) =
-  (* tok_prec_p100___semgrep_expression *) token env tok
-
-let map_tok_prec_p100___semgrep_member_decl (env : env) (tok : CST.tok_prec_p100___semgrep_member_decl) =
-  (* tok_prec_p100___semgrep_member_decl *) token env tok
-
-let map_operator_identifier (env : env) (tok : CST.operator_identifier) =
-  (* operator_identifier *) token env tok
-
-let map_tok_dollar_choice_dollar (env : env) (tok : CST.tok_dollar_choice_dollar) =
-  (* tok_dollar_choice_dollar *) token env tok
-
-let map_imm_tok_dquot (env : env) (tok : CST.imm_tok_dquot) =
-  (* "\"" *) token env tok
-
-let map_raw_string_start (env : env) (tok : CST.raw_string_start) =
-  (* raw_string_start *) token env tok
-
-let map_single_line_string_end (env : env) (tok : CST.single_line_string_end) =
-  (* single_line_string_end *) token env tok
-
-let map_tok_pat_5058f1a (env : env) (tok : CST.tok_pat_5058f1a) =
-  (* tok_pat_5058f1a *) token env tok
-
-let map_anon_choice_EQGT_ce418c1 (env : env) (x : CST.anon_choice_EQGT_ce418c1) =
-  (match x with
-  | `EQGT tok -> R.Case ("EQGT",
-      (* "=>" *) token env tok
-    )
-  | `QMARKEQGT tok -> R.Case ("QMARKEQGT",
-      (* "?=>" *) token env tok
-    )
-  )
-
-let map_tok_hashbang_pat_4fd4a56 (env : env) (tok : CST.tok_hashbang_pat_4fd4a56) =
-  (* tok_hashbang_pat_4fd4a56 *) token env tok
-
-let map_interpolation_identifier (env : env) (tok : CST.interpolation_identifier) =
-  (* pattern [\p{Lu}\p{Lt}\p{Nl}\p{Lo}\p{Lm}\p{Ll}_\u00AA\u00BB\u02B0-\u02B8\u02C0-\u02C1\u02E0-\u02E4\u037A\u1D78\u1D9B-\u1DBF\u2071\u207F\u2090-\u209C\u2C7C-\u2C7D\uA69C-\uA69D\uA770\uA7F8-\uA7F9\uAB5C-\uAB5F][\p{Lu}\p{Lt}\p{Nl}\p{Lo}\p{Lm}\p{Ll}_\u00AA\u00BB\u02B0-\u02B8\u02C0-\u02C1\u02E0-\u02E4\u037A\u1D78\u1D9B-\u1DBF\u2071\u207F\u2090-\u209C\u2C7C-\u2C7D\uA69C-\uA69D\uA770\uA7F8-\uA7F9\uAB5C-\uAB5F0-9_\p{Ll}]* *) token env tok
-
-let map_simple_string_start (env : env) (tok : CST.simple_string_start) =
-  (* simple_string_start *) token env tok
-
-let map_multiline_string_end (env : env) (tok : CST.multiline_string_end) =
-  (* multiline_string_end *) token env tok
-
-let map_using_directive_value (env : env) (tok : CST.using_directive_value) =
-  (* using_directive_value *) token env tok
-
-let map_interpolated_multiline_string_middle (env : env) (tok : CST.interpolated_multiline_string_middle) =
-  (* interpolated_multiline_string_middle *) token env tok
-
-let map_imm_tok_dquotdquotdquot (env : env) (tok : CST.imm_tok_dquotdquotdquot) =
-  (* "\"\"\"" *) token env tok
-
 let map_namespace_wildcard (env : env) (x : CST.namespace_wildcard) =
   (match x with
   | `STAR tok -> R.Case ("STAR",
@@ -202,15 +103,110 @@ let map_namespace_wildcard (env : env) (x : CST.namespace_wildcard) =
     )
   )
 
-let map_semicolon (env : env) (x : CST.semicolon) =
+let map_raw_string_multiline_middle (env : env) (tok : CST.raw_string_multiline_middle) =
+  (* raw_string_multiline_middle *) token env tok
+
+let map_tok_prec_p100___semgrep_statement (env : env) (tok : CST.tok_prec_p100___semgrep_statement) =
+  (* tok_prec_p100___semgrep_statement *) token env tok
+
+let map_tok_starslash (env : env) (tok : CST.tok_starslash) =
+  (* tok_starslash *) token env tok
+
+let map_tok_prec_p100___semgrep_member_decl (env : env) (tok : CST.tok_prec_p100___semgrep_member_decl) =
+  (* tok_prec_p100___semgrep_member_decl *) token env tok
+
+let map_alpha_identifier (env : env) (tok : CST.alpha_identifier) =
+  (* pattern [\p{Lu}\p{Lt}\p{Nl}\p{Lo}\p{Lm}\$\p{Ll}_\u00AA\u00BB\u02B0-\u02B8\u02C0-\u02C1\u02E0-\u02E4\u037A\u1D78\u1D9B-\u1DBF\u2071\u207F\u2090-\u209C\u2C7C-\u2C7D\uA69C-\uA69D\uA770\uA7F8-\uA7F9\uAB5C-\uAB5F\$][\p{Lu}\p{Lt}\p{Nl}\p{Lo}\p{Lm}\$\p{Ll}_\u00AA\u00BB\u02B0-\u02B8\u02C0-\u02C1\u02E0-\u02E4\u037A\u1D78\u1D9B-\u1DBF\u2071\u207F\u2090-\u209C\u2C7C-\u2C7D\uA69C-\uA69D\uA770\uA7F8-\uA7F9\uAB5C-\uAB5F0-9\$_\p{Ll}]*(_[\-!#%&*+\/\\:<=>?@\u005e\u007c~\p{Sm}\p{So}]+)? *) token env tok
+
+let map_comma_outdent (env : env) (tok : CST.comma_outdent) =
+  (* comma_outdent *) token env tok
+
+let map_escape_sequence (env : env) (tok : CST.escape_sequence) =
+  (* escape_sequence *) token env tok
+
+let map_integer_literal (env : env) (tok : CST.integer_literal) =
+  (* integer_literal *) token env tok
+
+let map_tok_prec_p100___semgrep_expression (env : env) (tok : CST.tok_prec_p100___semgrep_expression) =
+  (* tok_prec_p100___semgrep_expression *) token env tok
+
+let map_semgrep_ellipsis_metavariable (env : env) (tok : CST.semgrep_ellipsis_metavariable) =
+  (* semgrep_ellipsis_metavariable *) token env tok
+
+let map_automatic_semicolon (env : env) (tok : CST.automatic_semicolon) =
+  (* automatic_semicolon *) token env tok
+
+let map_outdent (env : env) (tok : CST.outdent) =
+  (* outdent *) token env tok
+
+let map_imm_tok_prec_p2_gt (env : env) (tok : CST.imm_tok_prec_p2_gt) =
+  (* ">" *) token env tok
+
+let map_using_directive_value (env : env) (tok : CST.using_directive_value) =
+  (* using_directive_value *) token env tok
+
+let map_single_line_string_end (env : env) (tok : CST.single_line_string_end) =
+  (* single_line_string_end *) token env tok
+
+let map_raw_string_start (env : env) (tok : CST.raw_string_start) =
+  (* raw_string_start *) token env tok
+
+let map_semgrep_metavariable (env : env) (tok : CST.semgrep_metavariable) =
+  (* semgrep_metavariable *) token env tok
+
+let map_interpolated_string_middle (env : env) (tok : CST.interpolated_string_middle) =
+  (* interpolated_string_middle *) token env tok
+
+let map_unit_ (env : env) ((v1, v2) : CST.unit_) =
+  let v1 = (* "(" *) token env v1 in
+  let v2 = (* ")" *) token env v2 in
+  R.Tuple [v1; v2]
+
+let map_tok_hashbang_pat_4fd4a56 (env : env) (tok : CST.tok_hashbang_pat_4fd4a56) =
+  (* tok_hashbang_pat_4fd4a56 *) token env tok
+
+let map_tok_pat_5058f1a (env : env) (tok : CST.tok_pat_5058f1a) =
+  (* tok_pat_5058f1a *) token env tok
+
+let map_raw_string_middle (env : env) (tok : CST.raw_string_middle) =
+  (* raw_string_middle *) token env tok
+
+let map_simple_string_middle (env : env) (tok : CST.simple_string_middle) =
+  (* simple_string_middle *) token env tok
+
+let map_tok_dollar_choice_dollar (env : env) (tok : CST.tok_dollar_choice_dollar) =
+  (* tok_dollar_choice_dollar *) token env tok
+
+let map_multiline_string_end (env : env) (tok : CST.multiline_string_end) =
+  (* multiline_string_end *) token env tok
+
+let map_anon_choice_EQGT_ce418c1 (env : env) (x : CST.anon_choice_EQGT_ce418c1) =
   (match x with
-  | `SEMI tok -> R.Case ("SEMI",
-      (* ";" *) token env tok
+  | `EQGT tok -> R.Case ("EQGT",
+      (* "=>" *) token env tok
     )
-  | `Auto_semi tok -> R.Case ("Auto_semi",
-      (* automatic_semicolon *) token env tok
+  | `QMARKEQGT tok -> R.Case ("QMARKEQGT",
+      (* "?=>" *) token env tok
     )
   )
+
+let map_indent (env : env) (tok : CST.indent) =
+  (* indent *) token env tok
+
+let map_interpolated_multiline_string_middle (env : env) (tok : CST.interpolated_multiline_string_middle) =
+  (* interpolated_multiline_string_middle *) token env tok
+
+let map_simple_multiline_string_start (env : env) (tok : CST.simple_multiline_string_start) =
+  (* simple_multiline_string_start *) token env tok
+
+let map_interpolation_identifier (env : env) (tok : CST.interpolation_identifier) =
+  (* pattern [\p{Lu}\p{Lt}\p{Nl}\p{Lo}\p{Lm}\p{Ll}_\u00AA\u00BB\u02B0-\u02B8\u02C0-\u02C1\u02E0-\u02E4\u037A\u1D78\u1D9B-\u1DBF\u2071\u207F\u2090-\u209C\u2C7C-\u2C7D\uA69C-\uA69D\uA770\uA7F8-\uA7F9\uAB5C-\uAB5F][\p{Lu}\p{Lt}\p{Nl}\p{Lo}\p{Lm}\p{Ll}_\u00AA\u00BB\u02B0-\u02B8\u02C0-\u02C1\u02E0-\u02E4\u037A\u1D78\u1D9B-\u1DBF\u2071\u207F\u2090-\u209C\u2C7C-\u2C7D\uA69C-\uA69D\uA770\uA7F8-\uA7F9\uAB5C-\uAB5F0-9_\p{Ll}]* *) token env tok
+
+let map_simple_string_start (env : env) (tok : CST.simple_string_start) =
+  (* simple_string_start *) token env tok
+
+let map_imm_tok_dquot (env : env) (tok : CST.imm_tok_dquot) =
+  (* "\"" *) token env tok
 
 let map_identifier (env : env) (x : CST.identifier) =
   (match x with
@@ -225,11 +221,28 @@ let map_identifier (env : env) (x : CST.identifier) =
     )
   )
 
-let map_dollar_escape (env : env) (x : CST.dollar_escape) =
-  map_tok_dollar_choice_dollar env x
+let map_semicolon (env : env) (x : CST.semicolon) =
+  (match x with
+  | `SEMI tok -> R.Case ("SEMI",
+      (* ";" *) token env tok
+    )
+  | `Auto_semi tok -> R.Case ("Auto_semi",
+      (* automatic_semicolon *) token env tok
+    )
+  )
+
+let map_using_directive (env : env) ((v1, v2, v3, v4) : CST.using_directive) =
+  let v1 = map_imm_tok_prec_p2_gt env v1 in
+  let v2 = map_tok_using env v2 in
+  let v3 = (* using_directive_key *) token env v3 in
+  let v4 = (* using_directive_value *) token env v4 in
+  R.Tuple [v1; v2; v3; v4]
 
 let map_shebang (env : env) (x : CST.shebang) =
   map_tok_hashbang_pat_4fd4a56 env x
+
+let map_dollar_escape (env : env) (x : CST.dollar_escape) =
+  map_tok_dollar_choice_dollar env x
 
 let map_string_ (env : env) (x : CST.string_) =
   (match x with
@@ -251,13 +264,6 @@ let map_string_ (env : env) (x : CST.string_) =
       R.Tuple [v1; v2]
     )
   )
-
-let map_using_directive (env : env) ((v1, v2, v3, v4) : CST.using_directive) =
-  let v1 = map_imm_tok_prec_p2_gt env v1 in
-  let v2 = map_tok_using env v2 in
-  let v3 = (* using_directive_key *) token env v3 in
-  let v4 = (* using_directive_value *) token env v4 in
-  R.Tuple [v1; v2; v3; v4]
 
 let map_type_identifier (env : env) (x : CST.type_identifier) =
   (match x with
@@ -305,6 +311,16 @@ let map_access_qualifier (env : env) ((v1, v2, v3) : CST.access_qualifier) =
   let v3 = (* "]" *) token env v3 in
   R.Tuple [v1; v2; v3]
 
+let map_anon_choice_type_id_0797463 (env : env) (x : CST.anon_choice_type_id_0797463) =
+  (match x with
+  | `Choice_id x -> R.Case ("Choice_id",
+      map_type_identifier env x
+    )
+  | `Wild tok -> R.Case ("Wild",
+      (* "_" *) token env tok
+    )
+  )
+
 let map_end_marker (env : env) ((v1, v2) : CST.end_marker) =
   let v1 = (* "end" *) token env v1 in
   let v2 =
@@ -345,16 +361,6 @@ let map_end_marker (env : env) ((v1, v2) : CST.end_marker) =
     )
   in
   R.Tuple [v1; v2]
-
-let map_anon_choice_type_id_0797463 (env : env) (x : CST.anon_choice_type_id_0797463) =
-  (match x with
-  | `Choice_id x -> R.Case ("Choice_id",
-      map_type_identifier env x
-    )
-  | `Wild tok -> R.Case ("Wild",
-      (* "_" *) token env tok
-    )
-  )
 
 let rec map_anon_choice_type_id_4bf0d65 (env : env) (x : CST.anon_choice_type_id_4bf0d65) =
   (match x with
@@ -508,6 +514,44 @@ and map_annotation (env : env) ((v1, v2, v3) : CST.annotation) =
   let v3 = R.List (List.map (map_arguments env) v3) in
   R.Tuple [v1; v2; v3]
 
+and map_anon_choice_bindis_f78fae0 (env : env) (x : CST.anon_choice_bindis_f78fae0) =
+  (match x with
+  | `Bindis x -> R.Case ("Bindis",
+      map_bindings env x
+    )
+  | `Wild tok -> R.Case ("Wild",
+      (* "_" *) token env tok
+    )
+  | `Single_lambda_param (v1, v2, v3) -> R.Case ("Single_lambda_param",
+      let v1 =
+        (match v1 with
+        | Some tok -> R.Option (Some (
+            (* "implicit" *) token env tok
+          ))
+        | None -> R.Option None)
+      in
+      let v2 = map_type_identifier env v2 in
+      let v3 =
+        (match v3 with
+        | Some x -> R.Option (Some (
+            map_self_type_ascription env x
+          ))
+        | None -> R.Option None)
+      in
+      R.Tuple [v1; v2; v3]
+    )
+  )
+
+and map_anon_choice_case_blk_9948cb9 (env : env) (x : CST.anon_choice_case_blk_9948cb9) =
+  (match x with
+  | `Case_blk x -> R.Case ("Case_blk",
+      map_case_block env x
+    )
+  | `Inde_cases x -> R.Case ("Inde_cases",
+      map_indented_cases env x
+    )
+  )
+
 and map_anon_choice_dollar_esc_fba2882 (env : env) (x : CST.anon_choice_dollar_esc_fba2882) =
   (match x with
   | `Dollar_esc x -> R.Case ("Dollar_esc",
@@ -623,6 +667,24 @@ and map_anon_choice_pat_a6d147b (env : env) (x : CST.anon_choice_pat_a6d147b) =
       R.Tuple [v1; v2; v3; v4]
     )
   )
+
+and map_anon_class_param_rep_COMMA_class_param_opt_COMMA_7c6fd30 (env : env) ((v1, v2, v3) : CST.anon_class_param_rep_COMMA_class_param_opt_COMMA_7c6fd30) =
+  let v1 = map_class_parameter env v1 in
+  let v2 =
+    R.List (List.map (fun (v1, v2) ->
+      let v1 = (* "," *) token env v1 in
+      let v2 = map_class_parameter env v2 in
+      R.Tuple [v1; v2]
+    ) v2)
+  in
+  let v3 =
+    (match v3 with
+    | Some tok -> R.Option (Some (
+        (* "," *) token env tok
+      ))
+    | None -> R.Option None)
+  in
+  R.Tuple [v1; v2; v3]
 
 and map_anon_param_rep_COMMA_param_opt_COMMA_bde8b1d (env : env) ((v1, v2, v3) : CST.anon_param_rep_COMMA_param_opt_COMMA_bde8b1d) =
   let v1 = map_parameter env v1 in
@@ -749,11 +811,24 @@ and map_block_ (env : env) ((v1, v2, v3) : CST.block_) =
   let v2 =
     (match v2 with
     | Some x -> R.Option (Some (
-        map_block env x
+        (match x with
+        | `Blk x -> R.Case ("Blk",
+            map_block env x
+          )
+        | `Blk_lambda_exp x -> R.Case ("Blk_lambda_exp",
+            map_block_lambda_expression env x
+          )
+        )
       ))
     | None -> R.Option None)
   in
   let v3 = (* "}" *) token env v3 in
+  R.Tuple [v1; v2; v3]
+
+and map_block_lambda_expression (env : env) ((v1, v2, v3) : CST.block_lambda_expression) =
+  let v1 = map_anon_choice_bindis_f78fae0 env v1 in
+  let v2 = map_anon_choice_EQGT_ce418c1 env v2 in
+  let v3 = map_block env v3 in
   R.Tuple [v1; v2; v3]
 
 and map_braced_template_body1 (env : env) ((v1, v2) : CST.braced_template_body1) =
@@ -1078,7 +1153,7 @@ and map_class_parameter (env : env) (x : CST.class_parameter) =
     )
   )
 
-and map_class_parameters (env : env) ((v1, v2, v3, v4, v5) : CST.class_parameters) =
+and map_class_parameters (env : env) ((v1, v2, v3, v4) : CST.class_parameters) =
   let v1 =
     (match v1 with
     | Some tok -> R.Option (Some (
@@ -1089,42 +1164,41 @@ and map_class_parameters (env : env) ((v1, v2, v3, v4, v5) : CST.class_parameter
   let v2 = (* "(" *) token env v2 in
   let v3 =
     (match v3 with
-    | Some x -> R.Option (Some (
-        (match x with
-        | `Impl tok -> R.Case ("Impl",
-            (* "implicit" *) token env tok
-          )
-        | `Using tok -> R.Case ("Using",
-            (* "using" *) token env tok
-          )
-        )
-      ))
-    | None -> R.Option None)
-  in
-  let v4 =
-    (match v4 with
-    | Some (v1, v2, v3) -> R.Option (Some (
-        let v1 = map_class_parameter env v1 in
+    | `Using_choice_class_param_rep_COMMA_class_param_opt_COMMA (v1, v2) -> R.Case ("Using_choice_class_param_rep_COMMA_class_param_opt_COMMA",
+        let v1 = (* "using" *) token env v1 in
         let v2 =
-          R.List (List.map (fun (v1, v2) ->
-            let v1 = (* "," *) token env v1 in
-            let v2 = map_class_parameter env v2 in
-            R.Tuple [v1; v2]
-          ) v2)
+          (match v2 with
+          | `Class_param_rep_COMMA_class_param_opt_COMMA x -> R.Case ("Class_param_rep_COMMA_class_param_opt_COMMA",
+              map_anon_class_param_rep_COMMA_class_param_opt_COMMA_7c6fd30 env x
+            )
+          | `Choice_type_rep_COMMA_choice_type_opt_COMMA x -> R.Case ("Choice_type_rep_COMMA_choice_type_opt_COMMA",
+              map_anon_param_type_rep_COMMA_param_type_opt_COMMA_dbcd678 env x
+            )
+          )
         in
-        let v3 =
-          (match v3 with
+        R.Tuple [v1; v2]
+      )
+    | `Opt_impl_opt_class_param_rep_COMMA_class_param_opt_COMMA (v1, v2) -> R.Case ("Opt_impl_opt_class_param_rep_COMMA_class_param_opt_COMMA",
+        let v1 =
+          (match v1 with
           | Some tok -> R.Option (Some (
-              (* "," *) token env tok
+              (* "implicit" *) token env tok
             ))
           | None -> R.Option None)
         in
-        R.Tuple [v1; v2; v3]
-      ))
-    | None -> R.Option None)
+        let v2 =
+          (match v2 with
+          | Some x -> R.Option (Some (
+              map_anon_class_param_rep_COMMA_class_param_opt_COMMA_7c6fd30 env x
+            ))
+          | None -> R.Option None)
+        in
+        R.Tuple [v1; v2]
+      )
+    )
   in
-  let v5 = (* ")" *) token env v5 in
-  R.Tuple [v1; v2; v3; v4; v5]
+  let v4 = (* ")" *) token env v4 in
+  R.Tuple [v1; v2; v3; v4]
 
 and map_colon_argument (env : env) ((v1, v2) : CST.colon_argument) =
   let v1 =
@@ -1397,6 +1471,13 @@ and map_definition_body (env : env) ((v1, v2) : CST.definition_body) =
   let v2 = map_structural_type env v2 in
   R.Tuple [v1; v2]
 
+and map_dot_match_expression (env : env) ((v1, v2, v3, v4) : CST.dot_match_expression) =
+  let v1 = map_simple_expression env v1 in
+  let v2 = (* "." *) token env v2 in
+  let v3 = map_imm_tok_match env v3 in
+  let v4 = map_anon_choice_case_blk_9948cb9 env v4 in
+  R.Tuple [v1; v2; v3; v4]
+
 and map_enum_block (env : env) ((v1, v2, v3) : CST.enum_block) =
   let v1 = map_anon_choice_enum_case_defins_b7955e9 env v1 in
   let v2 =
@@ -1438,26 +1519,33 @@ and map_enum_body (env : env) (x : CST.enum_body) =
     )
   )
 
-and map_enum_definition (env : env) ((v1, v2, v3, v4, v5, v6) : CST.enum_definition) =
+and map_enum_definition (env : env) ((v1, v2, v3, v4, v5, v6, v7) : CST.enum_definition) =
   let v1 = R.List (List.map (map_annotation env) v1) in
-  let v2 = (* "enum" *) token env v2 in
-  let v3 = map_class_constructor env v3 in
-  let v4 =
-    (match v4 with
+  let v2 =
+    (match v2 with
+    | Some x -> R.Option (Some (
+        map_modifiers env x
+      ))
+    | None -> R.Option None)
+  in
+  let v3 = (* "enum" *) token env v3 in
+  let v4 = map_class_constructor env v4 in
+  let v5 =
+    (match v5 with
     | Some x -> R.Option (Some (
         map_extends_clause env x
       ))
     | None -> R.Option None)
   in
-  let v5 =
-    (match v5 with
+  let v6 =
+    (match v6 with
     | Some x -> R.Option (Some (
         map_derives_clause env x
       ))
     | None -> R.Option None)
   in
-  let v6 = map_enum_body env v6 in
-  R.Tuple [v1; v2; v3; v4; v5; v6]
+  let v7 = map_enum_body env v7 in
+  R.Tuple [v1; v2; v3; v4; v5; v6; v7]
 
 and map_enumerator (env : env) (x : CST.enumerator) =
   (match x with
@@ -1593,27 +1681,8 @@ and map_expression (env : env) (x : CST.expression) =
       in
       R.Tuple [v1; v2; v3; v4; v5]
     )
-  | `Match_exp (v1, v2, v3, v4) -> R.Case ("Match_exp",
-      let v1 =
-        (match v1 with
-        | Some tok -> R.Option (Some (
-            (* "inline" *) token env tok
-          ))
-        | None -> R.Option None)
-      in
-      let v2 = map_expression env v2 in
-      let v3 = (* "match" *) token env v3 in
-      let v4 =
-        (match v4 with
-        | `Case_blk x -> R.Case ("Case_blk",
-            map_case_block env x
-          )
-        | `Inde_cases x -> R.Case ("Inde_cases",
-            map_indented_cases env x
-          )
-        )
-      in
-      R.Tuple [v1; v2; v3; v4]
+  | `Match_exp x -> R.Case ("Match_exp",
+      map_match_expression env x
     )
   | `Try_exp (v1, v2, v3, v4) -> R.Case ("Try_exp",
       let v1 = (* "try" *) token env v1 in
@@ -1659,27 +1728,7 @@ and map_expression (env : env) (x : CST.expression) =
           ))
         | None -> R.Option None)
       in
-      let v2 =
-        (match v2 with
-        | `Bindis x -> R.Case ("Bindis",
-            map_bindings env x
-          )
-        | `Opt_impl_choice_id (v1, v2) -> R.Case ("Opt_impl_choice_id",
-            let v1 =
-              (match v1 with
-              | Some tok -> R.Option (Some (
-                  (* "implicit" *) token env tok
-                ))
-              | None -> R.Option None)
-            in
-            let v2 = map_type_identifier env v2 in
-            R.Tuple [v1; v2]
-          )
-        | `Wild tok -> R.Case ("Wild",
-            (* "_" *) token env tok
-          )
-        )
-      in
+      let v2 = map_anon_choice_bindis_f78fae0 env v2 in
       let v3 = map_anon_choice_EQGT_ce418c1 env v3 in
       let v4 = map_indentable_expression env v4 in
       R.Tuple [v1; v2; v3; v4]
@@ -1768,13 +1817,7 @@ and map_exprs_in_parens (env : env) ((v1, v2, v3) : CST.exprs_in_parens) =
 and map_extends_clause (env : env) ((v1, v2, v3) : CST.extends_clause) =
   let v1 = (* "extends" *) token env v1 in
   let v2 = map_constructor_applications env v2 in
-  let v3 =
-    (match v3 with
-    | Some x -> R.Option (Some (
-        map_arguments env x
-      ))
-    | None -> R.Option None)
-  in
+  let v3 = R.List (List.map (map_arguments env) v3) in
   R.Tuple [v1; v2; v3]
 
 and map_extension_definition (env : env) ((v1, v2, v3, v4) : CST.extension_definition) =
@@ -1786,7 +1829,7 @@ and map_extension_definition (env : env) ((v1, v2, v3, v4) : CST.extension_defin
       ))
     | None -> R.Option None)
   in
-  let v3 = R.List (List.map (map_given_conditional env) v3) in
+  let v3 = R.List (List.map (map_parameters env) v3) in
   let v4 =
     (match v4 with
     | `Exte_temp_body x -> R.Case ("Exte_temp_body",
@@ -1810,8 +1853,17 @@ and map_extension_template_body (env : env) (x : CST.extension_template_body) =
       let v3 = (* outdent *) token env v3 in
       R.Tuple [v1; v2; v3]
     )
-  | `LCURL_opt_blk_RCURL x -> R.Case ("LCURL_opt_blk_RCURL",
-      map_block_ env x
+  | `LCURL_opt_blk_RCURL (v1, v2, v3) -> R.Case ("LCURL_opt_blk_RCURL",
+      let v1 = (* "{" *) token env v1 in
+      let v2 =
+        (match v2 with
+        | Some x -> R.Option (Some (
+            map_block env x
+          ))
+        | None -> R.Option None)
+      in
+      let v3 = (* "}" *) token env v3 in
+      R.Tuple [v1; v2; v3]
     )
   )
 
@@ -1915,16 +1967,7 @@ and map_function_constructor (env : env) ((v1, v2, v3) : CST.function_constructo
           ))
         | None -> R.Option None)
       in
-      let v2 =
-        (match v2 with
-        | `Params x -> R.Case ("Params",
-            map_given_conditional env x
-          )
-        | `Type_params x -> R.Case ("Type_params",
-            map_type_parameters env x
-          )
-        )
-      in
+      let v2 = map_given_conditional env v2 in
       R.Tuple [v1; v2]
     ) v2)
   in
@@ -1996,7 +2039,14 @@ and map_generic_function (env : env) ((v1, v2) : CST.generic_function) =
   R.Tuple [v1; v2]
 
 and map_given_conditional (env : env) (x : CST.given_conditional) =
-  map_parameters env x
+  (match x with
+  | `Params x -> R.Case ("Params",
+      map_parameters env x
+    )
+  | `Type_params x -> R.Case ("Type_params",
+      map_type_parameters env x
+    )
+  )
 
 and map_given_constructor (env : env) ((v1, v2, v3, v4, v5) : CST.given_constructor) =
   let v1 =
@@ -2022,7 +2072,7 @@ and map_given_constructor (env : env) ((v1, v2, v3, v4, v5) : CST.given_construc
           ))
         | None -> R.Option None)
       in
-      let v2 = map_given_conditional env v2 in
+      let v2 = map_parameters env v2 in
       R.Tuple [v1; v2]
     ) v3)
   in
@@ -2134,7 +2184,16 @@ and map_indentable_expression (env : env) (x : CST.indentable_expression) =
 and map_indented_block (env : env) ((v1, v2, v3, v4) : CST.indented_block) =
   let v1 = (* indent *) token env v1 in
   let v2 = map_block env v2 in
-  let v3 = (* outdent *) token env v3 in
+  let v3 =
+    (match v3 with
+    | `Outd tok -> R.Case ("Outd",
+        (* outdent *) token env tok
+      )
+    | `Comma_outd tok -> R.Case ("Comma_outd",
+        (* comma_outdent *) token env tok
+      )
+    )
+  in
   let v4 =
     (match v4 with
     | Some x -> R.Option (Some (
@@ -2147,12 +2206,6 @@ and map_indented_block (env : env) ((v1, v2, v3, v4) : CST.indented_block) =
 and map_indented_cases (env : env) ((v1, v2, v3) : CST.indented_cases) =
   let v1 = (* indent *) token env v1 in
   let v2 = R.List (List.map (map_case_clause env) v2) in
-  let v3 = (* outdent *) token env v3 in
-  R.Tuple [v1; v2; v3]
-
-and map_indented_type_cases (env : env) ((v1, v2, v3) : CST.indented_type_cases) =
-  let v1 = (* indent *) token env v1 in
-  let v2 = R.List (List.map (map_type_case_clause env) v2) in
   let v3 = (* outdent *) token env v3 in
   R.Tuple [v1; v2; v3]
 
@@ -2304,6 +2357,26 @@ and map_lower_bound (env : env) ((v1, v2) : CST.lower_bound) =
   let v2 = map_type_ env v2 in
   R.Tuple [v1; v2]
 
+and map_match_expression (env : env) (x : CST.match_expression) =
+  (match x with
+  | `Opt_inline_modi_exp_match_choice_case_blk (v1, v2, v3, v4) -> R.Case ("Opt_inline_modi_exp_match_choice_case_blk",
+      let v1 =
+        (match v1 with
+        | Some tok -> R.Option (Some (
+            (* "inline" *) token env tok
+          ))
+        | None -> R.Option None)
+      in
+      let v2 = map_expression env v2 in
+      let v3 = (* "match" *) token env v3 in
+      let v4 = map_anon_choice_case_blk_9948cb9 env v4 in
+      R.Tuple [v1; v2; v3; v4]
+    )
+  | `Dot_match_exp x -> R.Case ("Dot_match_exp",
+      map_dot_match_expression env x
+    )
+  )
+
 and map_name_and_type (env : env) ((v1, v2, v3) : CST.name_and_type) =
   let v1 = map_type_identifier env v1 in
   let v2 = (* ":" *) token env v2 in
@@ -2336,37 +2409,44 @@ and map_named_tuple_pattern (env : env) ((v1, v2, v3, v4, v5) : CST.named_tuple_
   let v5 = (* ")" *) token env v5 in
   R.Tuple [v1; v2; v3; v4; v5]
 
-and map_namespace_expression (env : env) ((v1, v2, v3) : CST.namespace_expression) =
-  let v1 = map_type_identifier env v1 in
-  let v2 =
-    R.List (List.map (fun (v1, v2) ->
-      let v1 = (* "." *) token env v1 in
-      let v2 = map_type_identifier env v2 in
-      R.Tuple [v1; v2]
-    ) v2)
-  in
-  let v3 =
-    (match v3 with
-    | Some (v1, v2) -> R.Option (Some (
-        let v1 = (* "." *) token env v1 in
-        let v2 =
-          (match v2 with
-          | `Name_wild x -> R.Case ("Name_wild",
-              map_namespace_wildcard env x
-            )
-          | `Name_selecs x -> R.Case ("Name_selecs",
-              map_import_selectors env x
-            )
-          | `As_rena_id x -> R.Case ("As_rena_id",
-              map_as_renamed_identifier env x
-            )
-          )
-        in
-        R.Tuple [v1; v2]
-      ))
-    | None -> R.Option None)
-  in
-  R.Tuple [v1; v2; v3]
+and map_namespace_expression (env : env) (x : CST.namespace_expression) =
+  (match x with
+  | `Choice_id_rep_DOT_choice_id_opt_DOT_choice_name_wild (v1, v2, v3) -> R.Case ("Choice_id_rep_DOT_choice_id_opt_DOT_choice_name_wild",
+      let v1 = map_type_identifier env v1 in
+      let v2 =
+        R.List (List.map (fun (v1, v2) ->
+          let v1 = (* "." *) token env v1 in
+          let v2 = map_type_identifier env v2 in
+          R.Tuple [v1; v2]
+        ) v2)
+      in
+      let v3 =
+        (match v3 with
+        | Some (v1, v2) -> R.Option (Some (
+            let v1 = (* "." *) token env v1 in
+            let v2 =
+              (match v2 with
+              | `Name_wild x -> R.Case ("Name_wild",
+                  map_namespace_wildcard env x
+                )
+              | `Name_selecs x -> R.Case ("Name_selecs",
+                  map_import_selectors env x
+                )
+              | `As_rena_id x -> R.Case ("As_rena_id",
+                  map_as_renamed_identifier env x
+                )
+              )
+            in
+            R.Tuple [v1; v2]
+          ))
+        | None -> R.Option None)
+      in
+      R.Tuple [v1; v2; v3]
+    )
+  | `As_rena_id x -> R.Case ("As_rena_id",
+      map_as_renamed_identifier env x
+    )
+  )
 
 and map_namespace_selectors (env : env) ((v1, v2, v3, v4, v5) : CST.namespace_selectors) =
   let v1 = (* "{" *) token env v1 in
@@ -2680,8 +2760,17 @@ and map_quote_expression (env : env) ((v1, v2) : CST.quote_expression) =
   let v1 = (* "'" *) token env v1 in
   let v2 =
     (match v2 with
-    | `LCURL_opt_blk_RCURL x -> R.Case ("LCURL_opt_blk_RCURL",
-        map_block_ env x
+    | `LCURL_opt_blk_RCURL (v1, v2, v3) -> R.Case ("LCURL_opt_blk_RCURL",
+        let v1 = (* "{" *) token env v1 in
+        let v2 =
+          (match v2 with
+          | Some x -> R.Option (Some (
+              map_block env x
+            ))
+          | None -> R.Option None)
+        in
+        let v3 = (* "}" *) token env v3 in
+        R.Tuple [v1; v2; v3]
       )
     | `LBRACK_type_RBRACK (v1, v2, v3) -> R.Case ("LBRACK_type_RBRACK",
         let v1 = (* "[" *) token env v1 in
@@ -2811,6 +2900,9 @@ and map_simple_expression (env : env) (x : CST.simple_expression) =
         )
       | `Call_exp x -> R.Case ("Call_exp",
           map_call_expression env x
+        )
+      | `Dot_match_exp x -> R.Case ("Dot_match_exp",
+          map_dot_match_expression env x
         )
       )
     )
@@ -3080,7 +3172,22 @@ and map_type_ (env : env) (x : CST.type_) =
   | `Match_type (v1, v2, v3) -> R.Case ("Match_type",
       let v1 = map_infix_type_choice env v1 in
       let v2 = (* "match" *) token env v2 in
-      let v3 = map_indented_type_cases env v3 in
+      let v3 =
+        (match v3 with
+        | `Indent_rep1_type_case_clause_outd (v1, v2, v3) -> R.Case ("Indent_rep1_type_case_clause_outd",
+            let v1 = (* indent *) token env v1 in
+            let v2 = R.List (List.map (map_type_case_clause env) v2) in
+            let v3 = (* outdent *) token env v3 in
+            R.Tuple [v1; v2; v3]
+          )
+        | `LCURL_rep1_type_case_clause_RCURL (v1, v2, v3) -> R.Case ("LCURL_rep1_type_case_clause_RCURL",
+            let v1 = (* "{" *) token env v1 in
+            let v2 = R.List (List.map (map_type_case_clause env) v2) in
+            let v3 = (* "}" *) token env v3 in
+            R.Tuple [v1; v2; v3]
+          )
+        )
+      in
       R.Tuple [v1; v2; v3]
     )
   | `Anno_type x -> R.Case ("Anno_type",

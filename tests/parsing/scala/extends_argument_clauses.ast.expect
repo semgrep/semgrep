@@ -1,0 +1,249 @@
+[{ s =
+   (DefStmt
+      ({ name =
+         (EN
+            (Id (("BaseArguments", _),
+               { id_resolved = ref (None);
+                 id_resolved_alternatives = ref ([]); id_type = ref (None);
+                 id_svalue = ref (Unknown); id_flags = ref (0);
+                 id_info_id = _ }
+               )));
+         attrs = []; tparams = None },
+       (ClassDef
+          { ckind = (Class, _);
+            cextends =
+            [({ t =
+                (TyN
+                   (Id (("Parent", _),
+                      { id_resolved = ref (None);
+                        id_resolved_alternatives = ref ([]);
+                        id_type = ref (None); id_svalue = ref (Unknown);
+                        id_flags = ref (0); id_info_id = _ }
+                      )));
+                t_attrs = [] },
+              (Some (_,
+                     [(Arg
+                         { e = (L (Int ((Some 1L), _))); e_id = 0;
+                           e_range = None; is_implicit_return = false;
+                           facts = <opaque> });
+                       (Arg
+                          { e =
+                            (OtherExpr (("UsingArgumentList", _),
+                               [(Args
+                                   [(Arg
+                                       { e = (L (Int ((Some 2L), _)));
+                                         e_id = 0; e_range = None;
+                                         is_implicit_return = false;
+                                         facts = <opaque> })
+                                     ])
+                                 ]
+                               ));
+                            e_id = 0; e_range = None;
+                            is_implicit_return = false; facts = <opaque> })
+                       ],
+                     _)))
+              ];
+            cimplements = []; cmixins = []; cparams = (_, [], _);
+            cbody = (_, [], _) })));
+   s_range = None };
+  { s =
+    (DefStmt
+       ({ name =
+          (EN
+             (Id (("MultipleParents", _),
+                { id_resolved = ref (None);
+                  id_resolved_alternatives = ref ([]); id_type = ref (None);
+                  id_svalue = ref (Unknown); id_flags = ref (0);
+                  id_info_id = _ }
+                )));
+          attrs = []; tparams = None },
+        (ClassDef
+           { ckind = (Class, _);
+             cextends =
+             [({ t =
+                 (TyN
+                    (Id (("First", _),
+                       { id_resolved = ref (None);
+                         id_resolved_alternatives = ref ([]);
+                         id_type = ref (None); id_svalue = ref (Unknown);
+                         id_flags = ref (0); id_info_id = _ }
+                       )));
+                 t_attrs = [] },
+               (Some (_,
+                      [(Arg
+                          { e = (L (Int ((Some 1L), _))); e_id = 0;
+                            e_range = None; is_implicit_return = false;
+                            facts = <opaque> })
+                        ],
+                      _)));
+               ({ t =
+                  (TyN
+                     (Id (("Second", _),
+                        { id_resolved = ref (None);
+                          id_resolved_alternatives = ref ([]);
+                          id_type = ref (None); id_svalue = ref (Unknown);
+                          id_flags = ref (0); id_info_id = _ }
+                        )));
+                  t_attrs = [] },
+                (Some (_,
+                       [(Arg
+                           { e = (L (Int ((Some 2L), _))); e_id = 0;
+                             e_range = None; is_implicit_return = false;
+                             facts = <opaque> });
+                         (Arg
+                            { e =
+                              (OtherExpr (("AdditionalArgumentList", _),
+                                 [(Args
+                                     [(Arg
+                                         { e = (L (Int ((Some 3L), _)));
+                                           e_id = 0; e_range = None;
+                                           is_implicit_return = false;
+                                           facts = <opaque> })
+                                       ])
+                                   ]
+                                 ));
+                              e_id = 0; e_range = None;
+                              is_implicit_return = false; facts = <opaque> });
+                         (Arg
+                            { e =
+                              (OtherExpr (("UsingArgumentList", _),
+                                 [(Args
+                                     [(Arg
+                                         { e = (L (Int ((Some 4L), _)));
+                                           e_id = 0; e_range = None;
+                                           is_implicit_return = false;
+                                           facts = <opaque> })
+                                       ])
+                                   ]
+                                 ));
+                              e_id = 0; e_range = None;
+                              is_implicit_return = false; facts = <opaque> })
+                         ],
+                       _)))
+               ];
+             cimplements = []; cmixins = []; cparams = (_, [], _);
+             cbody = (_, [], _) })));
+    s_range = None };
+  { s =
+    (DefStmt
+       ({ name =
+          (EN
+             (Id (("WithParents", _),
+                { id_resolved = ref (None);
+                  id_resolved_alternatives = ref ([]); id_type = ref (None);
+                  id_svalue = ref (Unknown); id_flags = ref (0);
+                  id_info_id = _ }
+                )));
+          attrs = []; tparams = None },
+        (ClassDef
+           { ckind = (Class, _);
+             cextends =
+             [({ t =
+                 (TyN
+                    (Id (("First", _),
+                       { id_resolved = ref (None);
+                         id_resolved_alternatives = ref ([]);
+                         id_type = ref (None); id_svalue = ref (Unknown);
+                         id_flags = ref (0); id_info_id = _ }
+                       )));
+                 t_attrs = [] },
+               (Some (_,
+                      [(Arg
+                          { e = (L (Int ((Some 1L), _))); e_id = 0;
+                            e_range = None; is_implicit_return = false;
+                            facts = <opaque> })
+                        ],
+                      _)));
+               ({ t =
+                  (TyN
+                     (Id (("Second", _),
+                        { id_resolved = ref (None);
+                          id_resolved_alternatives = ref ([]);
+                          id_type = ref (None); id_svalue = ref (Unknown);
+                          id_flags = ref (0); id_info_id = _ }
+                        )));
+                  t_attrs = [] },
+                (Some (_,
+                       [(Arg
+                           { e = (L (Int ((Some 2L), _))); e_id = 0;
+                             e_range = None; is_implicit_return = false;
+                             facts = <opaque> });
+                         (Arg
+                            { e =
+                              (OtherExpr (("AdditionalArgumentList", _),
+                                 [(Args
+                                     [(Arg
+                                         { e = (L (Int ((Some 3L), _)));
+                                           e_id = 0; e_range = None;
+                                           is_implicit_return = false;
+                                           facts = <opaque> })
+                                       ])
+                                   ]
+                                 ));
+                              e_id = 0; e_range = None;
+                              is_implicit_return = false; facts = <opaque> });
+                         (Arg
+                            { e =
+                              (OtherExpr (("UsingArgumentList", _),
+                                 [(Args
+                                     [(Arg
+                                         { e = (L (Int ((Some 4L), _)));
+                                           e_id = 0; e_range = None;
+                                           is_implicit_return = false;
+                                           facts = <opaque> })
+                                       ])
+                                   ]
+                                 ));
+                              e_id = 0; e_range = None;
+                              is_implicit_return = false; facts = <opaque> })
+                         ],
+                       _)))
+               ];
+             cimplements = []; cmixins = []; cparams = (_, [], _);
+             cbody = (_, [], _) })));
+    s_range = None };
+  { s =
+    (DefStmt
+       ({ name =
+          (EN
+             (Id (("PlainMixin", _),
+                { id_resolved = ref (None);
+                  id_resolved_alternatives = ref ([]); id_type = ref (None);
+                  id_svalue = ref (Unknown); id_flags = ref (0);
+                  id_info_id = _ }
+                )));
+          attrs = []; tparams = None },
+        (ClassDef
+           { ckind = (Class, _);
+             cextends =
+             [({ t =
+                 (TyN
+                    (Id (("First", _),
+                       { id_resolved = ref (None);
+                         id_resolved_alternatives = ref ([]);
+                         id_type = ref (None); id_svalue = ref (Unknown);
+                         id_flags = ref (0); id_info_id = _ }
+                       )));
+                 t_attrs = [] },
+               (Some (_,
+                      [(Arg
+                          { e = (L (Int ((Some 1L), _))); e_id = 0;
+                            e_range = None; is_implicit_return = false;
+                            facts = <opaque> })
+                        ],
+                      _)));
+               ({ t =
+                  (TyN
+                     (Id (("Second", _),
+                        { id_resolved = ref (None);
+                          id_resolved_alternatives = ref ([]);
+                          id_type = ref (None); id_svalue = ref (Unknown);
+                          id_flags = ref (0); id_info_id = _ }
+                        )));
+                  t_attrs = [] },
+                None)
+               ];
+             cimplements = []; cmixins = []; cparams = (_, [], _);
+             cbody = (_, [], _) })));
+    s_range = None }
+  ]
