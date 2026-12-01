@@ -1,0 +1,1 @@
+Pro: Semgrep Supply Chain now parses `uv.lock` when `[project]` in `pyproject.toml` omits the optional `dependencies` key.
