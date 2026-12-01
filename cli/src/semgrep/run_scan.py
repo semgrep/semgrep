@@ -522,10 +522,12 @@ def baseline_run(
     fips_mode: bool,
     x_parmap: bool,
     dependency_resolution_config: DependencyResolutionConfig,
-    rpc_session: Optional[RpcSession] = None,
 ) -> RuleMatchMap:
     """
     Run baseline scan and return the updated rule_matches_by_rule with baseline matches removed.
+
+    The baseline phase starts its own RPC session inside the baseline checkout
+    instead of reusing the head scan's session; see the comment below.
     """
     findings_count = sum(
         len([match for match in matches if not match.from_transient_scan])
@@ -607,6 +609,11 @@ def baseline_run(
             with (
                 bound_contextvars(**{"scan.phase": "baseline"}),
                 baseline_handler.baseline_context(),
+                # A running RPC process keeps its original working directory.
+                # Start this session after entering the baseline checkout so
+                # relative paths resolve against the baseline, including when
+                # a dirty checkout requires a separate worktree.
+                RpcSession.start() as baseline_rpc_session,
             ):
                 log.info(
                     "baseline worktree prepared",
@@ -673,7 +680,7 @@ def baseline_run(
                     write_to_tr_cache=write_to_tr_cache,
                     fips_mode=fips_mode,
                     x_parmap=x_parmap,
-                    rpc_session=rpc_session,
+                    rpc_session=baseline_rpc_session,
                 )
                 rule_matches_by_rule = remove_matches_in_baseline(
                     rule_matches_by_rule,
@@ -1755,7 +1762,6 @@ def run_scan(
                 fips_mode=fips_mode,
                 x_parmap=x_parmap,
                 dependency_resolution_config=dependency_resolution_config,
-                rpc_session=rpc_session,
             )
 
     # ---------------------------------
