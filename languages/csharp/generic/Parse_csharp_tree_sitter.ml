@@ -316,16 +316,6 @@ let preproc_alternatives (tok : Tok.t) (branches : G.expr list) : G.expr =
   | [ e ] -> e
   | es -> G.OtherExpr (("PreprocIf", tok), List.map (fun e -> G.E e) es) |> G.e
 
-let _opt_semi (env : env) (v1 : CST.optional_semi) =
-  (* Because of compromises we had to make in the grammar, to make
-     it not take forever to build, opt_semi is not actually an option.
-     We have no choice but to analyze the enclosed token and check
-     if it's a semicolon or not.
-  *)
-  match snd v1 with
-  | ";" -> Some (token env v1)
-  | __else__ -> None
-
 let map_anon_choice_static_d4628a0 (env : env)
     (x : CST.anon_choice_static_d4628a0) =
   match x with
@@ -503,50 +493,12 @@ let interpolated_raw_string_text (env : env)
     (tok : CST.interpolation_string_content) =
   String (fb (str env tok))
 
-let _map_anon_choice_ref_eec35e8 (env : env) (x : CST.anon_choice_ref_eec35e8) =
-  match x with
-  | `Ref tok -> (* "ref" *) token env tok
-  | `Out tok -> (* "out" *) token env tok
-  | `In tok -> (* "in" *) token env tok
-
 let real_literal (env : env) (tok : CST.real_literal) =
   let s, t =
     str env tok
     (* real_literal *)
   in
   G.Float (float_of_string_opt s, t)
-
-let _contextual_keywords env x =
-  match x with
-  | `Alias x (* "alias" *)
-  | `Asce x (* "ascending" *)
-  | `By x (* "by" *)
-  | `Desc x (* "descending" *)
-  | `Equals x (* "equals" *)
-  | `File x (* "file" *)
-  | `From x (* "from" *)
-  | `Global x (* "global" *)
-  | `Group x (* "group" *)
-  | `Into x (* "into" *)
-  | `Join x (* "join" *)
-  | `Let x (* "let" *)
-  | `Notn x (* "notnull" *)
-  | `On x (* "on" *)
-  | `Orde x (* "orderby" *)
-  | `Scoped x (* "scoped" *)
-  | `Select x (* "select" *)
-  | `Unma x (* "unmanaged" *)
-  | `Var x (* "var" *)
-  | `When x (* "when" *)
-  | `Where x (* "where" *)
-  | `Yield x (* "yield" *)
-  | `Add x (* "add" *)
-  | `Get x (* "get" *)
-  | `Remove x (* "remove" *)
-  | `Set x (* "set" *)
-  | `Dyna x (* "dynamic" *)
-  | `Nameof x (* "nameof" *) ->
-      str env x
 
 (* The old grammar tagged contextual keywords as `Cont_keywos`. In the
    post-C#-14 grammar the same set (with additions) lives under
@@ -1183,14 +1135,6 @@ and nullable_type (env : env) ((v1, v2) : CST.nullable_type) =
   let tquestion = (* "?" *) token env v2 in
   TyQuestion (t, tquestion) |> G.t
 
-and _object_creation_type (env : env) (x : CST.object_creation_type) =
-  match x with
-  | `Name x ->
-      let n = name env x in
-      TyN n |> G.t
-  | `Null_type x -> nullable_type env x
-  | `Pred_type tok -> predefined_type env tok
-
 and nullable_base_type (env : env) (x : CST.nullable_base_type) : G.type_ =
   match x with
   | `Array_type x -> array_type env x
@@ -1558,6 +1502,8 @@ and invocation_expression env (v1, v2) =
 
 and argument_to_pattern tok (arg : G.argument) : G.pattern =
   match arg with
+  (* `_` is a discard, as in a positional pattern. *)
+  | G.Arg { e = G.N (G.Id (("_", t), _)); _ } -> PatWildcard t
   | G.Arg e -> H2.expr_to_pattern e
   | G.ArgKwd (id, e) ->
       PatKeyVal (PatId (id, empty_id_info ()), H2.expr_to_pattern e)
@@ -3004,6 +2950,11 @@ and case_pattern_to_case env (case_tok : Tree_sitter_run.Token.t)
      `CaseEqualExpr` on the expression itself so downstream analyses see an
      expression-equality switch label, not a pattern. *)
   match (when_opt, pat) with
+  | None, `Cst_pat (`Name_invo_pat _) ->
+      (* `case Point(1, 2):` is a positional pattern, not a constant: keep
+         the `PatTyped (PatTuple, Point)` shape of `pattern` so that it
+         matches `case Point(1, _):` and is not taken for `case $V:`. *)
+      G.Case (v1, pattern env pat)
   | None, `Cst_pat c -> G.CaseEqualExpr (v1, constant_pattern_aux env c)
   | _ -> (
       let mapped = pattern env pat in
@@ -3694,17 +3645,6 @@ and type_name (env : env) (x : CST.name) =
   let n = name env x in
   TyN n |> G.t
 
-and _ref_base_type (env : env) (x : CST.ref_base_type) =
-  match x with
-  | `Impl_type tok -> G.OtherType (("var", token env tok), []) |> G.t
-  | `Array_type x -> array_type env x
-  | `Name x -> type_name env x
-  | `Null_type x -> nullable_type env x
-  | `Poin_type x -> pointer_type env x
-  | `Func_poin_type x -> function_pointer_type env x
-  | `Pred_type tok -> predefined_type env tok (* predefined_type *)
-  | `Tuple_type x -> tuple_type env x
-
 and scoped_type (env : env) ((v1, v2) : CST.scoped_type) =
   (* I (Brandon) am not sure what this is. I couldn't find docs on it anywhere. *)
   G.OtherType (("scoped", token env v1), [ G.T (scoped_base_type env v2) ])
@@ -3808,11 +3748,6 @@ and implicit_parameter_list (env : env)
     mk_param first :: List.map (fun (_comma, p) -> mk_param p) rest
   in
   (lp, params, rp)
-
-and _implicit_parameter_TODO (env : env) (x : CST.identifier) =
-  let id = identifier env x in
-  let p = param_of_id id in
-  fb [ Param p ]
 
 and parameter_list (env : env) ((v1, v2, v3) : CST.parameter_list) : parameters
     =
@@ -4067,28 +4002,19 @@ and preproc_if_declarations env decls else_opt : stmt list =
   in
   declarations env (decls @ else_branches else_opt)
 
-and _extern_alias_directive (env : env)
-    ((v1, v2, v3, v4) : CST.extern_alias_directive) =
-  let v1 =
-    token env v1
-    (* "extern" *)
-  in
-  let _v2 =
-    token env v2
-    (* "alias" *)
-  in
-  let v3 =
-    identifier env v3
-    (* identifier *)
-  in
-  let v4 =
-    token env v4
-    (* ";" *)
-  in
-  let extern =
-    G.OtherDirective (("ExternAlias", v1), [ G.I v3; G.Tk v4 ]) |> G.d
-  in
-  G.DirectiveStmt extern |> G.s
+and name_has_type_args (n : G.name) : bool =
+  match n with
+  | G.Id _
+  | G.IdSpecial _ ->
+      false
+  | G.IdQualified { name_last = _, targs; name_middle; _ } -> (
+      Option.is_some targs
+      ||
+      match name_middle with
+      | Some (G.QDots xs) -> List.exists (fun (_, t) -> Option.is_some t) xs
+      | Some (G.QExpr _)
+      | None ->
+          false)
 
 and using_directive (env : env) ((v0, v1, body, v4) : CST.using_directive) =
   (* using_directive collapsed: body is a choice between
@@ -4106,25 +4032,37 @@ and using_directive (env : env) ((v0, v1, body, v4) : CST.using_directive) =
   match body with
   | `Opt_unsafe_id_EQ_type (_unsafe_opt, alias_id, _eq, ty) -> (
       let alias = identifier env alias_id in
-      (* The grammar lets the RHS be any `type_pattern`. The namespace-alias
-         case (`using A = B.C;`) maps to `ImportAs` so Naming_AST can
-         resolve cross-file references. C# 12 also allows arbitrary types
-         on the RHS (`using Coord = (int, int);`, function-pointer types,
-         nullable types, etc.); model those as a proper `TypeDef AliasType`
-         so the alias participates in type resolution rather than being
-         shelved into an opaque `OtherDirective`. *)
+      (* The grammar lets the RHS be any `type_pattern`. A namespace or
+         non-generic type name (`using A = B.C;`) maps to `ImportAs`, as
+         a `using` of that name would, so Naming_AST resolves references
+         through the alias. Any other type (`using Coord = (int, int);`,
+         `using L = List<int>;`, `using N = int?;`) maps to
+         `TypeDef AliasType`, which keeps the whole type (an `ImportAs`
+         dotted name would drop the type arguments). Neither form expands
+         the alias in typed metavariables: `(Coord $X)` matches a `Coord`
+         variable, `((int, int) $X)` does not. *)
+      let alias_type_def t =
+        let entity = G.basic_entity alias in
+        G.DefStmt (entity, G.TypeDef { tbody = G.AliasType t }) |> G.s
+      in
+      let import_as n =
+        let dotted = H2.dotted_ident_of_name n in
+        let import =
+          G.ImportAs (v1, G.DottedName dotted, Some (alias, empty_id_info ()))
+        in
+        G.DirectiveStmt (import |> G.d) |> G.s
+      in
       match ty with
-      | `Name n ->
-          let dotted = H2.dotted_ident_of_name (name env n) in
-          let import =
-            G.ImportAs (v1, G.DottedName dotted, Some (alias, empty_id_info ()))
-          in
-          G.DirectiveStmt (import |> G.d) |> G.s
-      | _ ->
-          let t = type_ env ty in
-          let entity = G.basic_entity alias in
-          let def = G.TypeDef { tbody = G.AliasType t } in
-          G.DefStmt (entity, def) |> G.s)
+      | `Name n -> (
+          let n = name env n in
+          match n with
+          | _ when name_has_type_args n -> alias_type_def (G.TyN n |> G.t)
+          | G.Id ((s, _), _) when env.extra && AST_generic.is_metavar_name s ->
+              (* `using $A = $B;` in a pattern: $B may be a name or any
+                 other type, so match both forms. *)
+              G.DisjStmt (import_as n, alias_type_def (G.TyN n |> G.t)) |> G.s
+          | _ -> import_as n)
+      | _ -> alias_type_def (type_ env ty))
   | `Rep_choice_static_name (_kw_list, n) ->
       let v3 = name env n in
       let import =

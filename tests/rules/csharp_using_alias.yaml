@@ -1,0 +1,20 @@
+rules:
+  # `using $A = $B;` matches an alias to a namespace or type name
+  # (ImportAs) and an alias to any other type (TypeDef AliasType).
+  - id: any-using-alias
+    languages: [csharp]
+    message: alias $A = $B
+    severity: WARNING
+    pattern: using $A = $B;
+  - id: tuple-alias
+    languages: [csharp]
+    message: tuple alias $A
+    severity: WARNING
+    pattern: using $A = ($T1, $T2);
+  # A typed metavariable names the alias; the alias is not expanded to
+  # its target type (OSS Naming_AST does not resolve type aliases).
+  - id: coord-typed
+    languages: [csharp]
+    message: Coord $X
+    severity: WARNING
+    pattern: Use((Coord $X));
