@@ -510,14 +510,13 @@ let raw_string_value (s : string) : string =
       | indent :: rev_lines ->
           let strip_cr l =
             let n = String.length l in
-            if n > 0 && Char.equal l.[n - 1] '\r' then String.sub l 0 (n - 1)
+            if n > 0 && Char.equal l.[n - 1] '\r' then Str.first_chars l (n - 1)
             else l
           in
           let is_blank l = String.trim (strip_cr l) = "" in
           let ni = String.length indent in
           let dedent l =
-            if String.length l >= ni && String.sub l 0 ni = indent then
-              String.sub l ni (String.length l - ni)
+            if String.starts_with ~prefix:indent l then Str.string_after l ni
             else if is_blank l then ""
             else l
           in
