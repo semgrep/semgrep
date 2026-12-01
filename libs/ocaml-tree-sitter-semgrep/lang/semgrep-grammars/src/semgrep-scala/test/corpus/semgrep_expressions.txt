@@ -21,3 +21,49 @@ __SEMGREP_EXPRESSION ...
 (compilation_unit
   (semgrep_expression
     (semgrep_ellipsis)))
+
+========================
+Semgrep expression with comma-terminated colon argument
+========================
+
+__SEMGREP_EXPRESSION boxTop(
+  back.map: url =>
+    a($X),
+  title,
+)
+
+---
+
+(compilation_unit
+  (semgrep_expression
+    (call_expression
+      (identifier)
+      (arguments
+        (call_expression
+          (field_expression
+            (identifier)
+            (identifier))
+          (colon_argument
+            (identifier)
+            (indented_block
+              (call_expression
+                (identifier)
+                (arguments
+                  (semgrep_metavariable))))))
+        (identifier)))))
+
+========================
+Semgrep expression with leading infix continuation
+========================
+
+__SEMGREP_EXPRESSION $X
+  || $Y
+
+---
+
+(compilation_unit
+  (semgrep_expression
+    (infix_expression
+      (semgrep_metavariable)
+      (operator_identifier)
+      (semgrep_metavariable))))

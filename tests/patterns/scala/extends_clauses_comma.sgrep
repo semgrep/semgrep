@@ -1,0 +1,1 @@
+class $C extends First(1) , Second(2)(3)(using 4)

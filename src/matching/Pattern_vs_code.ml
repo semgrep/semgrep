@@ -3632,8 +3632,8 @@ and m_list__m_class_parent (xsa : G.class_parent list)
     (xsb : G.class_parent list) =
   with_lang (fun lang ->
       if
-        lang =*= Lang.Kotlin
-        (* in Kotlin the order in cextends does not matter *)
+        lang =*= Lang.Kotlin || lang =*= Lang.Scala
+        (* in Kotlin and Scala the order in cextends does not matter *)
       then m_list_in_any_order ~less_is_ok:true m_class_parent xsa xsb
       else
         (* we could generalize to other languages, but we currently get
@@ -3650,8 +3650,7 @@ and m_list__m_class_parent (xsa : G.class_parent list)
 
 and m_class_parent_basic (a1, a2) (b1, b2) =
   let* () = m_type_ a1 b1 in
-  (* less: m_option_none_can_match_some? *)
-  let* () = m_option m_arguments a2 b2 in
+  let* () = m_option_none_can_match_some m_arguments a2 b2 in
   return ()
 
 and m_class_parent a b =
@@ -3661,7 +3660,7 @@ and m_class_parent a b =
   fun () ->
   match (a, b) with
   (* less: this could be generalized, but let's go simple first *)
-  | (a1, None), ({ t = B.TyN (B.Id (id, { id_resolved; _ })); _ }, None) ->
+  | (a1, None), ({ t = B.TyN (B.Id (id, { id_resolved; _ })); _ }, _) ->
       let xs =
         match !id_resolved with
         | Some (B.ImportedEntity canonical, _sid) ->

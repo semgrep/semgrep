@@ -16,6 +16,7 @@ enum TokenType {
   AUTOMATIC_SEMICOLON,
   INDENT,
   OUTDENT,
+  COMMA_OUTDENT,
   SIMPLE_STRING_START,
   SIMPLE_STRING_MIDDLE,
   SIMPLE_MULTILINE_STRING_START,
@@ -39,6 +40,7 @@ const char* token_name[] = {
   "AUTOMATIC_SEMICOLON",
   "INDENT",
   "OUTDENT",
+  "COMMA_OUTDENT",
   "SIMPLE_STRING_START",
   "SIMPLE_STRING_MIDDLE",
   "SIMPLE_MULTILINE_STRING_START",
@@ -134,6 +136,21 @@ static inline void advance(TSLexer *lexer) { lexer->advance(lexer, false); }
 
 static inline void skip(TSLexer *lexer) { lexer->advance(lexer, true); }
 
+// Used to detect leading infix operators on continuation lines.
+// See: https://www.scala-lang.org/api/3.x/docs/changed-features/operators.html
+static bool is_op_char(int32_t c) {
+  switch (c) {
+    case '!': case '#': case '%': case '&':
+    case '*': case '+': case '-': case '<':
+    case '=': case '>': case '?': case '@':
+    case '\\': case '^': case '|': case '~':
+    case ':':
+      return true;
+    default:
+      return false;
+  }
+}
+
 // We enumerate 3 types of strings that we need to handle differently:
 // 1. Simple strings, `"..."` or `"""..."""`
 // 2. Interpolated strings, `s"..."` or `f"..."` or `foo"..."` or foo"""...""".
@@ -170,7 +187,7 @@ static bool scan_string_content(TSLexer *lexer, bool is_multiline, StringMode st
           lexer->result_symbol = is_multiline ? RAW_STRING_MULTILINE_MIDDLE : RAW_STRING_MIDDLE;
           break;
         default:
-          assert(false);          
+          assert(false);
       }
       lexer->mark_end(lexer);
       return true;
@@ -184,7 +201,7 @@ static bool scan_string_content(TSLexer *lexer, bool is_multiline, StringMode st
           // In single-line raw strings, `\"` is not translated to `"`, but it also does
           // not close the string. Likewise, `\\` is not translated to `\`, but it does
           // stop the second `\` from stopping a double-quote from closing the string.
-          if (!is_multiline && string_mode == STRING_MODE_RAW && 
+          if (!is_multiline && string_mode == STRING_MODE_RAW &&
             (lexer->lookahead == '"' || lexer->lookahead == '\\')) {
             advance(lexer);
           }
@@ -193,9 +210,9 @@ static bool scan_string_content(TSLexer *lexer, bool is_multiline, StringMode st
           lexer->mark_end(lexer);
           return true;
         }
-      // During error recovery and dynamic precedence resolution, the external 
+      // During error recovery and dynamic precedence resolution, the external
       // scanner will be invoked with all valid_symbols set to true, which means
-      // we will be asked to scan a string token when we are not actually in a 
+      // we will be asked to scan a string token when we are not actually in a
       // string context. Here we detect these cases and return false.
       } else if (lexer->lookahead == '\n' && !is_multiline) {
         return false;
@@ -272,6 +289,20 @@ bool tree_sitter_scala_external_scanner_scan(void *payload, TSLexer *lexer,
       indentation_size++;
     }
     skip(lexer);
+  }
+
+  // Separate from OUTDENT because the scanner cannot distinguish a comma that
+  // terminates an indented block (e.g. `map: x => f(x),`) from one that is
+  // internal to it (e.g. `case EnumCase1, EnumCase2`). By using a distinct
+  // token, tree-sitter only makes it valid in grammar contexts where comma
+  // termination is expected (colon_argument, _indentable_expression).
+  if (valid_symbols[COMMA_OUTDENT] && lexer->lookahead == ',' && prev != -1) {
+    if (scanner->indents.size > 0) {
+      array_pop(&scanner->indents);
+    }
+    lexer->mark_end(lexer);
+    lexer->result_symbol = COMMA_OUTDENT;
+    return true;
   }
 
   // Before advancing the lexer, check if we can double outdent
@@ -454,6 +485,44 @@ bool tree_sitter_scala_external_scanner_scan(void *payload, TSLexer *lexer,
       return true;
     }
 
+    // Don't insert automatic semicolon before leading infix operators:
+    // - symbolic, e.g. || or &&
+    // - back-ticked, e.g. `in`
+    // Only suppress if the operator is followed by horizontal whitespace
+    // and then non-newline content on the same line, meaning it has an operand.
+    if (is_op_char(lexer->lookahead) || lexer->lookahead == '`') {
+      if (is_op_char(lexer->lookahead)) {
+        advance(lexer);
+        while (is_op_char(lexer->lookahead)) {
+          advance(lexer);
+        }
+        bool found_space = false;
+        while (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
+          advance(lexer);
+          found_space = true;
+        }
+        if (found_space && !iswspace(lexer->lookahead) && !lexer->eof(lexer)) {
+          return false;
+        }
+      } else if (lexer->lookahead == '`') {
+        advance(lexer);
+        while (lexer->lookahead != '`' && !lexer->eof(lexer)) {
+          advance(lexer);
+        }
+        if (lexer->lookahead == '`') {
+          advance(lexer);
+          bool found_space = false;
+          while (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
+            advance(lexer);
+            found_space = true;
+          }
+          if (found_space && !iswspace(lexer->lookahead) && !lexer->eof(lexer)) {
+            return false;
+          }
+        }
+      }
+    }
+
     return true;
   }
 
@@ -513,7 +582,7 @@ bool tree_sitter_scala_external_scanner_scan(void *payload, TSLexer *lexer,
 
   if (valid_symbols[RAW_STRING_MULTILINE_MIDDLE]) {
     return scan_string_content(lexer, true, STRING_MODE_RAW);
-  }  
+  }
 
   if (valid_symbols[INTERPOLATED_MULTILINE_STRING_MIDDLE]) {
     return scan_string_content(lexer, true, STRING_MODE_INTERPOLATED);
@@ -521,9 +590,9 @@ bool tree_sitter_scala_external_scanner_scan(void *payload, TSLexer *lexer,
 
   // We still need to handle the simple multiline string case, but there is
   // no `MULTILINE_STRING_MIDDLE` token, and `MULTILINE_STRING_END` is used
-  // by all three of simple raw, and interpolated multiline strings. So this 
+  // by all three of simple raw, and interpolated multiline strings. So this
   // check needs to come after the `INTERPOLATED_MULTILINE_STRING_MIDDLE` and
-  // `RAW_STRING_MULTILINE_MIDDLE` check, so that we can be sure we are in a 
+  // `RAW_STRING_MULTILINE_MIDDLE` check, so that we can be sure we are in a
   // simple multiline string context.
   if (valid_symbols[MULTILINE_STRING_END]) {
     return scan_string_content(lexer, true, STRING_MODE_SIMPLE);

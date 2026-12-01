@@ -1,0 +1,230 @@
+[{ s =
+   (DefStmt
+      ({ name =
+         (EN
+            (Id (("given", _),
+               { id_resolved = ref ((Some (Global, _)));
+                 id_resolved_alternatives = ref ([]);
+                 id_type =
+                 ref ((Some { t =
+                              (TyApply (
+                                 { t =
+                                   (TyN
+                                      (Id (("Ordering", _),
+                                         { id_resolved = ref (None);
+                                           id_resolved_alternatives =
+                                           ref ([]); id_type = ref (None);
+                                           id_svalue = ref (Unknown);
+                                           id_flags = ref (0); id_info_id = _
+                                           }
+                                         )));
+                                   t_attrs = [] },
+                                 (_,
+                                  [(TA
+                                      { t =
+                                        (TyN
+                                           (Id (("T", _),
+                                              { id_resolved = ref (None);
+                                                id_resolved_alternatives =
+                                                ref ([]);
+                                                id_type = ref (None);
+                                                id_svalue = ref (Unknown);
+                                                id_flags = ref (0);
+                                                id_info_id = _ }
+                                              )));
+                                        t_attrs = [] })
+                                    ],
+                                  _)
+                                 ));
+                              t_attrs = [] }));
+                 id_svalue = ref (Unknown); id_flags = ref (0);
+                 id_info_id = _ }
+               )));
+         attrs =
+         [(OtherAttribute (("given_signature", _),
+             [(Tp
+                 (TP
+                    { tp_id = ("T", _); tp_attrs = []; tp_bounds = [];
+                      tp_default = None; tp_variance = None }))
+               ]
+             ))
+           ];
+         tparams = None },
+       (VarDef
+          { vinit =
+            (Some { e =
+                    (N
+                       (Id (("???", _),
+                          { id_resolved = ref (None);
+                            id_resolved_alternatives = ref ([]);
+                            id_type = ref (None); id_svalue = ref (Unknown);
+                            id_flags = ref (0); id_info_id = _ }
+                          )));
+                    e_id = 0; e_range = None; is_implicit_return = false;
+                    facts = <opaque> });
+            vtype =
+            (Some { t =
+                    (TyApply (
+                       { t =
+                         (TyN
+                            (Id (("Ordering", _),
+                               { id_resolved = ref (None);
+                                 id_resolved_alternatives = ref ([]);
+                                 id_type = ref (None);
+                                 id_svalue = ref (Unknown);
+                                 id_flags = ref (0); id_info_id = _ }
+                               )));
+                         t_attrs = [] },
+                       (_,
+                        [(TA
+                            { t =
+                              (TyN
+                                 (Id (("T", _),
+                                    { id_resolved = ref (None);
+                                      id_resolved_alternatives = ref ([]);
+                                      id_type = ref (None);
+                                      id_svalue = ref (Unknown);
+                                      id_flags = ref (0); id_info_id = _ }
+                                    )));
+                              t_attrs = [] })
+                          ],
+                        _)
+                       ));
+                    t_attrs = [] });
+            vtok = None })));
+   s_range = None };
+  { s =
+    (DefStmt
+       ({ name =
+          (EN
+             (Id (("given", _),
+                { id_resolved = ref ((Some (Global, _)));
+                  id_resolved_alternatives = ref ([]);
+                  id_type =
+                  ref ((Some { t =
+                               (TyApply (
+                                  { t =
+                                    (TyN
+                                       (Id (("Ordering", _),
+                                          { id_resolved = ref (None);
+                                            id_resolved_alternatives =
+                                            ref ([]); id_type = ref (None);
+                                            id_svalue = ref (Unknown);
+                                            id_flags = ref (0);
+                                            id_info_id = _ }
+                                          )));
+                                    t_attrs = [] },
+                                  (_,
+                                   [(TA
+                                       { t =
+                                         (TyN
+                                            (Id (("T", _),
+                                               { id_resolved = ref (None);
+                                                 id_resolved_alternatives =
+                                                 ref ([]);
+                                                 id_type = ref (None);
+                                                 id_svalue = ref (Unknown);
+                                                 id_flags = ref (0);
+                                                 id_info_id = _ }
+                                               )));
+                                         t_attrs = [] })
+                                     ],
+                                   _)
+                                  ));
+                               t_attrs = [] }));
+                  id_svalue = ref (Unknown); id_flags = ref (0);
+                  id_info_id = _ }
+                )));
+          attrs =
+          [(OtherAttribute (("given_signature", _),
+              [(Pa
+                  (Param
+                     { pname = (Some ("ord", _));
+                       ptype =
+                       (Some { t =
+                               (TyApply (
+                                  { t =
+                                    (TyN
+                                       (Id (("Ordering", _),
+                                          { id_resolved = ref (None);
+                                            id_resolved_alternatives =
+                                            ref ([]); id_type = ref (None);
+                                            id_svalue = ref (Unknown);
+                                            id_flags = ref (0);
+                                            id_info_id = _ }
+                                          )));
+                                    t_attrs = [] },
+                                  (_,
+                                   [(TA
+                                       { t =
+                                         (TyN
+                                            (Id (("T", _),
+                                               { id_resolved = ref (None);
+                                                 id_resolved_alternatives =
+                                                 ref ([]);
+                                                 id_type = ref (None);
+                                                 id_svalue = ref (Unknown);
+                                                 id_flags = ref (0);
+                                                 id_info_id = _ }
+                                               )));
+                                         t_attrs = [] })
+                                     ],
+                                   _)
+                                  ));
+                               t_attrs = [] });
+                       pdefault = None;
+                       pattrs = [(OtherAttribute (("using", _), []))];
+                       pinfo =
+                       { id_resolved = ref ((Some (Parameter, _)));
+                         id_resolved_alternatives = ref ([]);
+                         id_type = ref (None); id_svalue = ref (Unknown);
+                         id_flags = ref (0); id_info_id = _ }
+                       }))
+                ]
+              ))
+            ];
+          tparams = None },
+        (VarDef
+           { vinit =
+             (Some { e =
+                     (N
+                        (Id (("???", _),
+                           { id_resolved = ref (None);
+                             id_resolved_alternatives = ref ([]);
+                             id_type = ref (None); id_svalue = ref (Unknown);
+                             id_flags = ref (0); id_info_id = _ }
+                           )));
+                     e_id = 0; e_range = None; is_implicit_return = false;
+                     facts = <opaque> });
+             vtype =
+             (Some { t =
+                     (TyApply (
+                        { t =
+                          (TyN
+                             (Id (("Ordering", _),
+                                { id_resolved = ref (None);
+                                  id_resolved_alternatives = ref ([]);
+                                  id_type = ref (None);
+                                  id_svalue = ref (Unknown);
+                                  id_flags = ref (0); id_info_id = _ }
+                                )));
+                          t_attrs = [] },
+                        (_,
+                         [(TA
+                             { t =
+                               (TyN
+                                  (Id (("T", _),
+                                     { id_resolved = ref (None);
+                                       id_resolved_alternatives = ref ([]);
+                                       id_type = ref (None);
+                                       id_svalue = ref (Unknown);
+                                       id_flags = ref (0); id_info_id = _ }
+                                     )));
+                               t_attrs = [] })
+                           ],
+                         _)
+                        ));
+                     t_attrs = [] });
+             vtok = None })));
+    s_range = None }
+  ]

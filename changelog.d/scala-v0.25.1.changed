@@ -1,0 +1,1 @@
+Update the Scala grammar to v0.25.1, improving parsing of match types, lambdas, given signatures, and constructor argument clauses.

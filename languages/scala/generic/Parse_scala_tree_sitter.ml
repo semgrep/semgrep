@@ -316,9 +316,19 @@ and type_ (env : env) (x : CST.type_) : type_ =
   | `Infix_type x -> infix_type env x
   | `Match_type (v1, _v2, v3) ->
       let t = infix_type_choice env v1 in
-      let _cases = indented_type_cases env v3 in
+      let cases = type_cases env v3 in
       (* Match types are Scala 3 specific, represent as OtherType *)
-      OtherType (("MatchType", Tok.unsafe_fake_tok ""), [ G.T t ]) |> G.t
+      let cases =
+        List.map
+          (fun (lhs, rhs) ->
+            G.T
+              (OtherType
+                 ( ("MatchTypeCase", Tok.unsafe_fake_tok ""),
+                   [ G.T lhs; G.T rhs ] )
+              |> G.t))
+          cases
+      in
+      OtherType (("TyMatch", Tok.unsafe_fake_tok ""), G.T t :: cases) |> G.t
   | `Anno_type x -> annotated_type env x
   | `Lit_type x -> literal_type env x
   | `Stru_type x ->
@@ -501,14 +511,19 @@ and type_lambda (env : env) ((_v1, v2, v3, _v4, _v5, _v6, v7) : CST.type_lambda)
   (* Type lambdas ([X] =>> F[X]) are Scala 3 specific *)
   body
 
-and indented_type_cases (env : env) ((_v1, v2, _v3) : CST.indented_type_cases) :
-    (type_ * type_) list =
-  List.map (type_case_clause env) v2
+and type_cases (env : env) cases : (type_ * type_) list =
+  let clauses =
+    match cases with
+    | `Indent_rep1_type_case_clause_outd (_open, clauses, _close)
+    | `LCURL_rep1_type_case_clause_RCURL (_open, clauses, _close) ->
+        clauses
+  in
+  List.map (type_case_clause env) clauses
 
-and type_case_clause (env : env) ((_v1, v2, (_, v4)) : CST.type_case_clause) :
+and type_case_clause (env : env) ((_v1, v2, v3) : CST.type_case_clause) :
     type_ * type_ =
   let lhs = infix_type_choice env v2 in
-  let rhs = type_ env v4 in
+  let rhs = type_ env (snd v3) in
   (lhs, rhs)
 
 (* ---------------------------------------------------------------------- *)
@@ -604,10 +619,18 @@ and expression (env : env) (x : CST.expression) : expr =
       in
       let if_stmt = If (if_tok, Cond cond, then_expr, else_opt) |> G.s in
       stmt_to_expr if_stmt
-  | `Match_exp (_inline_opt, v2, v3, v4) ->
-      let e = expression env v2 in
-      let match_tok = token env v3 in
-      let cases = match_body env v4 in
+  | `Match_exp x ->
+      let e, match_tok, body =
+        match x with
+        | `Opt_inline_modi_exp_match_choice_case_blk
+            (_inline_opt, e, match_tok, body) ->
+            (e, match_tok, body)
+        | `Dot_match_exp (e, _dot, match_tok, body) ->
+            (`Simple_exp e, match_tok, body)
+      in
+      let e = expression env e in
+      let match_tok = token env match_tok in
+      let cases = match_body env body in
       let switch = Switch (match_tok, Some (Cond e), cases) |> G.s in
       stmt_to_expr switch
   | `Try_exp (v1, v2, v3, v4) ->
@@ -688,16 +711,20 @@ and expression (env : env) (x : CST.expression) : expr =
   | `Macro_body (_macro_tok, v2) -> anon_choice_infix_exp_dc476f6 env v2
   | `Simple_exp x -> simple_expression env x
 
-and lambda_params (env : env)
-    (x :
-      [ `Bindis of CST.bindings
-      | `Opt_impl_choice_id of _ * CST.type_identifier
-      | `Wild of _ ]) : parameter list =
+and lambda_params (env : env) (x : CST.anon_choice_bindis_f78fae0) :
+    parameter list =
   match x with
   | `Bindis x -> bindings_to_params env x
-  | `Opt_impl_choice_id (_impl, tid) ->
+  | `Single_lambda_param (implicit, tid, self_type) ->
       let id = type_identifier env tid in
-      [ Param (G.param_of_id id) ]
+      let attrs =
+        Option.fold ~none:[]
+          ~some:(fun tok ->
+            [ G.OtherAttribute (("implicit", token env tok), []) ])
+          implicit
+      in
+      let ptype = Option.map (fun (_colon, ty) -> type_ env ty) self_type in
+      [ Param { (G.param_of_id id ?ptype) with pattrs = attrs } ]
   | `Wild _tok -> [ Param (G.param_of_id ("_", Tok.unsafe_fake_tok "_")) ]
 
 and bindings_to_params (env : env) ((_l, bindings_opt, _r) : CST.bindings) :
@@ -893,11 +920,31 @@ and infix_expression (env : env) ((v1, v2, v3) : CST.infix_expression) : expr =
   in
   Call (dot_access, fb [ Arg rhs ]) |> G.e
 
-and colon_argument_to_expr (env : env) ((_binder_opt, v2) : CST.colon_argument)
-    : expr =
-  match v2 with
-  | `Inde_blk x -> indented_block_to_expr env x
-  | `Inde_cases x -> indented_cases_to_expr env x
+and colon_argument_to_expr (env : env) ((binder_opt, v2) : CST.colon_argument) :
+    expr =
+  match binder_opt with
+  | None -> (
+      match v2 with
+      | `Inde_blk x -> indented_block_to_expr env x
+      | `Inde_cases x -> indented_cases_to_expr env x)
+  | Some (binder, arrow) ->
+      let params =
+        match binder with
+        | `Bindis bindings -> bindings_to_params env bindings
+        | `Choice_id id -> [ Param (G.param_of_id (type_identifier env id)) ]
+        | `Wild tok -> [ Param (G.param_of_id (str env tok)) ]
+      in
+      let body =
+        indentable_expression_to_stmt env (v2 :> CST.indentable_expression)
+      in
+      Lambda
+        {
+          fkind = (Arrow, token env arrow);
+          fparams = fb params;
+          frettype = None;
+          fbody = FBStmt body;
+        }
+      |> G.e
 
 and prefix_expression (env : env) ((v1, v2) : CST.prefix_expression) : expr =
   let op, tok =
@@ -991,6 +1038,7 @@ and simple_expression (env : env) (x : CST.simple_expression) : expr =
                   targs
               in
               Call (e, (l, type_args, r)) |> G.e)
+      | `Dot_match_exp x -> expression env (`Match_exp (`Dot_match_exp x))
       | `Call_exp x -> call_expression env x)
   | `Semg_meta tok ->
       let id = str env tok in
@@ -1012,8 +1060,9 @@ and simple_expression (env : env) (x : CST.simple_expression) : expr =
 and quote_target (env : env) (x : CST.quote_expression) : expr =
   let _quote_tok, body = x in
   match body with
-  | `LCURL_opt_blk_RCURL x ->
-      let e = block_expr env x in
+  | `LCURL_opt_blk_RCURL (l, blk, r) ->
+      let stmts = Option.fold ~none:[] ~some:(block env) blk in
+      let e = stmt_to_expr (Block (token env l, stmts, token env r) |> G.s) in
       OtherExpr (("QuoteBlock", Tok.unsafe_fake_tok "'"), [ G.E e ]) |> G.e
   | `LBRACK_type_RBRACK (_l, ty, _r) ->
       let t = type_ env ty in
@@ -1425,13 +1474,26 @@ and indented_cases (env : env) ((_indent, v2, _outdent) : CST.indented_cases) :
 
 and block_expr (env : env) ((v1, blk_opt, v3) : CST.block_) : expr =
   let l = token env v1 in
-  let stmts =
-    match blk_opt with
-    | Some blk -> block env blk
-    | None -> []
-  in
   let r = token env v3 in
-  stmt_to_expr (Block (l, stmts, r) |> G.s)
+  match blk_opt with
+  | Some (`Blk_lambda_exp (params, arrow, body)) ->
+      let arrow =
+        match arrow with
+        | `EQGT tok
+        | `QMARKEQGT tok ->
+            token env tok
+      in
+      Lambda
+        {
+          fkind = (Arrow, arrow);
+          fparams = (l, lambda_params env params, Tok.unsafe_fake_tok "");
+          frettype = None;
+          fbody =
+            FBStmt (Block (Tok.unsafe_fake_tok "{", block env body, r) |> G.s);
+        }
+      |> G.e
+  | Some (`Blk blk) -> stmt_to_expr (Block (l, block env blk, r) |> G.s)
+  | None -> stmt_to_expr (Block (l, [], r) |> G.s)
 
 and block (env : env) ((v1, v2, _v3) : CST.block) : stmt list =
   let first = block_item env v1 in
@@ -1759,7 +1821,7 @@ and definition (env : env) (x : CST.definition) : stmt list =
 
 and definition_kind (env : env) x : stmt list =
   match x with
-  | `Given_defi (v1, v2, _given_tok, v4, _given_sigs, v6) ->
+  | `Given_defi (v1, v2, _given_tok, v4, given_sigs, v6) ->
       let attrs = annotations env v1 @ modifiers_opt env v2 in
       let name_opt =
         match v4 with
@@ -1783,7 +1845,21 @@ and definition_kind (env : env) x : stmt list =
         | Some id -> id
         | None -> ("given", Tok.unsafe_fake_tok "given")
       in
-      let ent = G.basic_entity id ~attrs in
+      let given_sig_attrs =
+        List.map
+          (fun (conditional, arrow) ->
+            let payload =
+              match conditional with
+              | `Params params ->
+                  List.map (fun p -> G.Pa p) (parameters_to_params env params)
+              | `Type_params tparams ->
+                  let _, params, _ = type_parameters env tparams in
+                  List.map (fun p -> G.Tp p) params
+            in
+            G.OtherAttribute (("given_signature", token env arrow), payload))
+          given_sigs
+      in
+      let ent = G.basic_entity id ~attrs:(attrs @ given_sig_attrs) in
       let vtype, vinit = ty_and_init in
       let vdef = { vinit; vtype; vtok = G.no_sc } in
       [ DefStmt (ent, VarDef vdef) |> G.s ]
@@ -1851,8 +1927,8 @@ and definition_kind (env : env) x : stmt list =
         | None -> []
       in
       [ object_definition_ env (attrs @ case_attr) v5 ]
-  | `Enum_defi (v1, _enum_tok, v3, v4, v5, v6) ->
-      let attrs = annotations env v1 in
+  | `Enum_defi (v1, mods, _enum_tok, v3, v4, v5, v6) ->
+      let attrs = annotations env v1 @ modifiers_opt env mods in
       let cname, tparams, _anno_opt, _access_opt, cparams_list = v3 in
       let id = type_identifier env cname in
       let tparams = Option.map (type_parameters env) tparams in
@@ -1869,10 +1945,10 @@ and definition_kind (env : env) x : stmt list =
             in
             fb all
       in
-      let cextends, cmixins =
+      let cextends =
         match v4 with
         | Some x -> extends_clause env x
-        | None -> ([], [])
+        | None -> []
       in
       let cimplements =
         match v5 with
@@ -1898,7 +1974,7 @@ and definition_kind (env : env) x : stmt list =
           ckind = (Class, Tok.unsafe_fake_tok "class");
           cextends;
           cimplements;
-          cmixins;
+          cmixins = [];
           cparams;
           cbody;
         }
@@ -1956,10 +2032,10 @@ and definition_kind (env : env) x : stmt list =
   | `Pack_obj (_pkg_tok, _obj_tok, v3) ->
       let tid, ext_opt, _derives_opt, body_opt = v3 in
       let id = type_identifier env tid in
-      let cextends, cmixins =
+      let cextends =
         match ext_opt with
         | Some x -> extends_clause env x
-        | None -> ([], [])
+        | None -> []
       in
       let cbody =
         match body_opt with
@@ -1972,7 +2048,7 @@ and definition_kind (env : env) x : stmt list =
           ckind = (Object, Tok.unsafe_fake_tok "object");
           cextends;
           cimplements = [];
-          cmixins;
+          cmixins = [];
           cparams = fb [];
           cbody;
         }
@@ -1996,7 +2072,7 @@ and val_or_var_def (env : env) (attrs : attribute list) (is_mutable : bool)
   in
   let vinit = Some (indentable_expression env init) in
   let attrs =
-    if is_mutable then attrs
+    if is_mutable then KeywordAttr (Mutable, Tok.unsafe_fake_tok "var") :: attrs
     else KeywordAttr (Const, Tok.unsafe_fake_tok "val") :: attrs
   in
   match pat_or_ids with
@@ -2041,7 +2117,7 @@ and val_or_var_decl (env : env) (attrs : attribute list) (is_mutable : bool)
     (first_id : CST.type_identifier) (rest_ids : (_ * CST.type_identifier) list)
     (ty : CST.type_) : stmt list =
   let attrs =
-    if is_mutable then attrs
+    if is_mutable then KeywordAttr (Mutable, Tok.unsafe_fake_tok "var") :: attrs
     else KeywordAttr (Const, Tok.unsafe_fake_tok "val") :: attrs
   in
   let ids =
@@ -2234,10 +2310,10 @@ and class_definition_ (env : env) (attrs : attribute list)
         in
         fb all
   in
-  let cextends, cmixins =
+  let cextends =
     match ext_opt with
     | Some x -> extends_clause env x
-    | None -> ([], [])
+    | None -> []
   in
   let cimplements =
     match derives_opt with
@@ -2257,16 +2333,16 @@ and class_definition_ (env : env) (attrs : attribute list)
     | None -> fb []
   in
   let ent = G.basic_entity id ~attrs ?tparams in
-  let cdef = { ckind; cextends; cimplements; cmixins; cparams; cbody } in
+  let cdef = { ckind; cextends; cimplements; cmixins = []; cparams; cbody } in
   DefStmt (ent, ClassDef cdef) |> G.s
 
 and object_definition_ (env : env) (attrs : attribute list)
     ((v1, v2, _v3, v4) : CST.object_definition_) : stmt =
   let id = type_identifier env v1 in
-  let cextends, cmixins =
+  let cextends =
     match v2 with
     | Some x -> extends_clause env x
-    | None -> ([], [])
+    | None -> []
   in
   let cbody =
     match v4 with
@@ -2279,7 +2355,7 @@ and object_definition_ (env : env) (attrs : attribute list)
       ckind = (Object, Tok.unsafe_fake_tok "object");
       cextends;
       cimplements = [];
-      cmixins;
+      cmixins = [];
       cparams = fb [];
       cbody;
     }
@@ -2287,24 +2363,39 @@ and object_definition_ (env : env) (attrs : attribute list)
   DefStmt (ent, ClassDef cdef) |> G.s
 
 and class_parameters (env : env)
-    ((_auto_semi, _l, impl_or_using_opt, params_opt, _r) : CST.class_parameters)
-    : parameters =
-  let extra_attr =
-    match impl_or_using_opt with
-    | Some (`Impl tok) -> [ G.OtherAttribute (("implicit", token env tok), []) ]
-    | Some (`Using tok) -> [ G.OtherAttribute (("using", token env tok), []) ]
-    | None -> []
+    ((_auto_semi, _l, contents, _r) : CST.class_parameters) : parameters =
+  let named_params (first, rest, _trailing) =
+    List.map (class_parameter env) (first :: List.map snd rest)
   in
-  let add_extra_attr = function
-    | Param p -> Param { p with pattrs = extra_attr @ p.pattrs }
-    | other -> other
+  let attrs, params =
+    match contents with
+    | `Using_choice_class_param_rep_COMMA_class_param_opt_COMMA (using, params)
+      ->
+        let params =
+          match params with
+          | `Class_param_rep_COMMA_class_param_opt_COMMA xs -> named_params xs
+          | `Choice_type_rep_COMMA_choice_type_opt_COMMA (first, rest, _trailing)
+            ->
+              List.map
+                (fun ty -> Param (G.param_of_type (param_type env ty)))
+                (first :: List.map snd rest)
+        in
+        ([ G.OtherAttribute (("using", token env using), []) ], params)
+    | `Opt_impl_opt_class_param_rep_COMMA_class_param_opt_COMMA
+        (implicit, params) ->
+        let attrs =
+          match implicit with
+          | Some tok -> [ G.OtherAttribute (("implicit", token env tok), []) ]
+          | None -> []
+        in
+        (attrs, Option.fold ~none:[] ~some:named_params params)
   in
-  match params_opt with
-  | None -> fb []
-  | Some (first, rest, _trailing) ->
-      let first = class_parameter env first in
-      let rest = List.map (fun (_comma, cp) -> class_parameter env cp) rest in
-      fb (List.map add_extra_attr (first :: rest))
+  fb
+    (List.map
+       (function
+         | Param p -> Param { p with pattrs = attrs @ p.pattrs }
+         | other -> other)
+       params)
 
 and class_parameter (env : env) (x : CST.class_parameter) : parameter =
   match x with
@@ -2334,40 +2425,46 @@ and class_parameter (env : env) (x : CST.class_parameter) : parameter =
   | `Semg_ellips tok -> ParamEllipsis (token env tok)
 
 and extends_clause (env : env) ((_extends_tok, v2, v3) : CST.extends_clause) :
-    class_parent list * type_ list =
-  let cextends, cmixins = constructor_applications env v2 in
-  let _extra_args = Option.map (arguments env) v3 in
-  (cextends, cmixins)
+    class_parent list =
+  (* Generic class parents have one argument list. Preserve subsequent Scala
+   * parameter clauses as nested argument nodes so curried clauses stay distinct. *)
+  let extra_args =
+    List.map
+      (fun ((l, contents, _r) as args) ->
+        let name, marker =
+          match contents with
+          | `Using_exprs_in_parens (using, _) ->
+              ("UsingArgumentList", token env using)
+          | `Opt_exprs_in_parens _ -> ("AdditionalArgumentList", token env l)
+        in
+        let _, args, _ = arguments env args in
+        Arg (OtherExpr ((name, marker), [ G.Args args ]) |> G.e))
+      v3
+  in
+  constructor_applications env v2 extra_args
 
-and constructor_applications (env : env) (x : CST.constructor_applications) :
-    class_parent list * type_ list =
-  match x with
-  | `Cons_app_rep_COMMA_cons_app (first, rest) ->
-      let first = constructor_application_to_parent env first in
-      let rest =
-        List.map
-          (fun (_comma, ca) -> constructor_application_to_parent env ca)
-          rest
-      in
-      (first :: rest, [])
-  | `Cons_app_rep_with_cons_app (first, rest) ->
-      let first = constructor_application_to_parent env first in
-      let rest =
-        List.map
-          (fun (_with, ca) ->
-            let ty, _args = constructor_application_to_type_and_args env ca in
-            ty)
-          rest
-      in
-      ([ first ], rest)
+and constructor_applications (env : env) (x : CST.constructor_applications)
+    (extra_args : argument list) : class_parent list =
+  let first, rest =
+    match x with
+    | `Cons_app_rep_COMMA_cons_app (first, rest) -> (first, rest)
+    | `Cons_app_rep_with_cons_app (first, rest) -> (first, rest)
+  in
+  let parents =
+    List.map (constructor_application_to_parent env) (first :: List.map snd rest)
+  in
+  match (List.rev parents, extra_args) with
+  | (ty, args_opt) :: rest, _ :: _ ->
+      let l, args, r = Option.value args_opt ~default:(fb []) in
+      List.rev ((ty, Some (l, args @ extra_args, r)) :: rest)
+  | _ -> parents
 
 and constructor_application_to_parent (env : env)
     (x : CST.constructor_application) : class_parent =
-  let ty, args = constructor_application_to_type_and_args env x in
-  let _l, arg_list, _r = args in
+  let ty, (l, arg_list, r) = constructor_application_to_type_and_args env x in
   match arg_list with
   | [] -> (ty, None)
-  | _ -> (ty, Some (fb arg_list))
+  | _ -> (ty, Some (l, arg_list, r))
 
 and definition_body (env : env) ((_auto_semi, v2) : CST.definition_body) :
     field list bracket =
@@ -2495,54 +2592,61 @@ and extension_template_body (env : env) (x : CST.extension_template_body) :
       | Some blk -> block env blk
       | None -> [])
 
+and renamed_import_stmt (env : env) (import_tok : Tok.t) (prefix : dotted_ident)
+    (tid : CST.type_identifier) new_name : stmt =
+  let id = type_identifier env tid in
+  let alias =
+    match new_name with
+    | `Choice_id x -> Some (type_identifier env x)
+    | `Wild _tok -> None
+  in
+  let dir =
+    ImportFrom
+      (import_tok, DottedName prefix, [ H2.mk_import_from_kind id alias ])
+  in
+  DirectiveStmt (dir |> G.d) |> G.s
+
 and namespace_expression_to_stmts (env : env) (import_tok : Tok.t)
-    ((v1, v2, v3) : CST.namespace_expression) : stmt list =
-  let first_id = type_identifier env v1 in
-  let rest_ids = List.map (fun (_dot, tid) -> type_identifier env tid) v2 in
-  let prefix = first_id :: rest_ids in
-  match v3 with
-  | None ->
-      (* import a.b.c -> ImportFrom(a.b, c) *)
-      let ident, module_name =
-        match List.rev prefix with
-        | [] -> failwith "impossible: empty import"
-        | x :: xs -> (x, List.rev xs)
-      in
-      let dir =
-        ImportFrom
-          ( import_tok,
-            DottedName module_name,
-            [ H2.mk_import_from_kind ident None ] )
-      in
-      [ DirectiveStmt (dir |> G.d) |> G.s ]
-  | Some (_dot, selector) -> (
-      match selector with
-      | `Name_wild x ->
-          let _wild =
-            match x with
-            | `STAR tok -> token env tok
-            | `X__ tok -> token env tok
-            | `Given tok -> token env tok
-          in
-          let dir =
-            ImportAll (import_tok, DottedName prefix, Tok.unsafe_fake_tok "*")
-          in
-          [ DirectiveStmt (dir |> G.d) |> G.s ]
-      | `Name_selecs x -> namespace_selector_stmts env import_tok prefix x
-      | `As_rena_id (tid, _as_tok, new_name) ->
-          let id = type_identifier env tid in
-          let alias =
-            match new_name with
-            | `Choice_id x -> Some (type_identifier env x)
-            | `Wild _tok -> None
+    (x : CST.namespace_expression) : stmt list =
+  match x with
+  | `As_rena_id (tid, _as, new_name) ->
+      [ renamed_import_stmt env import_tok [] tid new_name ]
+  | `Choice_id_rep_DOT_choice_id_opt_DOT_choice_name_wild (v1, v2, v3) -> (
+      let first_id = type_identifier env v1 in
+      let rest_ids = List.map (fun (_dot, tid) -> type_identifier env tid) v2 in
+      let prefix = first_id :: rest_ids in
+      match v3 with
+      | None ->
+          (* import a.b.c -> ImportFrom(a.b, c) *)
+          let ident, module_name =
+            match List.rev prefix with
+            | [] -> failwith "impossible: empty import"
+            | x :: xs -> (x, List.rev xs)
           in
           let dir =
             ImportFrom
               ( import_tok,
-                DottedName prefix,
-                [ H2.mk_import_from_kind id alias ] )
+                DottedName module_name,
+                [ H2.mk_import_from_kind ident None ] )
           in
-          [ DirectiveStmt (dir |> G.d) |> G.s ])
+          [ DirectiveStmt (dir |> G.d) |> G.s ]
+      | Some (_dot, selector) -> (
+          match selector with
+          | `Name_wild x ->
+              let _wild =
+                match x with
+                | `STAR tok -> token env tok
+                | `X__ tok -> token env tok
+                | `Given tok -> token env tok
+              in
+              let dir =
+                ImportAll
+                  (import_tok, DottedName prefix, Tok.unsafe_fake_tok "*")
+              in
+              [ DirectiveStmt (dir |> G.d) |> G.s ]
+          | `Name_selecs x -> namespace_selector_stmts env import_tok prefix x
+          | `As_rena_id (tid, _as_tok, new_name) ->
+              [ renamed_import_stmt env import_tok prefix tid new_name ]))
 
 and namespace_selector_stmts (env : env) (import_tok : Tok.t)
     (prefix : dotted_ident)
@@ -2574,30 +2678,9 @@ and namespace_selector_to_stmt (env : env) (import_tok : Tok.t)
           (import_tok, DottedName prefix, [ H2.mk_import_from_kind id None ])
       in
       DirectiveStmt (dir |> G.d) |> G.s
-  | `Arrow_rena_id (tid, _arrow, new_name) ->
-      let id = type_identifier env tid in
-      let alias =
-        match new_name with
-        | `Choice_id x -> Some (type_identifier env x)
-        | `Wild _tok -> None
-      in
-      let dir =
-        ImportFrom
-          (import_tok, DottedName prefix, [ H2.mk_import_from_kind id alias ])
-      in
-      DirectiveStmt (dir |> G.d) |> G.s
-  | `As_rena_id (tid, _as_tok, new_name) ->
-      let id = type_identifier env tid in
-      let alias =
-        match new_name with
-        | `Choice_id x -> Some (type_identifier env x)
-        | `Wild _tok -> None
-      in
-      let dir =
-        ImportFrom
-          (import_tok, DottedName prefix, [ H2.mk_import_from_kind id alias ])
-      in
-      DirectiveStmt (dir |> G.d) |> G.s
+  | `Arrow_rena_id (tid, _arrow, new_name)
+  | `As_rena_id (tid, _arrow, new_name) ->
+      renamed_import_stmt env import_tok prefix tid new_name
 
 (* ---------------------------------------------------------------------- *)
 (* Helpers *)

@@ -1,0 +1,24 @@
+================================================================================
+Consecutive guards in a separate enumerator
+================================================================================
+
+for (x <- xs; if p(x) if q(x)) yield x
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (for_expression
+    (enumerators
+      (enumerator
+        (identifier)
+        (identifier))
+      (enumerator
+        (guard
+          (call_expression
+            (identifier)
+            (arguments (identifier))))
+        (guard
+          (call_expression
+            (identifier)
+            (arguments (identifier))))))
+    (identifier)))

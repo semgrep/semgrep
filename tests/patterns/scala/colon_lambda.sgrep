@@ -1,0 +1,1 @@
+xs.map(x => foo(x))

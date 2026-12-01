@@ -36,13 +36,12 @@ def test_list_pinned_versions_matches_repo():
     versions = list_pinned_versions(LANG_DIR)
     assert versions
     assert versions == sorted(versions, key=version_sort_key)
-    assert "0.22.6" in versions
     assert "0.26.11" in versions
 
 
 def test_version_for_lang_known_language():
     assert version_for_lang("php", LANG_DIR) == "0.26.11"
-    assert version_for_lang("scala", LANG_DIR) == "0.22.6"
+    assert version_for_lang("scala", LANG_DIR) == "0.26.11"
 
 
 def test_version_for_lang_dialect_alias():

@@ -108,7 +108,9 @@
                                                       id_flags = ref (0);
                                                       id_info_id = _ }
                                                     )));
-                                              attrs = []; tparams = None },
+                                              attrs =
+                                              [(KeywordAttr (Mutable, _))];
+                                              tparams = None },
                                             (VarDef
                                                { vinit =
                                                  (Some { e =
