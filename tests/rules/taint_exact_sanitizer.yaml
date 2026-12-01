@@ -13,4 +13,5 @@ rules:
     message: Found unsafe potentially input thanks to taint mode!
     languages:
       - python
+      - javascript
     severity: WARNING

@@ -31,3 +31,26 @@ def bad_assign():
   dirty = user_input
   # ruleid: missing
   qux(dirty)
+
+def bad_nested_sink_in_assigned_sanitizer():
+  # The sink nested inside the sanitizer call is still reported: only the
+  # call evaluation itself is sanitized, not the whole instruction.
+  # ruleid: missing
+  clean = foo.bar(qux(user_input))
+  # ok: missing
+  qux(clean)
+
+def ok_assign_tainted_var_no_side_effect():
+  x = user_input
+  clean = foo.bar(x)
+  # ok: missing
+  qux(clean)
+  # Sanitizing into `clean` must not clean `x` itself.
+  # ruleid: missing
+  qux(x)
+
+def ok_reassign_tainted_var():
+  x = user_input
+  x = foo.bar(x)
+  # ok: missing
+  qux(x)
