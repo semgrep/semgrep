@@ -9,11 +9,25 @@ rules:
     message: sdk $S
     severity: WARNING
     pattern: "#:sdk $S"
+  # Without a value, the pattern matches a directive with or without one
+  # (the parser adds an implicit `...` after the name).
   - id: any-package
     languages: [csharp]
     message: package $P
     severity: WARNING
     pattern: "#:package $P"
+  # With a value, the pattern matches only a directive with a value.
+  - id: versioned-package
+    languages: [csharp]
+    message: package $P $V
+    severity: WARNING
+    pattern: "#:package $P@$V"
+  # A concrete name without a value matches that package, any version.
+  - id: newtonsoft-any-version
+    languages: [csharp]
+    message: Newtonsoft.Json
+    severity: WARNING
+    pattern: "#:package Newtonsoft.Json"
   - id: old-version
     languages: [csharp]
     message: old Newtonsoft.Json
