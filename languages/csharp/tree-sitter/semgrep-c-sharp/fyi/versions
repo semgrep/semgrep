@@ -34,9 +34,9 @@ Last change in file:
 ---
 File: semgrep-grammars/src/semgrep-c-sharp/grammar.js
 Git repo name: semgrep
-Latest commit in repo: fd85b121e73472764b21e48a1f8c56f8077ffa01
+Latest commit in repo: 12cadb5c53af8c864945f927bda1e57fbd20f62c
 Last change in file:
-  commit fd85b121e73472764b21e48a1f8c56f8077ffa01
+  commit 12cadb5c53af8c864945f927bda1e57fbd20f62c
   Author: Alexandre Laroche <larochealexandre@hotmail.com>
   Date:   Fri Nov 27 18:34:07 2026 -0500
   
@@ -44,33 +44,51 @@ Last change in file:
       
       Parser (Parse_csharp_tree_sitter.ml):
       - Preprocessor conditionals keep every #if/#elif/#else branch at all
-        sites (top level, declarations, initializers, collections, attribute
-        lists, enum members, function bodies, else statements, expressions,
-        return tails); expression sites become a Conditional chain on an
-        opaque #if condition.
+        sites. Statement- and member-level branches are spliced into the
+        enclosing list (so sequences match across them); a multi-branch #if
+        expression becomes OtherExpr ("PreprocIf", branches); the `else` after
+        #endif attaches to the innermost `if` of an `else if` chain.
+      - A file whose last line is a directive without a final newline parses
+        (a newline is appended, as for Dockerfile).
       - Primary constructors: class, struct and record parameters stay in
         cparams only (no synthetic public fields); `: Base(args)` arguments
-        are kept in cextends.
-      - Recursive patterns keep the type name of `Dog(var x) d` (PatTyped),
-        property clauses become PatRecord, and parenthesized/list patterns
-        keep their designation. Collection spread is Call(Special Spread).
+        are kept in cextends. Parameter modifiers (this/ref/out/in/scoped/
+        readonly) are kept as keyword attributes.
+      - Patterns: type name of `Dog(var x) d` (PatTyped), property clauses as
+        PatRecord, designations of parenthesized/list patterns, named
+        positional subpatterns (PatKeyVal), `or` as PatDisj, `not`/`and`/
+        relational patterns with their operands, type patterns as PatType,
+        `o is Foo` as a type test whichever way it parses, constant `case`
+        labels as CaseEqualExpr, catch filters as CatchPattern (PatWhen ...).
       - C# 14 file-based app directives (`#:package Name@1.0`, ...) become
-        `Pragma (kind, [name; value])`; `#!` becomes a Shebang directive.
+        `Pragma (kind, [name; value])`, also inside a type or a top-level #if;
+        in a pattern, `#:package $P` matches any version. `#!` is a Shebang
+        directive. Extension blocks are named `extension`, not after their
+        receiver. Collection spread is Call(Special Spread). Element and
+        conditional access callees are no longer placeholders.
       
       Grammar (semgrep-c-sharp wrapper, parser regenerated):
-      - `#:` directives are top-level items instead of extras.
-      - Enum members inside #if may carry their own commas.
+      - `#:` directives are top-level items / type members instead of extras.
+      - Enum members inside #if accept commas anywhere.
       - Pattern syntax: `$...X` in collections, `...` in list patterns and
         extension blocks, standalone `extension($T $X) { ... }` (with
         `extension` still usable as an identifier) and lone `case P: ...`
         (Partial PartialSwitchCase).
+      - Upstream rules are extended through checked helpers (withBranchContent,
+        addToChoicesWith) that fail loudly if upstream changes shape.
       
       Analysis and matching:
-      - AST_to_IL lowers `a?.f = rhs` to `if (a != null) a.f = rhs`, so the
-        write reaches `a` while staying a weak update.
-      - Container elements accept a metavariable ellipsis; list patterns
-        accept `...`.
+      - AST_to_IL lowers `a?.f = rhs` (also `+=`, `??=`, `a?[i] =`) to
+        `if (a != null) a.f = rhs` in C# and Dart only (Rust's `?` is not a
+        null test), evaluating a non-trivial guard once; reads through `a?.`
+        stay field-sensitive.
+      - Container elements accept a metavariable ellipsis; list patterns and
+        Pragma arguments accept `...`.
       
-      Tests: new rule/pattern tests for each item; AST snapshots of the new
-      C# parsing tests now live next to them as tests/parsing/csharp/*.ast.expect.
+      Infra: ocaml-tree-sitter-gen-c keeps GCC jump tables in parsers that
+      tree-sitter < 0.27.2 marks "O0" (as 0.27.2 does): the C# parser was
+      about 2x slower without them.
+      
+      Tests: rule/pattern/parsing tests for each item; AST snapshots of the new
+      C# parsing tests live next to them as tests/parsing/csharp/*.ast.expect.
 ---
