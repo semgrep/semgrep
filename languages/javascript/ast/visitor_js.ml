@@ -376,6 +376,7 @@ let (mk_visitor : visitor_in -> visitor_out) =
   and v_definition_kind = function
     | FuncDef def -> v_function_definition def
     | ClassDef def -> v_class_definition def
+    | ModuleDef statements -> v_list v_stmt statements
     | VarDef def -> v_variable_definition def
     | DefTodo (v1, v2) ->
         v_todo_category v1;

@@ -2117,6 +2117,35 @@ and internal_module (env : env) ((v1, v2) : CST.internal_module) =
   let v2 = module__ env v2 in
   v2
 
+(* Represent a namespace in declaration position (`export namespace`,
+   `declare namespace`) as a declaration scope (ModuleDef), so its members
+   reach declaration extraction. A namespace statement parsed as an expression
+   keeps its encoding as an immediately invoked function. Each component of a
+   dotted namespace keeps its original identifier token. *)
+and namespace_definition (env : env)
+    ((keyword, (name, body)) : CST.internal_module) =
+  let _keyword = token env keyword in
+  let names =
+    match name with
+    | `Id tok -> [ identifier env tok ]
+    | `Str text -> [ string_ env text |> to_real_id ]
+    | `Nested_id name -> nested_identifier env name
+  in
+  let statements =
+    match body with
+    | None -> []
+    | Some block -> (
+        match statement_block env block with
+        | Block (_, statements, _) -> statements
+        | statement -> [ statement ])
+  in
+  let rec nested = function
+    | [] -> failwith "namespace has no identifier"
+    | [ name ] -> (basic_entity name, ModuleDef statements)
+    | name :: rest -> (basic_entity name, ModuleDef [ DefStmt (nested rest) ])
+  in
+  [ nested names ]
+
 and anon_opt_opt_choice_exp_rep_COMMA_opt_choice_exp_208ebb4 (env : env)
     (opt : CST.anon_opt_opt_choice_exp_rep_COMMA_opt_choice_exp_208ebb4) =
   match opt with
@@ -4194,11 +4223,7 @@ and declaration (env : env) (x : CST.declaration) : definition list =
       let _id, _opt_body = module__ env v2 in
       []
       (* TODO *)
-  | `Inte_module x ->
-      (* namespace *)
-      let _x = internal_module env x in
-      []
-      (* TODO *)
+  | `Inte_module x -> namespace_definition env x
   | `Type_alias_decl (v1, v2, v3, v4, v5, v6) ->
       let typekwd =
         token env v1
@@ -4261,8 +4286,8 @@ and declaration (env : env) (x : CST.declaration) : definition list =
       let xs =
         xs
         |> List.filter_map (function
-          (* TODO *)
-          | Left _fld -> None
+          (* Properties and signatures already use class field representation. *)
+          | Left fld -> Some fld
           | Right _sts -> None)
       in
       let c =

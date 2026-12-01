@@ -366,4 +366,74 @@ let langs_with_error_tolerance =
     (Lang.Cpp, Todo);
   ]
 
-let tests () = make_tests langs_with_error_tolerance
+let typescript_interface_properties () =
+  let contents = "export interface Context { querystring: string; }" in
+  UTmp.with_temp_file ~suffix:".d.ts" ~contents (fun file ->
+      let parsed = Parse_target.just_parse_with_lang Lang.Ts file in
+      if parsed.errors <> [] || parsed.skipped_tokens <> [] then
+        failwith "interface regression did not parse completely";
+      let rec definitions statements =
+        List.concat_map
+          (fun (statement : AST_generic.stmt) ->
+            match statement.s with
+            | DefStmt definition -> [ definition ]
+            | Block (_, inner, _) -> definitions inner
+            | _ -> [])
+          statements
+      in
+      let properties =
+        definitions parsed.ast
+        |> List.concat_map (function
+          | _, AST_generic.ClassDef { cbody = _, fields, _; _ } -> fields
+          | _ -> [])
+      in
+      let retained =
+        List.exists
+          (function
+            | AST_generic.F
+                {
+                  s =
+                    DefStmt
+                      ( { name = EN (Id (("querystring", _), _)); _ },
+                        VarDef { vtype = Some _; _ } );
+                  _;
+                } ->
+                true
+            | _ -> false)
+          properties
+      in
+      if not retained then failwith "TypeScript interface property was dropped")
+
+let typescript_namespaces () =
+  let contents =
+    "declare namespace Outer.Inner { interface Context { querystring: string; \
+     } }"
+  in
+  UTmp.with_temp_file ~suffix:".d.ts" ~contents (fun file ->
+      let parsed = Parse_target.just_parse_with_lang Lang.Ts file in
+      if parsed.errors <> [] || parsed.skipped_tokens <> [] then
+        failwith "namespace regression did not parse completely";
+      let rec names statements =
+        List.concat_map
+          (fun (statement : AST_generic.stmt) ->
+            match statement.s with
+            | DefStmt
+                ( { name = EN (Id ((name, _), _)); _ },
+                  ModuleDef { mbody = ModuleStruct (_, body) } ) ->
+                name :: names body
+            | DefStmt ({ name = EN (Id ((name, _), _)); _ }, ClassDef _) ->
+                [ name ]
+            | Block (_, body, _) -> names body
+            | _ -> [])
+          statements
+      in
+      if names parsed.ast <> [ "Outer"; "Inner"; "Context" ] then
+        failwith "namespace declaration scopes were dropped or flattened")
+
+let tests () =
+  make_tests langs_with_error_tolerance
+  @ [
+      t "TypeScript interface properties retain their annotations"
+        typescript_interface_properties;
+      t "TypeScript namespaces retain declaration scopes" typescript_namespaces;
+    ]
