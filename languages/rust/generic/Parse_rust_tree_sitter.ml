@@ -348,11 +348,7 @@ let map_primitive_type (env : env) (x : CST.anon_choice_u8_6dad923) : G.type_ =
 
 let map_string_literal (env : env) ((v1, v2, v3) : CST.string_literal) :
     G.literal =
-  let ldquote =
-    match v1 with
-    | `DQUOT tok -> token env tok (* normal string *)
-    | `Pat_a3a04ed tok -> token env tok (* byte string or c string *)
-  in
+  let ldquote = token env v1 in
   let strs =
     List.map
       (fun x ->

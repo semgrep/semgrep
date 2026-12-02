@@ -328,3 +328,55 @@ $...X;
 (source_file
   (expression_statement
     (identifier)))
+
+================================================================================
+String literals next to expression patterns
+================================================================================
+
+__SEMGREP_EXPRESSION
+$CALL("", b"$X...", c"\x41\"", ..., $...ARGS, <... ($T : String) ...>)
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (semgrep_expression
+    (call_expression
+      (identifier)
+      (arguments
+        (string_literal)
+        (string_literal
+          (string_content))
+        (string_literal
+          (escape_sequence)
+          (escape_sequence))
+        (ellipsis)
+        (identifier)
+        (deep_ellipsis
+          (parenthesized_expression
+            (semgrep_typed_metavar
+              (identifier)
+              (type_identifier))))))))
+
+================================================================================
+String literals next to macro token tree patterns
+================================================================================
+
+__SEMGREP_EXPRESSION
+json!({"key": $VALUE, "more": $...REST, "skip": ...})
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (semgrep_expression
+    (macro_invocation
+      (identifier)
+      (token_tree
+        (token_tree
+          (string_literal
+            (string_content))
+          (identifier)
+          (string_literal
+            (string_content))
+          (identifier)
+          (string_literal
+            (string_content)))))))

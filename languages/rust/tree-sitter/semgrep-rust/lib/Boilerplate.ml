@@ -31,6 +31,9 @@ let map_imm_tok_prec_p2_pat_262ec39 (env : env) (tok : CST.imm_tok_prec_p2_pat_2
 let map_char_literal (env : env) (tok : CST.char_literal) =
   (* char_literal *) token env tok
 
+let map_string_content (env : env) (tok : CST.string_content) =
+  (* string_content *) token env tok
+
 let map_block_comment_content (env : env) (tok : CST.block_comment_content) =
   (* block_comment_content *) token env tok
 
@@ -56,8 +59,8 @@ let map_anon_choice_PLUS_348fa54 (env : env) (x : CST.anon_choice_PLUS_348fa54) 
 let map_raw_string_literal_content (env : env) (tok : CST.raw_string_literal_content) =
   (* raw_string_literal_content *) token env tok
 
-let map_string_content (env : env) (tok : CST.string_content) =
-  (* string_content *) token env tok
+let map_string_close (env : env) (tok : CST.string_close) =
+  (* string_close *) token env tok
 
 let map_boolean_literal (env : env) (x : CST.boolean_literal) =
   (match x with
@@ -81,8 +84,8 @@ let map_inner_block_doc_comment_marker (env : env) (tok : CST.inner_block_doc_co
 let map_line_doc_content (env : env) (tok : CST.line_doc_content) =
   (* line_doc_content *) token env tok
 
-let map_pat_a3a04ed (env : env) (tok : CST.pat_a3a04ed) =
-  (* pattern "[bc]\"" *) token env tok
+let map_pat_eeda0f5 (env : env) (tok : CST.pat_eeda0f5) =
+  (* pattern "[bc]?\"" *) token env tok
 
 let map_raw_string_literal_start (env : env) (tok : CST.raw_string_literal_start) =
   (* raw_string_literal_start *) token env tok
@@ -216,14 +219,14 @@ let map_raw_string_literal_end (env : env) (tok : CST.raw_string_literal_end) =
 let map_integer_literal (env : env) (tok : CST.integer_literal) =
   (* integer_literal *) token env tok
 
-let map_tok_prec_p1_lt (env : env) (tok : CST.tok_prec_p1_lt) =
-  (* tok_prec_p1_lt *) token env tok
-
 let map_escape_sequence (env : env) (tok : CST.escape_sequence) =
   (* escape_sequence *) token env tok
 
 let map_pat_1e84e62 (env : env) (tok : CST.pat_1e84e62) =
   (* pattern [^+*?]+ *) token env tok
+
+let map_tok_prec_p1_lt (env : env) (tok : CST.tok_prec_p1_lt) =
+  (* tok_prec_p1_lt *) token env tok
 
 let map_shebang (env : env) (tok : CST.shebang) =
   (* pattern #![\r\f\t\v ]*([^\[\n].*\
@@ -263,16 +266,7 @@ let map_negative_literal (env : env) ((v1, v2) : CST.negative_literal) =
   R.Tuple [v1; v2]
 
 let map_string_literal (env : env) ((v1, v2, v3) : CST.string_literal) =
-  let v1 =
-    (match v1 with
-    | `DQUOT tok -> R.Case ("DQUOT",
-        (* "\"" *) token env tok
-      )
-    | `Pat_a3a04ed x -> R.Case ("Pat_a3a04ed",
-        map_pat_a3a04ed env x
-      )
-    )
-  in
+  let v1 = map_pat_eeda0f5 env v1 in
   let v2 =
     R.List (List.map (fun x ->
       (match x with
@@ -285,7 +279,7 @@ let map_string_literal (env : env) ((v1, v2, v3) : CST.string_literal) =
       )
     ) v2)
   in
-  let v3 = (* "\"" *) token env v3 in
+  let v3 = (* string_close *) token env v3 in
   R.Tuple [v1; v2; v3]
 
 let map_line_doc_comment_marker (env : env) (x : CST.line_doc_comment_marker) =
@@ -763,56 +757,6 @@ let map_non_delim_token (env : env) (x : CST.non_delim_token) =
     )
   )
 
-let rec map_token_tree (env : env) (x : CST.token_tree) =
-  (match x with
-  | `LPAR_rep_choice_tok_tree_RPAR (v1, v2, v3) -> R.Case ("LPAR_rep_choice_tok_tree_RPAR",
-      let v1 = (* "(" *) token env v1 in
-      let v2 = R.List (List.map (map_tokens env) v2) in
-      let v3 = (* ")" *) token env v3 in
-      R.Tuple [v1; v2; v3]
-    )
-  | `LBRACK_rep_choice_tok_tree_RBRACK (v1, v2, v3) -> R.Case ("LBRACK_rep_choice_tok_tree_RBRACK",
-      let v1 = (* "[" *) token env v1 in
-      let v2 = R.List (List.map (map_tokens env) v2) in
-      let v3 = (* "]" *) token env v3 in
-      R.Tuple [v1; v2; v3]
-    )
-  | `LCURL_rep_choice_tok_tree_RCURL (v1, v2, v3) -> R.Case ("LCURL_rep_choice_tok_tree_RCURL",
-      let v1 = (* "{" *) token env v1 in
-      let v2 = R.List (List.map (map_tokens env) v2) in
-      let v3 = (* "}" *) token env v3 in
-      R.Tuple [v1; v2; v3]
-    )
-  )
-
-and map_tokens (env : env) (x : CST.tokens) =
-  (match x with
-  | `Tok_tree x -> R.Case ("Tok_tree",
-      map_token_tree env x
-    )
-  | `Tok_repe (v1, v2, v3, v4, v5, v6) -> R.Case ("Tok_repe",
-      let v1 = (* "$" *) token env v1 in
-      let v2 = (* "(" *) token env v2 in
-      let v3 = R.List (List.map (map_tokens env) v3) in
-      let v4 = (* ")" *) token env v4 in
-      let v5 =
-        (match v5 with
-        | Some x -> R.Option (Some (
-            map_pat_1e84e62 env x
-          ))
-        | None -> R.Option None)
-      in
-      let v6 = map_anon_choice_PLUS_348fa54 env v6 in
-      R.Tuple [v1; v2; v3; v4; v5; v6]
-    )
-  | `Meta tok -> R.Case ("Meta",
-      (* pattern \$[a-zA-Z_]\w* *) token env tok
-    )
-  | `Choice_choice_lit x -> R.Case ("Choice_choice_lit",
-      map_non_special_token env x
-    )
-  )
-
 let rec map_token_pattern (env : env) (x : CST.token_pattern) =
   (match x with
   | `Tok_tree_pat x -> R.Case ("Tok_tree_pat",
@@ -866,6 +810,56 @@ and map_token_tree_pattern (env : env) (x : CST.token_tree_pattern) =
       let v2 = R.List (List.map (map_token_pattern env) v2) in
       let v3 = (* "}" *) token env v3 in
       R.Tuple [v1; v2; v3]
+    )
+  )
+
+let rec map_token_tree (env : env) (x : CST.token_tree) =
+  (match x with
+  | `LPAR_rep_choice_tok_tree_RPAR (v1, v2, v3) -> R.Case ("LPAR_rep_choice_tok_tree_RPAR",
+      let v1 = (* "(" *) token env v1 in
+      let v2 = R.List (List.map (map_tokens env) v2) in
+      let v3 = (* ")" *) token env v3 in
+      R.Tuple [v1; v2; v3]
+    )
+  | `LBRACK_rep_choice_tok_tree_RBRACK (v1, v2, v3) -> R.Case ("LBRACK_rep_choice_tok_tree_RBRACK",
+      let v1 = (* "[" *) token env v1 in
+      let v2 = R.List (List.map (map_tokens env) v2) in
+      let v3 = (* "]" *) token env v3 in
+      R.Tuple [v1; v2; v3]
+    )
+  | `LCURL_rep_choice_tok_tree_RCURL (v1, v2, v3) -> R.Case ("LCURL_rep_choice_tok_tree_RCURL",
+      let v1 = (* "{" *) token env v1 in
+      let v2 = R.List (List.map (map_tokens env) v2) in
+      let v3 = (* "}" *) token env v3 in
+      R.Tuple [v1; v2; v3]
+    )
+  )
+
+and map_tokens (env : env) (x : CST.tokens) =
+  (match x with
+  | `Tok_tree x -> R.Case ("Tok_tree",
+      map_token_tree env x
+    )
+  | `Tok_repe (v1, v2, v3, v4, v5, v6) -> R.Case ("Tok_repe",
+      let v1 = (* "$" *) token env v1 in
+      let v2 = (* "(" *) token env v2 in
+      let v3 = R.List (List.map (map_tokens env) v3) in
+      let v4 = (* ")" *) token env v4 in
+      let v5 =
+        (match v5 with
+        | Some x -> R.Option (Some (
+            map_pat_1e84e62 env x
+          ))
+        | None -> R.Option None)
+      in
+      let v6 = map_anon_choice_PLUS_348fa54 env v6 in
+      R.Tuple [v1; v2; v3; v4; v5; v6]
+    )
+  | `Meta tok -> R.Case ("Meta",
+      (* pattern \$[a-zA-Z_]\w* *) token env tok
+    )
+  | `Choice_choice_lit x -> R.Case ("Choice_choice_lit",
+      map_non_special_token env x
     )
   )
 
