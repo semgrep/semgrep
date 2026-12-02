@@ -1,0 +1,25 @@
+rules:
+  # `$...REST` binds the elements after `1`; metavariable-pattern then
+  # searches those elements only (not the leading `1`). Like `$...ARGS` in
+  # a call, the binding is a list of arguments, so it is searched as text
+  # (`language: generic`).
+  - id: rest-has-secret
+    languages: [python]
+    message: rest is $...REST
+    severity: WARNING
+    patterns:
+      - pattern: "[1, $...REST]"
+      - metavariable-pattern:
+          metavariable: $...REST
+          language: generic
+          pattern: '"secret"'
+  # The binding text is the source range of the bound elements.
+  - id: rest-text
+    languages: [python]
+    message: rest is $...REST
+    severity: WARNING
+    patterns:
+      - pattern: "[1, $...REST]"
+      - metavariable-regex:
+          metavariable: $...REST
+          regex: ^2, 3$
