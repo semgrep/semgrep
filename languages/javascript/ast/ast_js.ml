@@ -440,7 +440,8 @@ and variable_definition = {
   v_type : type_ option;
 }
 
-and var_kind = Var | Let | Const
+(* Resource declarations keep their disposal mode distinct from const/let. *)
+and var_kind = Var | Let | Const | Using | AwaitUsing
 and var = entity * variable_definition
 
 and function_definition = {

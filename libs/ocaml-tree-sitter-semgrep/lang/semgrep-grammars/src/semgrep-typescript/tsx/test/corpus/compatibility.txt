@@ -1,0 +1,84 @@
+======================================================================
+TSX resource declarations and reserved words in JSX
+======================================================================
+
+using[index];
+for (using $X = $F($Y); $COND; $STEP) $G($X);
+const a = <class default={$VALUE}><default:class default:for={$VALUE} /></class>;
+const b = <$NS.default.$TAG {...$PROPS} ... />;
+const c = <$TAG<$TYPE> default=$VALUE ... />;
+let y: $NS.default.class<$TYPE>;
+@$NS.default.class
+class C {}
+
+---
+
+(program
+  (expression_statement
+    (subscript_expression
+      (identifier) (identifier)))
+  (for_statement
+    (using_declaration
+      (variable_declarator
+        (identifier)
+        (call_expression
+          (identifier)
+          (arguments (identifier)))))
+    (identifier)
+    (identifier)
+    (expression_statement
+      (call_expression
+        (identifier)
+        (arguments (identifier)))))
+  (lexical_declaration
+    (variable_declarator
+      (identifier)
+      (jsx_element
+        (jsx_opening_element
+          (identifier)
+          (jsx_attribute
+            (property_identifier)
+            (jsx_expression (identifier))))
+        (jsx_self_closing_element
+          (jsx_namespace_name
+            (identifier) (identifier))
+          (jsx_attribute
+            (jsx_namespace_name
+              (identifier) (identifier))
+            (jsx_expression (identifier))))
+        (jsx_closing_element (identifier)))))
+  (lexical_declaration
+    (variable_declarator
+      (identifier)
+      (jsx_self_closing_element
+        (member_expression
+          (member_expression
+            (identifier) (property_identifier)) (property_identifier))
+        (jsx_expression
+          (spread_element (identifier))) (semgrep_ellipsis))))
+  (lexical_declaration
+    (variable_declarator
+      (identifier)
+      (jsx_self_closing_element
+        (identifier)
+        (type_arguments (type_identifier))
+        (jsx_attribute
+          (property_identifier) (semgrep_metavariable)) (semgrep_ellipsis))))
+  (lexical_declaration
+    (variable_declarator
+      (identifier)
+      (type_annotation
+        (generic_type
+          (nested_type_identifier
+            (nested_identifier
+              (identifier)
+              (property_identifier))
+            (type_identifier))
+          (type_arguments (type_identifier))))))
+  (class_declaration
+    (decorator
+      (member_expression
+        (member_expression
+          (identifier) (property_identifier)) (property_identifier)))
+    (type_identifier)
+    (class_body)))

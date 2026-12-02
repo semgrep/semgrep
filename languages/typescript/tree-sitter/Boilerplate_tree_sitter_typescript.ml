@@ -146,38 +146,53 @@ let map_anon_choice_let_ca16eb3 (env : env) (x : CST.anon_choice_let_ca16eb3) =
   | `Let tok -> R.Case ("Let", (* "let" *) token env tok)
   | `Const tok -> R.Case ("Const", (* "const" *) token env tok)
 
+let map_anon_choice_using_33bdb0e (env : env)
+    (x : CST.anon_choice_using_33bdb0e) =
+  match x with
+  | `Using tok -> R.Case ("Using", token env tok)
+  | `Await_using (await, using) ->
+      R.Case ("Await_using", R.Tuple [ token env await; token env using ])
+
 let map_hash_bang_line (env : env) (tok : CST.hash_bang_line) =
   (* pattern #!.* *) token env tok
 
 let map_reserved_identifier (env : env) (x : CST.reserved_identifier) =
   match x with
-  | `Decl tok -> R.Case ("Decl", (* "declare" *) token env tok)
-  | `Name tok -> R.Case ("Name", (* "namespace" *) token env tok)
-  | `Type tok -> R.Case ("Type", (* "type" *) token env tok)
-  | `Public tok -> R.Case ("Public", (* "public" *) token env tok)
-  | `Priv tok -> R.Case ("Priv", (* "private" *) token env tok)
-  | `Prot tok -> R.Case ("Prot", (* "protected" *) token env tok)
-  | `Over tok -> R.Case ("Over", (* "override" *) token env tok)
-  | `Read tok -> R.Case ("Read", (* "readonly" *) token env tok)
-  | `Module tok -> R.Case ("Module", (* "module" *) token env tok)
-  | `Any tok -> R.Case ("Any", (* "any" *) token env tok)
-  | `Num tok -> R.Case ("Num", (* "number" *) token env tok)
-  | `Bool tok -> R.Case ("Bool", (* "boolean" *) token env tok)
-  | `Str tok -> R.Case ("Str", (* "string" *) token env tok)
-  | `Symb tok -> R.Case ("Symb", (* "symbol" *) token env tok)
-  | `Export tok -> R.Case ("Export", (* "export" *) token env tok)
-  | `Obj tok -> R.Case ("Obj", (* "object" *) token env tok)
-  | `New tok -> R.Case ("New", (* "new" *) token env tok)
-  | `Choice_get x ->
+  | `Using tok -> R.Case ("Using", token env tok)
+  | `Choice_decl x ->
       R.Case
-        ( "Choice_get",
+        ( "Choice_decl",
           match x with
-          | `Get tok -> R.Case ("Get", (* "get" *) token env tok)
-          | `Set tok -> R.Case ("Set", (* "set" *) token env tok)
-          | `Async tok -> R.Case ("Async", (* "async" *) token env tok)
-          | `Static tok -> R.Case ("Static", (* "static" *) token env tok)
+          | `Decl tok -> R.Case ("Decl", (* "declare" *) token env tok)
+          | `Name tok -> R.Case ("Name", (* "namespace" *) token env tok)
+          | `Type tok -> R.Case ("Type", (* "type" *) token env tok)
+          | `Public tok -> R.Case ("Public", (* "public" *) token env tok)
+          | `Priv tok -> R.Case ("Priv", (* "private" *) token env tok)
+          | `Prot tok -> R.Case ("Prot", (* "protected" *) token env tok)
+          | `Over tok -> R.Case ("Over", (* "override" *) token env tok)
+          | `Read tok -> R.Case ("Read", (* "readonly" *) token env tok)
+          | `Module tok -> R.Case ("Module", (* "module" *) token env tok)
+          | `Any tok -> R.Case ("Any", (* "any" *) token env tok)
+          | `Num tok -> R.Case ("Num", (* "number" *) token env tok)
+          | `Bool tok -> R.Case ("Bool", (* "boolean" *) token env tok)
+          | `Str tok -> R.Case ("Str", (* "string" *) token env tok)
+          | `Symb tok -> R.Case ("Symb", (* "symbol" *) token env tok)
           | `Export tok -> R.Case ("Export", (* "export" *) token env tok)
-          | `Let tok -> R.Case ("Let", (* "let" *) token env tok) )
+          | `Obj tok -> R.Case ("Obj", (* "object" *) token env tok)
+          | `New tok -> R.Case ("New", (* "new" *) token env tok)
+          | `Choice_get x ->
+              R.Case
+                ( "Choice_get",
+                  match x with
+                  | `Get tok -> R.Case ("Get", (* "get" *) token env tok)
+                  | `Set tok -> R.Case ("Set", (* "set" *) token env tok)
+                  | `Await tok -> R.Case ("Await", token env tok)
+                  | `Async tok -> R.Case ("Async", (* "async" *) token env tok)
+                  | `Static tok ->
+                      R.Case ("Static", (* "static" *) token env tok)
+                  | `Export tok ->
+                      R.Case ("Export", (* "export" *) token env tok)
+                  | `Let tok -> R.Case ("Let", (* "let" *) token env tok) ) )
 
 let map_unescaped_double_string_fragment (env : env)
     (tok : CST.unescaped_double_string_fragment) =
@@ -348,12 +363,14 @@ let map_anon_choice_type_id_dd17e7d (env : env)
     (x : CST.anon_choice_type_id_dd17e7d) =
   match x with
   | `Id tok -> R.Case ("Id", (* identifier *) token env tok)
-  | `Choice_decl x -> R.Case ("Choice_decl", map_reserved_identifier env x)
+  | `Choice_choice_decl x ->
+      R.Case ("Choice_choice_decl", map_reserved_identifier env x)
 
 let map_anon_choice_rese_id_515394d (env : env)
     (x : CST.anon_choice_rese_id_515394d) =
   match x with
-  | `Choice_decl x -> R.Case ("Choice_decl", map_reserved_identifier env x)
+  | `Choice_choice_decl x ->
+      R.Case ("Choice_choice_decl", map_reserved_identifier env x)
   | `Id tok -> R.Case ("Id", (* identifier *) token env tok)
 
 let rec map_anon_choice_type_id_b8f8ced (env : env)
@@ -483,6 +500,7 @@ let map_import_identifier (env : env) (x : CST.import_identifier) =
 
 let map_module_export_name (env : env) (x : CST.module_export_name) =
   match x with
+  | `Defa tok -> R.Case ("Defa", token env tok)
   | `Id tok -> R.Case ("Id", (* identifier *) token env tok)
   | `Str x -> R.Case ("Str", map_string_ env x)
 
@@ -820,9 +838,10 @@ and map_anon_choice_pair_pat_3ff9cbe (env : env)
         ( "Obj_assign_pat",
           let v1 =
             match v1 with
-            | `Choice_choice_decl x ->
+            | `Choice_choice_choice_decl x ->
                 R.Case
-                  ("Choice_choice_decl", map_anon_choice_rese_id_515394d env x)
+                  ( "Choice_choice_choice_decl",
+                    map_anon_choice_rese_id_515394d env x )
             | `Dest_pat x -> R.Case ("Dest_pat", map_destructuring_pattern env x)
           in
           let v2 = (* "=" *) token env v2 in
@@ -851,6 +870,12 @@ and map_anon_choice_prop_name_6cc9e4b (env : env)
           let v1 = map_property_name env v1 in
           let v2 = map_initializer_ env v2 in
           R.Tuple [ v1; v2 ] )
+
+and map_for_binding (env : env) (x : CST.anon_choice_type_id_e375929) =
+  match x with
+  | `Id tok -> R.Case ("Id", token env tok)
+  | `Of tok -> R.Case ("Of", token env tok)
+  | `Dest_pat x -> R.Case ("Dest_pat", map_destructuring_pattern env x)
 
 and map_anon_choice_type_id_940079a (env : env)
     (x : CST.anon_choice_type_id_940079a) =
@@ -942,8 +967,9 @@ and map_arrow_function (env : env) ((v1, v2, v3, v4) : CST.arrow_function) =
   in
   let v2 =
     match v2 with
-    | `Choice_choice_decl x ->
-        R.Case ("Choice_choice_decl", map_anon_choice_rese_id_515394d env x)
+    | `Choice_choice_choice_decl x ->
+        R.Case
+          ("Choice_choice_choice_decl", map_anon_choice_rese_id_515394d env x)
     | `Call_sign x -> R.Case ("Call_sign", map_call_signature_ env x)
   in
   let v3 = (* "=>" *) token env v3 in
@@ -978,8 +1004,8 @@ and map_augmented_assignment_lhs (env : env) (x : CST.augmented_assignment_lhs)
           match x with
           | `Member_exp x -> R.Case ("Member_exp", map_member_expression env x)
           | `Subs_exp x -> R.Case ("Subs_exp", map_subscript_expression env x)
-          | `Choice_decl x ->
-              R.Case ("Choice_decl", map_reserved_identifier env x)
+          | `Choice_choice_decl x ->
+              R.Case ("Choice_choice_decl", map_reserved_identifier env x)
           | `Id tok -> R.Case ("Id", (* identifier *) token env tok)
           | `Paren_exp x ->
               R.Case ("Paren_exp", map_parenthesized_expression env x) )
@@ -1398,6 +1424,7 @@ and map_declaration (env : env) (x : CST.declaration) =
               R.Case ("Gene_func_decl", map_generator_function_declaration env x)
           | `Class_decl x -> R.Case ("Class_decl", map_class_declaration env x)
           | `Lexi_decl x -> R.Case ("Lexi_decl", map_lexical_declaration env x)
+          | `Using_decl x -> R.Case ("Using_decl", map_using_declaration env x)
           | `Var_decl x -> R.Case ("Var_decl", map_variable_declaration env x)
         )
   | `Func_sign (v1, v2, v3, v4, v5) ->
@@ -1807,14 +1834,9 @@ and map_expression (env : env) (x : CST.expression) =
           R.Tuple [ v1; v2 ] )
   | `Prim_exp x -> R.Case ("Prim_exp", map_primary_expression env x)
   | `Choice_jsx_elem x -> R.Case ("Choice_jsx_elem", map_jsx_element_ env x)
-  | `Assign_exp (v1, v2, v3, v4) ->
+  | `Assign_exp (v2, v3, v4) ->
       R.Case
         ( "Assign_exp",
-          let v1 =
-            match v1 with
-            | Some tok -> R.Option (Some ((* "using" *) token env tok))
-            | None -> R.Option None
-          in
           let v2 =
             match v2 with
             | `Paren_exp x ->
@@ -1824,7 +1846,7 @@ and map_expression (env : env) (x : CST.expression) =
           in
           let v3 = (* "=" *) token env v3 in
           let v4 = map_expression env v4 in
-          R.Tuple [ v1; v2; v3; v4 ] )
+          R.Tuple [ v2; v3; v4 ] )
   | `Augm_assign_exp (v1, v2, v3) ->
       R.Case
         ( "Augm_assign_exp",
@@ -1974,7 +1996,7 @@ and map_for_header (env : env) ((v1, v2, v3, v4, v5) : CST.for_header) =
         R.Case
           ( "Var_choice_id_opt_init",
             let v1 = (* "var" *) token env v1 in
-            let v2 = map_anon_choice_type_id_940079a env v2 in
+            let v2 = map_for_binding env v2 in
             let v3 =
               match v3 with
               | Some x -> R.Option (Some (map_initializer_ env x))
@@ -1985,7 +2007,7 @@ and map_for_header (env : env) ((v1, v2, v3, v4, v5) : CST.for_header) =
         R.Case
           ( "Choice_let_choice_id_opt_auto_semi",
             let v1 = map_anon_choice_let_ca16eb3 env v1 in
-            let v2 = map_anon_choice_type_id_940079a env v2 in
+            let v2 = map_for_binding env v2 in
             let v3 =
               match v3 with
               | Some tok ->
@@ -1993,6 +2015,15 @@ and map_for_header (env : env) ((v1, v2, v3, v4, v5) : CST.for_header) =
               | None -> R.Option None
             in
             R.Tuple [ v1; v2; v3 ] )
+    | `Choice_using_choice_id_opt_auto_semi (kind, binding, semi) ->
+        R.Case
+          ( "Choice_using_choice_id_opt_auto_semi",
+            R.Tuple
+              [
+                map_anon_choice_using_33bdb0e env kind;
+                map_for_binding env binding;
+                R.Option (Option.map (token env) semi);
+              ] )
   in
   let v3 =
     match v3 with
@@ -2369,8 +2400,8 @@ and map_lhs_expression (env : env) (x : CST.lhs_expression) =
           | `Member_exp x -> R.Case ("Member_exp", map_member_expression env x)
           | `Subs_exp x -> R.Case ("Subs_exp", map_subscript_expression env x)
           | `Choice_unde x -> R.Case ("Choice_unde", map_identifier_ env x)
-          | `Choice_decl x ->
-              R.Case ("Choice_decl", map_reserved_identifier env x)
+          | `Choice_choice_decl x ->
+              R.Case ("Choice_choice_decl", map_reserved_identifier env x)
           | `Dest_pat x -> R.Case ("Dest_pat", map_destructuring_pattern env x)
         )
   | `Non_null_exp x -> R.Case ("Non_null_exp", map_non_null_expression env x)
@@ -2402,7 +2433,7 @@ and map_member_expression (env : env) ((v1, v2, v3) : CST.member_expression) =
   let v2 =
     match v2 with
     | `DOT tok -> R.Case ("DOT", (* "." *) token env tok)
-    | `Opt_chain tok -> R.Case ("Opt_chain", (* "?." *) token env tok)
+    | `QMARKDOT tok -> R.Case ("QMARKDOT", (* "?." *) token env tok)
   in
   let v3 =
     match v3 with
@@ -2707,8 +2738,9 @@ and map_primary_expression (env : env) (x : CST.primary_expression) =
                       R.Case ("Paren_exp", map_parenthesized_expression env x)
                   | `Choice_unde x ->
                       R.Case ("Choice_unde", map_identifier_ env x)
-                  | `Choice_decl x ->
-                      R.Case ("Choice_decl", map_reserved_identifier env x)
+                  | `Choice_choice_decl x ->
+                      R.Case
+                        ("Choice_choice_decl", map_reserved_identifier env x)
                   | `This tok -> R.Case ("This", (* "this" *) token env tok)
                   | `Super tok -> R.Case ("Super", (* "super" *) token env tok)
                   | `Num tok -> R.Case ("Num", (* number *) token env tok)
@@ -3094,7 +3126,9 @@ and map_for_statement (env : env) ((v1, v2, v3, v4, v5) : CST.for_statement) =
                       | `Lexi_decl x ->
                           R.Case ("Lexi_decl", map_lexical_declaration env x)
                       | `Var_decl x ->
-                          R.Case ("Var_decl", map_variable_declaration env x) )
+                          R.Case ("Var_decl", map_variable_declaration env x)
+                      | `Using_decl x ->
+                          R.Case ("Using_decl", map_using_declaration env x) )
               | `Choice_exp_SEMI (v1, v2) ->
                   R.Case
                     ( "Choice_exp_SEMI",
@@ -3611,6 +3645,22 @@ and map_update_expression (env : env) (x : CST.update_expression) =
           let v2 = map_expression env v2 in
           R.Tuple [ v1; v2 ] )
 
+and map_using_declaration (env : env) ((v1, v2, v3, v4) : CST.using_declaration)
+    =
+  let v1 = map_anon_choice_using_33bdb0e env v1 in
+  let v2 = map_variable_declarator env v2 in
+  let v3 =
+    R.List
+      (List.map
+         (fun (v1, v2) ->
+           let v1 = (* "," *) token env v1 in
+           let v2 = map_variable_declarator env v2 in
+           R.Tuple [ v1; v2 ])
+         v3)
+  in
+  let v4 = map_semicolon env v4 in
+  R.Tuple [ v1; v2; v3; v4 ]
+
 and map_variable_declaration (env : env)
     ((v1, v2, v3, v4) : CST.variable_declaration) =
   let v1 = (* "var" *) token env v1 in
@@ -3685,6 +3735,7 @@ let map_method_pattern (env : env) (x : CST.method_pattern) =
 
 let map_semgrep_pattern (env : env) (x : CST.semgrep_pattern) =
   match x with
+  | `Using_decl x -> R.Case ("Using_decl", map_using_declaration env x)
   | `Exp x -> R.Case ("Exp", map_expression env x)
   | `Pair_opt_choice_auto_semi (v1, v2) ->
       R.Case

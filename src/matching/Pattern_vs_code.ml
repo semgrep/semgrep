@@ -2990,7 +2990,14 @@ and m_for_header a b =
       fail ()
 
 and m_for_each (a1, at, a2) (b1, bt, b2) =
-  m_pattern a1 b1 >>= fun () ->
+  (match (a1, b1) with
+    (* JS/TS `using` / `await using` bindings sit on OtherPat inside ForEach. *)
+    | G.PatId ((str, _), _), B.OtherPat ((("using" | "await using"), _), _)
+      when Mvar.is_metavar_name str ->
+        with_lang (fun lang ->
+            if Lang.is_js lang then fail () else m_pattern a1 b1)
+    | _ -> m_pattern a1 b1)
+  >>= fun () ->
   m_tok at bt >>= fun () -> m_expr a2 b2
 
 and m_multi_for_each a b =

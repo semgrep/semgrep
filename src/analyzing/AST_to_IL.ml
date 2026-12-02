@@ -563,6 +563,9 @@ and map_pattern env pat : lval * stmt list =
   | G.PatTyped (pat1, ty) ->
       map_type_ env ty |> ignore;
       map_pattern env pat1
+  (* JS/TS `for (using x of e)` keeps disposal mode on the pattern. *)
+  | G.OtherPat ((("using" | "await using"), _), [ G.P pat ]) ->
+      map_pattern env pat
   | _ -> todo (G.P pat)
 
 and _TODO_catch_exn env exn : lval * stmt list =

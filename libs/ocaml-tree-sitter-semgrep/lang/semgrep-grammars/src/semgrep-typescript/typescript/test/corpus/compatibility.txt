@@ -1,0 +1,159 @@
+======================================================================
+Contextual using and resource declarations
+======================================================================
+
+using[index];
+using($X, ..., $...ARGS);
+const f = using => using;
+using $X = <... $F($Y) ...>;
+for (using $X = $F($Y); $COND; $STEP) $G($X);
+for (await using $X = $F($Y); $COND; $STEP) $G($X);
+($X: $TYPE) = $Y;
+
+---
+
+(program
+  (expression_statement
+    (subscript_expression
+      (identifier) (identifier)))
+  (expression_statement
+    (call_expression
+      (identifier)
+      (arguments
+        (identifier)
+        (semgrep_expression_ellipsis) (semgrep_metavar_ellipsis))))
+  (lexical_declaration
+    (variable_declarator
+      (identifier)
+      (arrow_function
+        (identifier) (identifier))))
+  (using_declaration
+    (variable_declarator
+      (identifier)
+      (deep_ellipsis
+        (call_expression
+          (identifier)
+          (arguments (identifier))))))
+  (for_statement
+    (using_declaration
+      (variable_declarator
+        (identifier)
+        (call_expression
+          (identifier)
+          (arguments (identifier)))))
+    (identifier)
+    (identifier)
+    (expression_statement
+      (call_expression
+        (identifier)
+        (arguments (identifier)))))
+  (for_statement
+    (using_declaration
+      (variable_declarator
+        (identifier)
+        (call_expression
+          (identifier)
+          (arguments (identifier)))))
+    (identifier)
+    (identifier)
+    (expression_statement
+      (call_expression
+        (identifier)
+        (arguments (identifier)))))
+  (expression_statement
+    (assignment_expression
+      (parenthesized_expression
+        (identifier)
+        (type_annotation (type_identifier))) (identifier))))
+
+======================================================================
+Reserved words in members modules types and decorators
+======================================================================
+
+$X?.default.$Y(...);
+$X.class....;
+import {class as $LOCAL, ...} from $MODULE;
+export {local as default} from "module";
+type T = typeof $OBJ.class.$PROP;
+let x: import("module").default.$TYPE;
+let y: $NS.default.class<$TYPE>;
+@$NS.default.class
+class C {}
+
+---
+
+(program
+  (expression_statement
+    (call_expression
+      (member_expression
+        (member_expression
+          (identifier)
+          (optional_chain) (property_identifier)) (property_identifier))
+      (arguments (semgrep_expression_ellipsis))))
+  (expression_statement
+    (member_expression
+      (member_expression
+        (identifier) (property_identifier)) (semgrep_ellipsis)))
+  (import_statement
+    (import_clause
+      (named_imports
+        (import_specifier
+          (identifier) (identifier))
+        (import_specifier (semgrep_ellipsis)))) (semgrep_metavariable))
+  (export_statement
+    (export_clause
+      (export_specifier
+        (identifier)))
+    (string (string_fragment)))
+  (type_alias_declaration
+    (type_identifier)
+    (type_query
+      (member_expression
+        (member_expression
+          (identifier) (property_identifier)) (property_identifier))))
+  (lexical_declaration
+    (variable_declarator
+      (identifier)
+      (type_annotation
+        (member_expression
+          (member_expression
+            (call_expression
+              (import)
+              (arguments
+                (string (string_fragment)))) (property_identifier)) (property_identifier)))))
+  (lexical_declaration
+    (variable_declarator
+      (identifier)
+      (type_annotation
+        (generic_type
+          (nested_type_identifier
+            (nested_identifier
+              (identifier)
+              (property_identifier))
+            (type_identifier))
+          (type_arguments (type_identifier))))))
+  (class_declaration
+    (decorator
+      (member_expression
+        (member_expression
+          (identifier) (property_identifier)) (property_identifier)))
+    (type_identifier)
+    (class_body)))
+
+======================================================================
+Standalone resource declaration pattern
+======================================================================
+
+__SEMGREP_EXPRESSION using $X = $F(...)
+
+---
+
+(program
+  (semgrep_expression
+    (semgrep_pattern
+      (using_declaration
+        (variable_declarator
+          (identifier)
+          (call_expression
+            (identifier)
+            (arguments (semgrep_expression_ellipsis))))))))

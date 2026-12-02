@@ -115,6 +115,11 @@ type semgrep_metavariable = Token.t (* pattern \$[A-Z_][A-Z_0-9]* *)
 
 type regex_flags = Token.t (* pattern [a-z]+ *)
 
+type anon_choice_using_33bdb0e = [
+    `Using of Token.t (* "using" *)
+  | `Await_using of (Token.t (* "await" *) * Token.t (* "using" *))
+]
+
 type anon_choice_let_ca16eb3 = [
     `Let of Token.t (* "let" *)
   | `Const of Token.t (* "const" *)
@@ -123,31 +128,35 @@ type anon_choice_let_ca16eb3 = [
 type hash_bang_line = Token.t (* pattern #!.* *)
 
 type reserved_identifier = [
-    `Decl of Token.t (* "declare" *)
-  | `Name of Token.t (* "namespace" *)
-  | `Type of Token.t (* "type" *)
-  | `Public of Token.t (* "public" *)
-  | `Priv of Token.t (* "private" *)
-  | `Prot of Token.t (* "protected" *)
-  | `Over of Token.t (* "override" *)
-  | `Read of Token.t (* "readonly" *)
-  | `Module of Token.t (* "module" *)
-  | `Any of Token.t (* "any" *)
-  | `Num of Token.t (* "number" *)
-  | `Bool of Token.t (* "boolean" *)
-  | `Str of Token.t (* "string" *)
-  | `Symb of Token.t (* "symbol" *)
-  | `Export of Token.t (* "export" *)
-  | `Obj of Token.t (* "object" *)
-  | `New of Token.t (* "new" *)
-  | `Choice_get of [
-        `Get of Token.t (* "get" *)
-      | `Set of Token.t (* "set" *)
-      | `Async of Token.t (* "async" *)
-      | `Static of Token.t (* "static" *)
+    `Choice_decl of [
+        `Decl of Token.t (* "declare" *)
+      | `Name of Token.t (* "namespace" *)
+      | `Type of Token.t (* "type" *)
+      | `Public of Token.t (* "public" *)
+      | `Priv of Token.t (* "private" *)
+      | `Prot of Token.t (* "protected" *)
+      | `Over of Token.t (* "override" *)
+      | `Read of Token.t (* "readonly" *)
+      | `Module of Token.t (* "module" *)
+      | `Any of Token.t (* "any" *)
+      | `Num of Token.t (* "number" *)
+      | `Bool of Token.t (* "boolean" *)
+      | `Str of Token.t (* "string" *)
+      | `Symb of Token.t (* "symbol" *)
       | `Export of Token.t (* "export" *)
-      | `Let of Token.t (* "let" *)
+      | `Obj of Token.t (* "object" *)
+      | `New of Token.t (* "new" *)
+      | `Choice_get of [
+            `Get of Token.t (* "get" *)
+          | `Set of Token.t (* "set" *)
+          | `Async of Token.t (* "async" *)
+          | `Await of Token.t (* "await" *)
+          | `Static of Token.t (* "static" *)
+          | `Export of Token.t (* "export" *)
+          | `Let of Token.t (* "let" *)
+        ]
     ]
+  | `Using of Token.t (* "using" *)
 ]
 
 type unescaped_double_string_fragment = Token.t (* pattern "[^\"\\\\]+" *)
@@ -251,7 +260,11 @@ type import_identifier = [
   | `Type of Token.t (* "type" *)
 ]
 
-type module_export_name = [ `Id of identifier (*tok*) | `Str of string_ ]
+type module_export_name = [
+    `Id of identifier (*tok*)
+  | `Str of string_
+  | `Defa of Token.t (* "default" *)
+]
 
 type namespace_import = (
     Token.t (* "*" *) * Token.t (* "as" *) * identifier (*tok*)
@@ -263,11 +276,11 @@ type namespace_import_export = (
 
 type anon_choice_type_id_dd17e7d = [
     `Id of identifier (*tok*)
-  | `Choice_decl of reserved_identifier
+  | `Choice_choice_decl of reserved_identifier
 ]
 
 type anon_choice_rese_id_515394d = [
-    `Choice_decl of reserved_identifier
+    `Choice_choice_decl of reserved_identifier
   | `Id of identifier (*tok*)
 ]
 
@@ -511,7 +524,7 @@ and anon_choice_pair_pat_3ff9cbe = [
   | `Rest_pat of rest_pattern
   | `Obj_assign_pat of (
         [
-            `Choice_choice_decl of anon_choice_rese_id_515394d
+            `Choice_choice_choice_decl of anon_choice_rese_id_515394d
           | `Dest_pat of destructuring_pattern
         ]
       * Token.t (* "=" *)
@@ -528,6 +541,12 @@ and anon_choice_pat_3297d92 = [
 and anon_choice_prop_name_6cc9e4b = [
     `Prop_name of property_name
   | `Enum_assign of (property_name * initializer_)
+]
+
+and anon_choice_type_id_e375929 = [
+    `Id of identifier (*tok*)
+  | `Of of Token.t (* "of" *)
+  | `Dest_pat of destructuring_pattern
 ]
 
 and anon_choice_type_id_940079a = [
@@ -579,7 +598,7 @@ and array_ = (
 and arrow_function = (
     Token.t (* "async" *) option
   * [
-        `Choice_choice_decl of anon_choice_rese_id_515394d
+        `Choice_choice_choice_decl of anon_choice_rese_id_515394d
       | `Call_sign of call_signature_
     ]
   * Token.t (* "=>" *)
@@ -601,7 +620,7 @@ and augmented_assignment_lhs = [
     `Choice_member_exp of [
         `Member_exp of member_expression
       | `Subs_exp of subscript_expression
-      | `Choice_decl of reserved_identifier
+      | `Choice_choice_decl of reserved_identifier
       | `Id of identifier (*tok*)
       | `Paren_exp of parenthesized_expression
     ]
@@ -756,6 +775,7 @@ and declaration = [
       | `Class_decl of class_declaration
       | `Lexi_decl of lexical_declaration
       | `Var_decl of variable_declaration
+      | `Using_decl of using_declaration
     ]
   | `Func_sign of (
         Token.t (* "async" *) option
@@ -938,8 +958,7 @@ and expression = [
   | `Prim_exp of primary_expression
   | `Choice_jsx_elem of jsx_element_
   | `Assign_exp of (
-        Token.t (* "using" *) option
-      * [
+        [
             `Paren_exp of parenthesized_expression
           | `Choice_choice_member_exp of lhs_expression
         ]
@@ -1025,12 +1044,17 @@ and for_header = (
         ]
       | `Var_choice_id_opt_init of (
             Token.t (* "var" *)
-          * anon_choice_type_id_940079a
+          * anon_choice_type_id_e375929
           * initializer_ option
         )
       | `Choice_let_choice_id_opt_auto_semi of (
             anon_choice_let_ca16eb3
-          * anon_choice_type_id_940079a
+          * anon_choice_type_id_e375929
+          * automatic_semicolon (*tok*) option
+        )
+      | `Choice_using_choice_id_opt_auto_semi of (
+            anon_choice_using_33bdb0e
+          * anon_choice_type_id_e375929
           * automatic_semicolon (*tok*) option
         )
     ]
@@ -1056,6 +1080,7 @@ and for_statement = (
                 `Choice_lexi_decl of [
                     `Lexi_decl of lexical_declaration
                   | `Var_decl of variable_declaration
+                  | `Using_decl of using_declaration
                 ]
               | `Choice_exp_SEMI of (expressions * Token.t (* ";" *))
               | `Empty_stmt of Token.t (* ";" *)
@@ -1287,7 +1312,7 @@ and lhs_expression = [
         `Member_exp of member_expression
       | `Subs_exp of subscript_expression
       | `Choice_unde of identifier_
-      | `Choice_decl of reserved_identifier
+      | `Choice_choice_decl of reserved_identifier
       | `Dest_pat of destructuring_pattern
     ]
   | `Non_null_exp of non_null_expression
@@ -1306,7 +1331,7 @@ and member_expression = (
       | `Prim_exp of primary_expression
       | `Import of import (*tok*)
     ]
-  * [ `DOT of Token.t (* "." *) | `Opt_chain of Token.t (* "?." *) ]
+  * anon_choice_DOT_d88d0af
   * [
         `Priv_prop_id of private_property_identifier (*tok*)
       | `Id of identifier (*tok*)
@@ -1417,7 +1442,7 @@ and primary_expression = [
           | `Member_exp of member_expression
           | `Paren_exp of parenthesized_expression
           | `Choice_unde of identifier_
-          | `Choice_decl of reserved_identifier
+          | `Choice_choice_decl of reserved_identifier
           | `This of Token.t (* "this" *)
           | `Super of Token.t (* "super" *)
           | `Num of number (*tok*)
@@ -1820,6 +1845,13 @@ and update_expression = [
   | `Choice_PLUSPLUS_exp of (anon_choice_PLUSPLUS_e498e28 * expression)
 ]
 
+and using_declaration = (
+    anon_choice_using_33bdb0e
+  * variable_declarator
+  * (Token.t (* "," *) * variable_declarator) list
+  * semicolon
+)
+
 and variable_declaration = (
     Token.t (* "var" *)
   * variable_declarator
@@ -1858,7 +1890,8 @@ type method_pattern = [
 ]
 
 type semgrep_pattern = [
-    `Exp of expression
+    `Using_decl of using_declaration
+  | `Exp of expression
   | `Pair_opt_choice_auto_semi of (pair * semicolon option)
   | `Meth_pat of method_pattern
   | `Func_decl_pat of (
@@ -2109,7 +2142,7 @@ type module_ (* inlined *) = (Token.t (* "module" *) * module__)
 
 type object_assignment_pattern (* inlined *) = (
     [
-        `Choice_choice_decl of anon_choice_rese_id_515394d
+        `Choice_choice_choice_decl of anon_choice_rese_id_515394d
       | `Dest_pat of destructuring_pattern
     ]
   * Token.t (* "=" *)

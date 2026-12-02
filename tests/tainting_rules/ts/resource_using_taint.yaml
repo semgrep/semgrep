@@ -1,0 +1,12 @@
+rules:
+  - id: resource-taint
+    mode: taint
+    languages:
+      - ts
+      - js
+    message: Taint flows through resource declarations and resource loops
+    pattern-sources:
+      - pattern: source(...)
+    pattern-sinks:
+      - pattern: sink(...)
+    severity: ERROR
