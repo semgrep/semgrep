@@ -1,0 +1,86 @@
+============================================
+Contextual using and resource declarations
+============================================
+
+using[index];
+using($X, ...$ARGS);
+const f = using => using;
+using $X = $F($Y);
+for (using $X = $F($Y); $COND; $STEP) $G($X);
+for (await using $X = $F($Y); $COND; $STEP) $G($X);
+
+---
+
+(program
+  (expression_statement (subscript_expression (identifier) (identifier)))
+  (expression_statement
+    (call_expression (identifier) (arguments (identifier) (spread_element (identifier)))))
+  (lexical_declaration
+    (variable_declarator (identifier) (arrow_function (identifier) (identifier))))
+  (using_declaration
+    (variable_declarator (identifier) (call_expression (identifier) (arguments (identifier)))))
+  (for_statement
+    (using_declaration
+      (variable_declarator (identifier) (call_expression (identifier) (arguments (identifier)))))
+    (identifier)
+    (identifier)
+    (expression_statement (call_expression (identifier) (arguments (identifier)))))
+  (for_statement
+    (using_declaration
+      (variable_declarator (identifier) (call_expression (identifier) (arguments (identifier)))))
+    (identifier)
+    (identifier)
+    (expression_statement (call_expression (identifier) (arguments (identifier))))))
+
+============================================
+Reserved words in JSX modules and decorators
+============================================
+
+const a = <class default={$VALUE}><default:class default:for={$VALUE} /></class>;
+const b = <$NS.default.$TAG {...$PROPS} />;
+import {class as local, default as other} from "module";
+export {local as class, other as default};
+@Foo.default.class
+class C {}
+
+---
+
+(program
+  (lexical_declaration
+    (variable_declarator
+      (identifier)
+      (jsx_element
+        (jsx_opening_element
+          (identifier)
+          (jsx_attribute (property_identifier) (jsx_expression (identifier))))
+        (jsx_self_closing_element
+          (jsx_namespace_name (identifier) (identifier))
+          (jsx_attribute
+            (jsx_namespace_name (identifier) (identifier))
+            (jsx_expression (identifier))))
+        (jsx_closing_element (identifier)))))
+  (lexical_declaration
+    (variable_declarator
+      (identifier)
+      (jsx_self_closing_element
+        (member_expression
+          (member_expression (identifier) (property_identifier))
+          (property_identifier))
+        (jsx_expression (spread_element (identifier))))))
+  (import_statement
+    (import_clause
+      (named_imports
+        (import_specifier (identifier) (identifier))
+        (import_specifier (identifier))))
+    (string (string_fragment)))
+  (export_statement
+    (export_clause
+      (export_specifier (identifier) (identifier))
+      (export_specifier (identifier))))
+  (class_declaration
+    (decorator
+      (member_expression
+        (member_expression (identifier) (property_identifier))
+        (property_identifier)))
+    (identifier)
+    (class_body)))

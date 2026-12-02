@@ -1,0 +1,352 @@
+[{ s =
+   (DefStmt
+      ({ name =
+         (EN
+            (Id (("resources", _),
+               { id_resolved = ref ((Some (Global, _)));
+                 id_resolved_alternatives = ref ([]); id_type = ref (None);
+                 id_svalue = ref (Unknown); id_flags = ref (0);
+                 id_info_id = _ }
+               )));
+         attrs = [(KeywordAttr (Async, _))]; tparams = None },
+       (FuncDef
+          { fkind = (Function, _); fparams = (_, [], _); frettype = None;
+            fbody =
+            (FBStmt
+               { s =
+                 (Block
+                    (_,
+                     [{ s =
+                        (WithUsingResource (_,
+                           [{ s =
+                              (DefStmt
+                                 ({ name =
+                                    (EN
+                                       (Id (("first", _),
+                                          { id_resolved =
+                                            ref ((Some (LocalVar, _)));
+                                            id_resolved_alternatives =
+                                            ref ([]); id_type = ref (None);
+                                            id_svalue = ref (Unknown);
+                                            id_flags = ref (4);
+                                            id_info_id = _ }
+                                          )));
+                                    attrs =
+                                    [(OtherAttribute (("using", _), []))];
+                                    tparams = None },
+                                  (VarDef
+                                     { vinit =
+                                       (Some { e =
+                                               (Call (
+                                                  { e =
+                                                    (N
+                                                       (Id (("acquire", _),
+                                                          { id_resolved =
+                                                            ref (None);
+                                                            id_resolved_alternatives =
+                                                            ref ([]);
+                                                            id_type =
+                                                            ref (None);
+                                                            id_svalue =
+                                                            ref (Unknown);
+                                                            id_flags =
+                                                            ref (0);
+                                                            id_info_id = _ }
+                                                          )));
+                                                    e_id = 0; e_range = None;
+                                                    is_implicit_return =
+                                                    false; facts = <opaque> },
+                                                  (_, [], _)));
+                                               e_id = 0; e_range = None;
+                                               is_implicit_return = false;
+                                               facts = <opaque> });
+                                       vtype = None; vtok = None })));
+                              s_range = None }
+                             ],
+                           { s = (Block (_, [], _)); s_range = None }));
+                        s_range = None };
+                       { s =
+                         (WithUsingResource (_,
+                            [{ s =
+                               (DefStmt
+                                  ({ name =
+                                     (EN
+                                        (Id (("second", _),
+                                           { id_resolved =
+                                             ref ((Some (LocalVar, _)));
+                                             id_resolved_alternatives =
+                                             ref ([]); id_type = ref (None);
+                                             id_svalue = ref (Unknown);
+                                             id_flags = ref (4);
+                                             id_info_id = _ }
+                                           )));
+                                     attrs =
+                                     [(OtherAttribute (("using", _), []))];
+                                     tparams = None },
+                                   (VarDef
+                                      { vinit =
+                                        (Some { e =
+                                                (Call (
+                                                   { e =
+                                                     (N
+                                                        (Id (("other", _),
+                                                           { id_resolved =
+                                                             ref (None);
+                                                             id_resolved_alternatives =
+                                                             ref ([]);
+                                                             id_type =
+                                                             ref (None);
+                                                             id_svalue =
+                                                             ref (Unknown);
+                                                             id_flags =
+                                                             ref (0);
+                                                             id_info_id = _ }
+                                                           )));
+                                                     e_id = 0;
+                                                     e_range = None;
+                                                     is_implicit_return =
+                                                     false; facts = <opaque>
+                                                     },
+                                                   (_, [], _)));
+                                                e_id = 0; e_range = None;
+                                                is_implicit_return = false;
+                                                facts = <opaque> });
+                                        vtype = None; vtok = None })));
+                               s_range = None }
+                              ],
+                            { s = (Block (_, [], _)); s_range = None }));
+                         s_range = None };
+                       { s =
+                         (WithUsingResource (_,
+                            [{ s =
+                               (DefStmt
+                                  ({ name =
+                                     (EN
+                                        (Id (("asynchronous", _),
+                                           { id_resolved =
+                                             ref ((Some (LocalVar, _)));
+                                             id_resolved_alternatives =
+                                             ref ([]); id_type = ref (None);
+                                             id_svalue = ref (Unknown);
+                                             id_flags = ref (4);
+                                             id_info_id = _ }
+                                           )));
+                                     attrs =
+                                     [(OtherAttribute (("await using", _), 
+                                         []))
+                                       ];
+                                     tparams = None },
+                                   (VarDef
+                                      { vinit =
+                                        (Some { e =
+                                                (Call (
+                                                   { e =
+                                                     (N
+                                                        (Id (
+                                                           ("acquireAsync", _),
+                                                           { id_resolved =
+                                                             ref (None);
+                                                             id_resolved_alternatives =
+                                                             ref ([]);
+                                                             id_type =
+                                                             ref (None);
+                                                             id_svalue =
+                                                             ref (Unknown);
+                                                             id_flags =
+                                                             ref (0);
+                                                             id_info_id = _ }
+                                                           )));
+                                                     e_id = 0;
+                                                     e_range = None;
+                                                     is_implicit_return =
+                                                     false; facts = <opaque>
+                                                     },
+                                                   (_, [], _)));
+                                                e_id = 0; e_range = None;
+                                                is_implicit_return = false;
+                                                facts = <opaque> });
+                                        vtype = None; vtok = None })));
+                               s_range = None }
+                              ],
+                            { s = (Block (_, [], _)); s_range = None }));
+                         s_range = None };
+                       { s =
+                         (ExprStmt (
+                            { e =
+                              (Call (
+                                 { e =
+                                   (N
+                                      (Id (("consume", _),
+                                         { id_resolved = ref (None);
+                                           id_resolved_alternatives =
+                                           ref ([]); id_type = ref (None);
+                                           id_svalue = ref (Unknown);
+                                           id_flags = ref (0); id_info_id = _
+                                           }
+                                         )));
+                                   e_id = 0; e_range = None;
+                                   is_implicit_return = false;
+                                   facts = <opaque> },
+                                 (_,
+                                  [(Arg
+                                      { e =
+                                        (N
+                                           (Id (("first", _),
+                                              { id_resolved =
+                                                ref ((Some (LocalVar, _)));
+                                                id_resolved_alternatives =
+                                                ref ([]);
+                                                id_type = ref (None);
+                                                id_svalue =
+                                                ref ((Sym
+                                                        { e =
+                                                          (Call (
+                                                             { e =
+                                                               (N
+                                                                  (Id (
+                                                                    ("acquire",
+                                                                    _),
+                                                                    { id_resolved =
+                                                                    ref (None);
+                                                                    id_resolved_alternatives =
+                                                                    ref (
+                                                                    []);
+                                                                    id_type =
+                                                                    ref (None);
+                                                                    id_svalue =
+                                                                    ref (Unknown);
+                                                                    id_flags =
+                                                                    ref (0);
+                                                                    id_info_id =
+                                                                    _ })));
+                                                               e_id = 0;
+                                                               e_range = None;
+                                                               is_implicit_return =
+                                                               false;
+                                                               facts =
+                                                               <opaque> },
+                                                             (_, [], _)));
+                                                          e_id = 0;
+                                                          e_range = None;
+                                                          is_implicit_return =
+                                                          false;
+                                                          facts = <opaque> }));
+                                                id_flags = ref (0);
+                                                id_info_id = _ }
+                                              )));
+                                        e_id = 0; e_range = None;
+                                        is_implicit_return = false;
+                                        facts = <opaque> });
+                                    (Arg
+                                       { e =
+                                         (N
+                                            (Id (("second", _),
+                                               { id_resolved =
+                                                 ref ((Some (LocalVar, _)));
+                                                 id_resolved_alternatives =
+                                                 ref ([]);
+                                                 id_type = ref (None);
+                                                 id_svalue =
+                                                 ref ((Sym
+                                                         { e =
+                                                           (Call (
+                                                              { e =
+                                                                (N
+                                                                   (Id (
+                                                                    ("other",
+                                                                    _),
+                                                                    { id_resolved =
+                                                                    ref (None);
+                                                                    id_resolved_alternatives =
+                                                                    ref (
+                                                                    []);
+                                                                    id_type =
+                                                                    ref (None);
+                                                                    id_svalue =
+                                                                    ref (Unknown);
+                                                                    id_flags =
+                                                                    ref (0);
+                                                                    id_info_id =
+                                                                    _ })));
+                                                                e_id = 0;
+                                                                e_range =
+                                                                None;
+                                                                is_implicit_return =
+                                                                false;
+                                                                facts =
+                                                                <opaque> },
+                                                              (_, [], _)));
+                                                           e_id = 0;
+                                                           e_range = None;
+                                                           is_implicit_return =
+                                                           false;
+                                                           facts = <opaque> }));
+                                                 id_flags = ref (0);
+                                                 id_info_id = _ }
+                                               )));
+                                         e_id = 0; e_range = None;
+                                         is_implicit_return = false;
+                                         facts = <opaque> });
+                                    (Arg
+                                       { e =
+                                         (N
+                                            (Id (("asynchronous", _),
+                                               { id_resolved =
+                                                 ref ((Some (LocalVar, _)));
+                                                 id_resolved_alternatives =
+                                                 ref ([]);
+                                                 id_type = ref (None);
+                                                 id_svalue =
+                                                 ref ((Sym
+                                                         { e =
+                                                           (Call (
+                                                              { e =
+                                                                (N
+                                                                   (Id (
+                                                                    ("acquireAsync",
+                                                                    _),
+                                                                    { id_resolved =
+                                                                    ref (None);
+                                                                    id_resolved_alternatives =
+                                                                    ref (
+                                                                    []);
+                                                                    id_type =
+                                                                    ref (None);
+                                                                    id_svalue =
+                                                                    ref (Unknown);
+                                                                    id_flags =
+                                                                    ref (0);
+                                                                    id_info_id =
+                                                                    _ })));
+                                                                e_id = 0;
+                                                                e_range =
+                                                                None;
+                                                                is_implicit_return =
+                                                                false;
+                                                                facts =
+                                                                <opaque> },
+                                                              (_, [], _)));
+                                                           e_id = 0;
+                                                           e_range = None;
+                                                           is_implicit_return =
+                                                           false;
+                                                           facts = <opaque> }));
+                                                 id_flags = ref (0);
+                                                 id_info_id = _ }
+                                               )));
+                                         e_id = 0; e_range = None;
+                                         is_implicit_return = false;
+                                         facts = <opaque> })
+                                    ],
+                                  _)
+                                 ));
+                              e_id = 0; e_range = None;
+                              is_implicit_return = false; facts = <opaque> },
+                            _));
+                         s_range = None }
+                       ],
+                     _));
+                 s_range = None })
+            })));
+   s_range = None }
+  ]

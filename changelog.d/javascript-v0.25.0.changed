@@ -1,0 +1,5 @@
+javascript grammar update (v0.25.0):
+
+- JavaScript, TypeScript, and TSX parsing now represents `using` and `await using` resource declarations explicitly, preserving multiple declarators, type annotations, initializers, and disposal mode.
+- JavaScript, TypeScript, and TSX parsing now supports `using` and `await using` bindings in `for...of` and classic `for` loops, retaining the binding, iterable, body, and resource disposal mode.
+- A `using` pattern does not match `await using`, and a `const` pattern does not match a `using` binding.

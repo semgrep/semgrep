@@ -272,7 +272,9 @@ let string_ (env : env) (x : CST.string_) : string wrap =
 
 let module_export_name (env : env) (x : CST.module_export_name) : a_ident =
   match x with
-  | `Id tok -> identifier env tok
+  | `Id tok
+  | `Defa tok ->
+      identifier env tok
   | `Str x -> string_ env x |> to_real_id
 
 let namespace_import (env : env) ((v1, v2, v3) : CST.namespace_import_export) =
@@ -470,32 +472,43 @@ let anon_choice_get_8fb02de (env : env) (x : CST.anon_choice_get_8fb02de) =
 
 let reserved_identifier (env : env) (x : CST.reserved_identifier) =
   match x with
-  | `Decl tok
-  | `Name tok
-  | `Type tok
-  | `Public tok
-  | `Priv tok
-  | `Prot tok
-  | `Read tok
-  | `Module tok
-  | `Any tok
-  | `Num tok
-  | `Bool tok
-  | `Str tok
-  | `Symb tok
-  | `Export tok
-  | `Obj tok
-  | `New tok
-  | `Over tok ->
-      identifier env tok
-  | `Choice_get x -> (
+  | `Using tok -> identifier env tok
+  | `Choice_decl x -> (
       match x with
-      | `Get tok -> identifier env tok (* "get" *)
-      | `Set tok -> identifier env tok (* "set" *)
-      | `Async tok -> identifier env tok (* "async" *)
-      | `Static tok -> identifier env tok (* "static" *)
-      | `Export tok -> identifier env tok (* export *)
-      | `Let tok -> identifier env tok (* "let" *))
+      | `Decl tok
+      | `Name tok
+      | `Type tok
+      | `Public tok
+      | `Priv tok
+      | `Prot tok
+      | `Read tok
+      | `Module tok
+      | `Any tok
+      | `Num tok
+      | `Bool tok
+      | `Str tok
+      | `Symb tok
+      | `Export tok
+      | `Obj tok
+      | `New tok
+      | `Over tok ->
+          identifier env tok
+      | `Choice_get x -> (
+          match x with
+          | `Get tok
+          | `Set tok
+          | `Async tok
+          | `Await tok
+          | `Static tok
+          | `Export tok
+          | `Let tok ->
+              identifier env tok))
+
+let using_kind (env : env) (x : CST.anon_choice_using_33bdb0e) =
+  match x with
+  | `Using tok -> (Using, token env tok)
+  | `Await_using (await, using) ->
+      (AwaitUsing, Tok.combine_toks (token env await) [ token env using ])
 
 let anon_choice_COMMA_5194cb4 (env : env) (x : CST.anon_choice_COMMA_5194cb4) =
   match x with
@@ -650,10 +663,10 @@ let namespace_export (env : env) ((v1, v2, v3) : CST.namespace_export) =
 let id_or_reserved_id (env : env)
     (x :
       [ `Id of Tree_sitter_run.Token.t
-      | `Choice_decl of CST.reserved_identifier ]) : a_ident =
+      | `Choice_choice_decl of CST.reserved_identifier ]) : a_ident =
   match x with
   | `Id tok -> identifier env tok (* identifier *)
-  | `Choice_decl x -> reserved_identifier env x
+  | `Choice_choice_decl x -> reserved_identifier env x
 
 let export_specifiers (env : env)
     ((v1, v2) :
@@ -1025,7 +1038,7 @@ and object_property_pattern (env : env) (x : CST.anon_choice_pair_pat_3ff9cbe) :
   | `Obj_assign_pat (v1, v2, v3) ->
       let pat =
         match v1 with
-        | `Choice_choice_decl x -> id_or_reserved_id env x |> idexp
+        | `Choice_choice_choice_decl x -> id_or_reserved_id env x |> idexp
         | `Dest_pat x -> destructuring_pattern env x
       in
       let tok =
@@ -1583,7 +1596,7 @@ and member_expression (env : env) ((v1, v2, v3) : CST.member_expression) : expr
   let dot =
     match v2 with
     | `DOT tok (* "." *) -> (Dot, token env tok)
-    | `Opt_chain (* "?." *) tok -> (QuestDot, token env tok)
+    | `QMARKDOT (* "?." *) tok -> (QuestDot, token env tok)
   in
   match v3 with
   | `Id x
@@ -1694,7 +1707,8 @@ and primary_expression (env : env) (x : CST.primary_expression) : expr =
           | `Member_exp x -> member_expression env x
           | `Paren_exp x -> parenthesized_expression env x
           | `Choice_unde x -> identifier_ env x
-          | `Choice_decl x -> reserved_identifier env x |> idexp_or_special
+          | `Choice_choice_decl x ->
+              reserved_identifier env x |> idexp_or_special
           | `This tok -> this env tok (* "this" *)
           | `Super tok -> super env tok (* "super" *)
           | `Num tok ->
@@ -1747,7 +1761,7 @@ and primary_expression (env : env) (x : CST.primary_expression) : expr =
               in
               let v2, tret =
                 match v2 with
-                | `Choice_choice_decl x ->
+                | `Choice_choice_choice_decl x ->
                     let id = id_or_reserved_id env x in
                     (fb [ ParamClassic (mk_param id) ], None)
                 | `Call_sign x ->
@@ -2172,7 +2186,7 @@ and for_header (env : env) ((v1, v2, v3, v4, v5) : CST.for_header) : for_header
         Right expr
     | `Var_choice_id_opt_init (v1, v2, v3) ->
         let var_kind = (Var, token env v1) in
-        let id_or_pat = id_or_destructuring_pattern env v2 in
+        let id_or_pat = for_binding env v2 in
         let pat = id_or_pat |> sub_pattern in
         let rhs = initializer_opt env v3 in
         let var = Ast_js.var_pattern_to_var var_kind pat (snd var_kind) rhs in
@@ -2184,7 +2198,7 @@ and for_header (env : env) ((v1, v2, v3, v4, v5) : CST.for_header) : for_header
           | `Const tok -> (Const, token env tok)
           (* "const" *)
         in
-        let id_or_pat = id_or_destructuring_pattern env v2 in
+        let id_or_pat = for_binding env v2 in
         let _v3 =
           match v3 with
           | Some tok -> Some ((* automatic_semicolon *) token env tok)
@@ -2193,6 +2207,11 @@ and for_header (env : env) ((v1, v2, v3, v4, v5) : CST.for_header) : for_header
         let pat = id_or_pat |> sub_pattern in
         let var = Ast_js.var_pattern_to_var var_kind pat (snd var_kind) None in
         Left var
+    | `Choice_using_choice_id_opt_auto_semi (kind, binding, semi) ->
+        let kind = using_kind env kind in
+        let pat = for_binding env binding |> sub_pattern in
+        let _semi = automatic_semicolon_opt env semi in
+        Left (Ast_js.var_pattern_to_var kind pat (snd kind) None)
   in
 
   let exprs = expressions env v4 in
@@ -2268,22 +2287,9 @@ and expression (env : env) (x : CST.expression) : expr =
   | `Choice_jsx_elem x ->
       let xml = jsx_element_ env x in
       Xml xml
-  | `Assign_exp (v1, v2, v3, v4) ->
-      (* TODO: `using`
-         https://www.totaltypescript.com/typescript-5-2-new-keyword-using
-       *)
-      let _v1 =
-        match v1 with
-        | Some tok -> Some ((* "using" *) token env tok)
-        | None -> None
-      in
-      let v2 = paren_expr_or_lhs_expr env v2 in
-      let v3 =
-        token env v3
-        (* "=" *)
-      in
-      let v4 = expression env v4 in
-      Assign (v2, v3, v4)
+  | `Assign_exp (lhs, equals, rhs) ->
+      Assign
+        (paren_expr_or_lhs_expr env lhs, token env equals, expression env rhs)
   | `Augm_assign_exp (v1, v2, v3) ->
       let lhs =
         match v1 with
@@ -2291,7 +2297,7 @@ and expression (env : env) (x : CST.expression) : expr =
             match x with
             | `Member_exp x -> member_expression env x
             | `Subs_exp x -> subscript_expression env x
-            | `Choice_decl x ->
+            | `Choice_choice_decl x ->
                 let id = reserved_identifier env x in
                 idexp id
             | `Id tok ->
@@ -3028,6 +3034,9 @@ and statement (env : env) (x : CST.statement) : stmt list =
                           Left vars
                       | `Var_decl x ->
                           let vars = variable_declaration env x in
+                          Left vars
+                      | `Using_decl x ->
+                          let vars = using_declaration env x in
                           Left vars)
                   | `Choice_exp_SEMI (v1, v2) ->
                       let e = expressions env v1 in
@@ -3615,6 +3624,13 @@ and public_field_definition (env : env)
       fld_body = opt_init;
     }
 
+and using_declaration (env : env)
+    ((kind, head, tail, semi) : CST.using_declaration) : var list =
+  let kind = using_kind env kind in
+  let vars = map_sep_list env head tail variable_declarator in
+  let _semi = semicolon env semi in
+  build_vars kind vars
+
 and lexical_declaration (env : env) ((v1, v2, v3, v4) : CST.lexical_declaration)
     : var list =
   let kind =
@@ -4022,7 +4038,7 @@ and lhs_expression (env : env) (x : CST.lhs_expression) : expr =
       | `Member_exp x -> member_expression env x
       | `Subs_exp x -> subscript_expression env x
       | `Choice_unde x -> identifier_ env x
-      | `Choice_decl x -> reserved_identifier env x |> idexp
+      | `Choice_choice_decl x -> reserved_identifier env x |> idexp
       | `Dest_pat x -> destructuring_pattern env x)
   | `Non_null_exp x -> non_null_expression env x
 
@@ -4062,6 +4078,13 @@ and function_declaration (env : env)
     { f_attrs = v1; f_params = v4; f_body = v5; f_rettype = tret; f_kind }
   in
   (basic_entity v3, FuncDef f)
+
+and for_binding (env : env) (x : CST.anon_choice_type_id_e375929) =
+  match x with
+  | `Id tok
+  | `Of tok ->
+      Left (identifier env tok)
+  | `Dest_pat x -> Right (destructuring_pattern env x)
 
 and anon_choice_type_id_940079a (env : env)
     (x : CST.anon_choice_type_id_940079a) : (a_ident, a_pattern) Either.t =
@@ -4151,7 +4174,8 @@ and declaration (env : env) (x : CST.declaration) : definition list =
       | `Gene_func_decl x -> [ generator_function_declaration env x ]
       | `Class_decl x -> [ class_declaration env x ]
       | `Lexi_decl x -> lexical_declaration env x |> vars_to_defs
-      | `Var_decl x -> variable_declaration env x |> vars_to_defs)
+      | `Var_decl x -> variable_declaration env x |> vars_to_defs
+      | `Using_decl x -> using_declaration env x |> vars_to_defs)
   | `Func_sign (v1, v2, v3, v4, v5) ->
       let _v1 =
         match v1 with
@@ -4464,6 +4488,10 @@ let method_pattern (env : env) (x : CST.method_pattern) : any =
 
 let semgrep_pattern (env : env) (x : CST.semgrep_pattern) : any =
   match x with
+  | `Using_decl x ->
+      Stmts
+        (using_declaration env x |> vars_to_defs
+        |> List.map (fun d -> DefStmt d))
   | `Exp x -> Expr (expression env x)
   | `Pair_opt_choice_auto_semi (v1, _v2) -> (
       match v1 with

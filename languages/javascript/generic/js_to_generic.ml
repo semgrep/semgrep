@@ -38,6 +38,31 @@ let string = id
 let error = AST_generic.error
 let fb = Tok.unsafe_fake_bracket
 
+(* A required marker. Keyword attributes are optional on the target, so
+ * `using` cannot be `Const` or an extra `Async` and still stay distinct. *)
+let resource_label = function
+  | Using -> Some "using"
+  | AwaitUsing -> Some "await using"
+  | Var
+  | Let
+  | Const ->
+      None
+
+let resource_attribute kind tok =
+  match resource_label kind with
+  | None -> None
+  | Some label -> Some (G.OtherAttribute ((label, tok), []))
+
+let add_resource_attribute ent kind tok =
+  match resource_attribute kind tok with
+  | None -> ent
+  | Some attr -> { ent with G.attrs = attr :: ent.G.attrs }
+
+let mark_resource_pattern kind tok pat =
+  match resource_label kind with
+  | None -> pat
+  | Some label -> G.OtherPat ((label, tok), [ G.P pat ])
+
 (*****************************************************************************)
 (* Entry point *)
 (*****************************************************************************)
@@ -377,6 +402,19 @@ and stmt x =
   | M v1 ->
       let v1 = module_directive v1 in
       G.DirectiveStmt (v1 |> G.d) |> G.s
+  | DefStmt
+      ( ent,
+        VarDef { v_kind = ((Using | AwaitUsing) as kind), tok; v_init; v_type }
+      ) ->
+      let ent = add_resource_attribute (entity ent) kind tok in
+      let ty = option type_ v_type in
+      let vinit = option expr v_init in
+      let res =
+        G.DefStmt (ent, G.VarDef { G.vinit; vtype = ty; vtok = G.no_sc }) |> G.s
+      in
+      G.WithUsingResource
+        (tok, [ res ], G.Block (Tok.unsafe_fake_bracket []) |> G.s)
+      |> G.s
   | DefStmt v1 ->
       let v1 = definition v1 in
       G.DefStmt v1 |> G.s
@@ -395,9 +433,15 @@ and stmt x =
   | While (t, v1, v2) ->
       let v1 = expr v1 and v2 = stmt v2 in
       G.While (t, G.Cond v1, v2) |> G.s
-  | For (t, v1, v2) ->
-      let v1 = for_header v1 and v2 = stmt v2 in
-      G.For (t, v1, v2) |> G.s
+  | For (t, v1, v2) -> (
+      let v2 = stmt v2 in
+      let loop_stmt = G.For (t, for_header v1, v2) |> G.s in
+      match v1 with
+      | ForOf (Left (_, { v_kind = (Using | AwaitUsing), tok; _ }), _, _)
+      | ForClassic
+          (Left ((_, { v_kind = (Using | AwaitUsing), tok; _ }) :: _), _, _) ->
+          G.WithUsingResource (tok, [], loop_stmt) |> G.s
+      | _ -> loop_stmt)
   | Switch (v0, v1, v2) ->
       let v0 = info v0 in
       let v1 = expr v1 and v2 = list case v2 in
@@ -464,8 +508,11 @@ and for_header = function
       let pattern =
         match v1 with
         (* TODO: v_init is not always _NONE! when we use multivardef!!! *)
-        | Left ({ name = id; attrs = _TODO }, { v_init = _NONE; _ }) ->
-            G.PatId (ident id, G.empty_id_info ~fake:id.fake ())
+        | Left
+            ( { name = id; attrs = _TODO },
+              { v_kind = kind, tok; v_init = _NONE; _ } ) ->
+            let pat = G.PatId (ident id, G.empty_id_info ~fake:id.fake ()) in
+            mark_resource_pattern kind tok pat
         | Right e ->
             let e = expr e in
             H.expr_to_pattern e
@@ -476,8 +523,11 @@ and for_header = function
       let pattern =
         match v1 with
         (* TODO: v_init is not always _NONE! when we use multivardef!!! *)
-        | Left ({ name = id; attrs = _TODO }, { v_init = _NONE; _ }) ->
-            G.PatId (ident id, G.empty_id_info ~fake:id.fake ())
+        | Left
+            ( { name = id; attrs = _TODO },
+              { v_kind = kind, tok; v_init = _NONE; _ } ) ->
+            let pat = G.PatId (ident id, G.empty_id_info ~fake:id.fake ()) in
+            mark_resource_pattern kind tok pat
         | Right e ->
             let e = expr e in
             H.expr_to_pattern e
@@ -586,6 +636,11 @@ and var_kind (x, tok) =
   | Var -> G.attr G.Var tok
   | Let -> G.attr G.Let tok
   | Const -> G.attr G.Const tok
+  | Using
+  | AwaitUsing -> (
+      match resource_attribute x tok with
+      | Some attr -> attr
+      | None -> assert false)
 
 and function_definition x =
   let a, _attrs = fun_ x in

@@ -288,6 +288,7 @@ let children_regexps : (string * Run.exp option) list = [
     Alt [|
       Token (Name "identifier");
       Token (Name "string");
+      Token (Literal "default");
     |];
   );
   "export_specifier",
@@ -576,31 +577,35 @@ let children_regexps : (string * Run.exp option) list = [
       Alt [|
         Alt [|
           Alt [|
-            Token (Literal "declare");
-            Token (Literal "namespace");
-            Token (Literal "type");
-            Token (Literal "public");
-            Token (Literal "private");
-            Token (Literal "protected");
-            Token (Literal "override");
-            Token (Literal "readonly");
-            Token (Literal "module");
-            Token (Literal "any");
-            Token (Literal "number");
-            Token (Literal "boolean");
-            Token (Literal "string");
-            Token (Literal "symbol");
-            Token (Literal "export");
-            Token (Literal "object");
-            Token (Literal "new");
             Alt [|
-              Token (Literal "get");
-              Token (Literal "set");
-              Token (Literal "async");
-              Token (Literal "static");
+              Token (Literal "declare");
+              Token (Literal "namespace");
+              Token (Literal "type");
+              Token (Literal "public");
+              Token (Literal "private");
+              Token (Literal "protected");
+              Token (Literal "override");
+              Token (Literal "readonly");
+              Token (Literal "module");
+              Token (Literal "any");
+              Token (Literal "number");
+              Token (Literal "boolean");
+              Token (Literal "string");
+              Token (Literal "symbol");
               Token (Literal "export");
-              Token (Literal "let");
+              Token (Literal "object");
+              Token (Literal "new");
+              Alt [|
+                Token (Literal "get");
+                Token (Literal "set");
+                Token (Literal "async");
+                Token (Literal "await");
+                Token (Literal "static");
+                Token (Literal "export");
+                Token (Literal "let");
+              |];
             |];
+            Token (Literal "using");
           |];
           Token (Name "identifier");
         |];
@@ -645,9 +650,6 @@ let children_regexps : (string * Run.exp option) list = [
   "assignment_expression",
   Some (
     Seq [
-      Opt (
-        Token (Literal "using");
-      );
       Alt [|
         Token (Name "parenthesized_expression");
         Alt [|
@@ -659,31 +661,35 @@ let children_regexps : (string * Run.exp option) list = [
               Token (Name "identifier");
             |];
             Alt [|
-              Token (Literal "declare");
-              Token (Literal "namespace");
-              Token (Literal "type");
-              Token (Literal "public");
-              Token (Literal "private");
-              Token (Literal "protected");
-              Token (Literal "override");
-              Token (Literal "readonly");
-              Token (Literal "module");
-              Token (Literal "any");
-              Token (Literal "number");
-              Token (Literal "boolean");
-              Token (Literal "string");
-              Token (Literal "symbol");
-              Token (Literal "export");
-              Token (Literal "object");
-              Token (Literal "new");
               Alt [|
-                Token (Literal "get");
-                Token (Literal "set");
-                Token (Literal "async");
-                Token (Literal "static");
+                Token (Literal "declare");
+                Token (Literal "namespace");
+                Token (Literal "type");
+                Token (Literal "public");
+                Token (Literal "private");
+                Token (Literal "protected");
+                Token (Literal "override");
+                Token (Literal "readonly");
+                Token (Literal "module");
+                Token (Literal "any");
+                Token (Literal "number");
+                Token (Literal "boolean");
+                Token (Literal "string");
+                Token (Literal "symbol");
                 Token (Literal "export");
-                Token (Literal "let");
+                Token (Literal "object");
+                Token (Literal "new");
+                Alt [|
+                  Token (Literal "get");
+                  Token (Literal "set");
+                  Token (Literal "async");
+                  Token (Literal "await");
+                  Token (Literal "static");
+                  Token (Literal "export");
+                  Token (Literal "let");
+                |];
               |];
+              Token (Literal "using");
             |];
             Token (Name "destructuring_pattern");
           |];
@@ -733,31 +739,35 @@ let children_regexps : (string * Run.exp option) list = [
         Token (Name "member_expression");
         Token (Name "subscript_expression");
         Alt [|
-          Token (Literal "declare");
-          Token (Literal "namespace");
-          Token (Literal "type");
-          Token (Literal "public");
-          Token (Literal "private");
-          Token (Literal "protected");
-          Token (Literal "override");
-          Token (Literal "readonly");
-          Token (Literal "module");
-          Token (Literal "any");
-          Token (Literal "number");
-          Token (Literal "boolean");
-          Token (Literal "string");
-          Token (Literal "symbol");
-          Token (Literal "export");
-          Token (Literal "object");
-          Token (Literal "new");
           Alt [|
-            Token (Literal "get");
-            Token (Literal "set");
-            Token (Literal "async");
-            Token (Literal "static");
+            Token (Literal "declare");
+            Token (Literal "namespace");
+            Token (Literal "type");
+            Token (Literal "public");
+            Token (Literal "private");
+            Token (Literal "protected");
+            Token (Literal "override");
+            Token (Literal "readonly");
+            Token (Literal "module");
+            Token (Literal "any");
+            Token (Literal "number");
+            Token (Literal "boolean");
+            Token (Literal "string");
+            Token (Literal "symbol");
             Token (Literal "export");
-            Token (Literal "let");
+            Token (Literal "object");
+            Token (Literal "new");
+            Alt [|
+              Token (Literal "get");
+              Token (Literal "set");
+              Token (Literal "async");
+              Token (Literal "await");
+              Token (Literal "static");
+              Token (Literal "export");
+              Token (Literal "let");
+            |];
           |];
+          Token (Literal "using");
         |];
         Token (Name "identifier");
         Token (Name "parenthesized_expression");
@@ -1137,6 +1147,7 @@ let children_regexps : (string * Run.exp option) list = [
         Token (Name "class_declaration");
         Token (Name "lexical_declaration");
         Token (Name "variable_declaration");
+        Token (Name "using_declaration");
       |];
       Token (Name "function_signature");
       Token (Name "abstract_class_declaration");
@@ -1462,31 +1473,35 @@ let children_regexps : (string * Run.exp option) list = [
                 Token (Name "identifier");
               |];
               Alt [|
-                Token (Literal "declare");
-                Token (Literal "namespace");
-                Token (Literal "type");
-                Token (Literal "public");
-                Token (Literal "private");
-                Token (Literal "protected");
-                Token (Literal "override");
-                Token (Literal "readonly");
-                Token (Literal "module");
-                Token (Literal "any");
-                Token (Literal "number");
-                Token (Literal "boolean");
-                Token (Literal "string");
-                Token (Literal "symbol");
-                Token (Literal "export");
-                Token (Literal "object");
-                Token (Literal "new");
                 Alt [|
-                  Token (Literal "get");
-                  Token (Literal "set");
-                  Token (Literal "async");
-                  Token (Literal "static");
+                  Token (Literal "declare");
+                  Token (Literal "namespace");
+                  Token (Literal "type");
+                  Token (Literal "public");
+                  Token (Literal "private");
+                  Token (Literal "protected");
+                  Token (Literal "override");
+                  Token (Literal "readonly");
+                  Token (Literal "module");
+                  Token (Literal "any");
+                  Token (Literal "number");
+                  Token (Literal "boolean");
+                  Token (Literal "string");
+                  Token (Literal "symbol");
                   Token (Literal "export");
-                  Token (Literal "let");
+                  Token (Literal "object");
+                  Token (Literal "new");
+                  Alt [|
+                    Token (Literal "get");
+                    Token (Literal "set");
+                    Token (Literal "async");
+                    Token (Literal "await");
+                    Token (Literal "static");
+                    Token (Literal "export");
+                    Token (Literal "let");
+                  |];
                 |];
+                Token (Literal "using");
               |];
               Token (Name "destructuring_pattern");
             |];
@@ -1498,6 +1513,7 @@ let children_regexps : (string * Run.exp option) list = [
           Token (Literal "var");
           Alt [|
             Token (Name "identifier");
+            Token (Literal "of");
             Token (Name "destructuring_pattern");
           |];
           Opt (
@@ -1511,6 +1527,24 @@ let children_regexps : (string * Run.exp option) list = [
           |];
           Alt [|
             Token (Name "identifier");
+            Token (Literal "of");
+            Token (Name "destructuring_pattern");
+          |];
+          Opt (
+            Token (Name "automatic_semicolon");
+          );
+        ];
+        Seq [
+          Alt [|
+            Token (Literal "using");
+            Seq [
+              Token (Literal "await");
+              Token (Literal "using");
+            ];
+          |];
+          Alt [|
+            Token (Name "identifier");
+            Token (Literal "of");
             Token (Name "destructuring_pattern");
           |];
           Opt (
@@ -1552,6 +1586,7 @@ let children_regexps : (string * Run.exp option) list = [
             Alt [|
               Token (Name "lexical_declaration");
               Token (Name "variable_declaration");
+              Token (Name "using_declaration");
             |];
             Seq [
               Alt [|
@@ -1797,31 +1832,35 @@ let children_regexps : (string * Run.exp option) list = [
           Alt [|
             Token (Name "identifier");
             Alt [|
-              Token (Literal "declare");
-              Token (Literal "namespace");
-              Token (Literal "type");
-              Token (Literal "public");
-              Token (Literal "private");
-              Token (Literal "protected");
-              Token (Literal "override");
-              Token (Literal "readonly");
-              Token (Literal "module");
-              Token (Literal "any");
-              Token (Literal "number");
-              Token (Literal "boolean");
-              Token (Literal "string");
-              Token (Literal "symbol");
-              Token (Literal "export");
-              Token (Literal "object");
-              Token (Literal "new");
               Alt [|
-                Token (Literal "get");
-                Token (Literal "set");
-                Token (Literal "async");
-                Token (Literal "static");
+                Token (Literal "declare");
+                Token (Literal "namespace");
+                Token (Literal "type");
+                Token (Literal "public");
+                Token (Literal "private");
+                Token (Literal "protected");
+                Token (Literal "override");
+                Token (Literal "readonly");
+                Token (Literal "module");
+                Token (Literal "any");
+                Token (Literal "number");
+                Token (Literal "boolean");
+                Token (Literal "string");
+                Token (Literal "symbol");
                 Token (Literal "export");
-                Token (Literal "let");
+                Token (Literal "object");
+                Token (Literal "new");
+                Alt [|
+                  Token (Literal "get");
+                  Token (Literal "set");
+                  Token (Literal "async");
+                  Token (Literal "await");
+                  Token (Literal "static");
+                  Token (Literal "export");
+                  Token (Literal "let");
+                |];
               |];
+              Token (Literal "using");
             |];
           |];
           Token (Literal ":");
@@ -1909,31 +1948,35 @@ let children_regexps : (string * Run.exp option) list = [
       Alt [|
         Token (Name "identifier");
         Alt [|
-          Token (Literal "declare");
-          Token (Literal "namespace");
-          Token (Literal "type");
-          Token (Literal "public");
-          Token (Literal "private");
-          Token (Literal "protected");
-          Token (Literal "override");
-          Token (Literal "readonly");
-          Token (Literal "module");
-          Token (Literal "any");
-          Token (Literal "number");
-          Token (Literal "boolean");
-          Token (Literal "string");
-          Token (Literal "symbol");
-          Token (Literal "export");
-          Token (Literal "object");
-          Token (Literal "new");
           Alt [|
-            Token (Literal "get");
-            Token (Literal "set");
-            Token (Literal "async");
-            Token (Literal "static");
+            Token (Literal "declare");
+            Token (Literal "namespace");
+            Token (Literal "type");
+            Token (Literal "public");
+            Token (Literal "private");
+            Token (Literal "protected");
+            Token (Literal "override");
+            Token (Literal "readonly");
+            Token (Literal "module");
+            Token (Literal "any");
+            Token (Literal "number");
+            Token (Literal "boolean");
+            Token (Literal "string");
+            Token (Literal "symbol");
             Token (Literal "export");
-            Token (Literal "let");
+            Token (Literal "object");
+            Token (Literal "new");
+            Alt [|
+              Token (Literal "get");
+              Token (Literal "set");
+              Token (Literal "async");
+              Token (Literal "await");
+              Token (Literal "static");
+              Token (Literal "export");
+              Token (Literal "let");
+            |];
           |];
+          Token (Literal "using");
         |];
       |];
       Token (Literal ":");
@@ -1993,7 +2036,7 @@ let children_regexps : (string * Run.exp option) list = [
       |];
       Alt [|
         Token (Literal ".");
-        Token (Name "optional_chain");
+        Token (Literal "?.");
       |];
       Alt [|
         Token (Name "private_property_identifier");
@@ -2121,31 +2164,35 @@ let children_regexps : (string * Run.exp option) list = [
               Alt [|
                 Token (Name "identifier");
                 Alt [|
-                  Token (Literal "declare");
-                  Token (Literal "namespace");
-                  Token (Literal "type");
-                  Token (Literal "public");
-                  Token (Literal "private");
-                  Token (Literal "protected");
-                  Token (Literal "override");
-                  Token (Literal "readonly");
-                  Token (Literal "module");
-                  Token (Literal "any");
-                  Token (Literal "number");
-                  Token (Literal "boolean");
-                  Token (Literal "string");
-                  Token (Literal "symbol");
-                  Token (Literal "export");
-                  Token (Literal "object");
-                  Token (Literal "new");
                   Alt [|
-                    Token (Literal "get");
-                    Token (Literal "set");
-                    Token (Literal "async");
-                    Token (Literal "static");
+                    Token (Literal "declare");
+                    Token (Literal "namespace");
+                    Token (Literal "type");
+                    Token (Literal "public");
+                    Token (Literal "private");
+                    Token (Literal "protected");
+                    Token (Literal "override");
+                    Token (Literal "readonly");
+                    Token (Literal "module");
+                    Token (Literal "any");
+                    Token (Literal "number");
+                    Token (Literal "boolean");
+                    Token (Literal "string");
+                    Token (Literal "symbol");
                     Token (Literal "export");
-                    Token (Literal "let");
+                    Token (Literal "object");
+                    Token (Literal "new");
+                    Alt [|
+                      Token (Literal "get");
+                      Token (Literal "set");
+                      Token (Literal "async");
+                      Token (Literal "await");
+                      Token (Literal "static");
+                      Token (Literal "export");
+                      Token (Literal "let");
+                    |];
                   |];
+                  Token (Literal "using");
                 |];
               |];
             |];
@@ -2161,31 +2208,35 @@ let children_regexps : (string * Run.exp option) list = [
                   Alt [|
                     Token (Name "identifier");
                     Alt [|
-                      Token (Literal "declare");
-                      Token (Literal "namespace");
-                      Token (Literal "type");
-                      Token (Literal "public");
-                      Token (Literal "private");
-                      Token (Literal "protected");
-                      Token (Literal "override");
-                      Token (Literal "readonly");
-                      Token (Literal "module");
-                      Token (Literal "any");
-                      Token (Literal "number");
-                      Token (Literal "boolean");
-                      Token (Literal "string");
-                      Token (Literal "symbol");
-                      Token (Literal "export");
-                      Token (Literal "object");
-                      Token (Literal "new");
                       Alt [|
-                        Token (Literal "get");
-                        Token (Literal "set");
-                        Token (Literal "async");
-                        Token (Literal "static");
+                        Token (Literal "declare");
+                        Token (Literal "namespace");
+                        Token (Literal "type");
+                        Token (Literal "public");
+                        Token (Literal "private");
+                        Token (Literal "protected");
+                        Token (Literal "override");
+                        Token (Literal "readonly");
+                        Token (Literal "module");
+                        Token (Literal "any");
+                        Token (Literal "number");
+                        Token (Literal "boolean");
+                        Token (Literal "string");
+                        Token (Literal "symbol");
                         Token (Literal "export");
-                        Token (Literal "let");
+                        Token (Literal "object");
+                        Token (Literal "new");
+                        Alt [|
+                          Token (Literal "get");
+                          Token (Literal "set");
+                          Token (Literal "async");
+                          Token (Literal "await");
+                          Token (Literal "static");
+                          Token (Literal "export");
+                          Token (Literal "let");
+                        |];
                       |];
+                      Token (Literal "using");
                     |];
                   |];
                 |];
@@ -2203,31 +2254,35 @@ let children_regexps : (string * Run.exp option) list = [
       Alt [|
         Alt [|
           Alt [|
-            Token (Literal "declare");
-            Token (Literal "namespace");
-            Token (Literal "type");
-            Token (Literal "public");
-            Token (Literal "private");
-            Token (Literal "protected");
-            Token (Literal "override");
-            Token (Literal "readonly");
-            Token (Literal "module");
-            Token (Literal "any");
-            Token (Literal "number");
-            Token (Literal "boolean");
-            Token (Literal "string");
-            Token (Literal "symbol");
-            Token (Literal "export");
-            Token (Literal "object");
-            Token (Literal "new");
             Alt [|
-              Token (Literal "get");
-              Token (Literal "set");
-              Token (Literal "async");
-              Token (Literal "static");
+              Token (Literal "declare");
+              Token (Literal "namespace");
+              Token (Literal "type");
+              Token (Literal "public");
+              Token (Literal "private");
+              Token (Literal "protected");
+              Token (Literal "override");
+              Token (Literal "readonly");
+              Token (Literal "module");
+              Token (Literal "any");
+              Token (Literal "number");
+              Token (Literal "boolean");
+              Token (Literal "string");
+              Token (Literal "symbol");
               Token (Literal "export");
-              Token (Literal "let");
+              Token (Literal "object");
+              Token (Literal "new");
+              Alt [|
+                Token (Literal "get");
+                Token (Literal "set");
+                Token (Literal "async");
+                Token (Literal "await");
+                Token (Literal "static");
+                Token (Literal "export");
+                Token (Literal "let");
+              |];
             |];
+            Token (Literal "using");
           |];
           Token (Name "identifier");
         |];
@@ -2251,31 +2306,35 @@ let children_regexps : (string * Run.exp option) list = [
               Alt [|
                 Token (Name "identifier");
                 Alt [|
-                  Token (Literal "declare");
-                  Token (Literal "namespace");
-                  Token (Literal "type");
-                  Token (Literal "public");
-                  Token (Literal "private");
-                  Token (Literal "protected");
-                  Token (Literal "override");
-                  Token (Literal "readonly");
-                  Token (Literal "module");
-                  Token (Literal "any");
-                  Token (Literal "number");
-                  Token (Literal "boolean");
-                  Token (Literal "string");
-                  Token (Literal "symbol");
-                  Token (Literal "export");
-                  Token (Literal "object");
-                  Token (Literal "new");
                   Alt [|
-                    Token (Literal "get");
-                    Token (Literal "set");
-                    Token (Literal "async");
-                    Token (Literal "static");
+                    Token (Literal "declare");
+                    Token (Literal "namespace");
+                    Token (Literal "type");
+                    Token (Literal "public");
+                    Token (Literal "private");
+                    Token (Literal "protected");
+                    Token (Literal "override");
+                    Token (Literal "readonly");
+                    Token (Literal "module");
+                    Token (Literal "any");
+                    Token (Literal "number");
+                    Token (Literal "boolean");
+                    Token (Literal "string");
+                    Token (Literal "symbol");
                     Token (Literal "export");
-                    Token (Literal "let");
+                    Token (Literal "object");
+                    Token (Literal "new");
+                    Alt [|
+                      Token (Literal "get");
+                      Token (Literal "set");
+                      Token (Literal "async");
+                      Token (Literal "await");
+                      Token (Literal "static");
+                      Token (Literal "export");
+                      Token (Literal "let");
+                    |];
                   |];
+                  Token (Literal "using");
                 |];
               |];
             |];
@@ -2291,31 +2350,35 @@ let children_regexps : (string * Run.exp option) list = [
                   Alt [|
                     Token (Name "identifier");
                     Alt [|
-                      Token (Literal "declare");
-                      Token (Literal "namespace");
-                      Token (Literal "type");
-                      Token (Literal "public");
-                      Token (Literal "private");
-                      Token (Literal "protected");
-                      Token (Literal "override");
-                      Token (Literal "readonly");
-                      Token (Literal "module");
-                      Token (Literal "any");
-                      Token (Literal "number");
-                      Token (Literal "boolean");
-                      Token (Literal "string");
-                      Token (Literal "symbol");
-                      Token (Literal "export");
-                      Token (Literal "object");
-                      Token (Literal "new");
                       Alt [|
-                        Token (Literal "get");
-                        Token (Literal "set");
-                        Token (Literal "async");
-                        Token (Literal "static");
+                        Token (Literal "declare");
+                        Token (Literal "namespace");
+                        Token (Literal "type");
+                        Token (Literal "public");
+                        Token (Literal "private");
+                        Token (Literal "protected");
+                        Token (Literal "override");
+                        Token (Literal "readonly");
+                        Token (Literal "module");
+                        Token (Literal "any");
+                        Token (Literal "number");
+                        Token (Literal "boolean");
+                        Token (Literal "string");
+                        Token (Literal "symbol");
                         Token (Literal "export");
-                        Token (Literal "let");
+                        Token (Literal "object");
+                        Token (Literal "new");
+                        Alt [|
+                          Token (Literal "get");
+                          Token (Literal "set");
+                          Token (Literal "async");
+                          Token (Literal "await");
+                          Token (Literal "static");
+                          Token (Literal "export");
+                          Token (Literal "let");
+                        |];
                       |];
+                      Token (Literal "using");
                     |];
                   |];
                 |];
@@ -2511,31 +2574,35 @@ let children_regexps : (string * Run.exp option) list = [
               Token (Name "identifier");
             |];
             Alt [|
-              Token (Literal "declare");
-              Token (Literal "namespace");
-              Token (Literal "type");
-              Token (Literal "public");
-              Token (Literal "private");
-              Token (Literal "protected");
-              Token (Literal "override");
-              Token (Literal "readonly");
-              Token (Literal "module");
-              Token (Literal "any");
-              Token (Literal "number");
-              Token (Literal "boolean");
-              Token (Literal "string");
-              Token (Literal "symbol");
-              Token (Literal "export");
-              Token (Literal "object");
-              Token (Literal "new");
               Alt [|
-                Token (Literal "get");
-                Token (Literal "set");
-                Token (Literal "async");
-                Token (Literal "static");
+                Token (Literal "declare");
+                Token (Literal "namespace");
+                Token (Literal "type");
+                Token (Literal "public");
+                Token (Literal "private");
+                Token (Literal "protected");
+                Token (Literal "override");
+                Token (Literal "readonly");
+                Token (Literal "module");
+                Token (Literal "any");
+                Token (Literal "number");
+                Token (Literal "boolean");
+                Token (Literal "string");
+                Token (Literal "symbol");
                 Token (Literal "export");
-                Token (Literal "let");
+                Token (Literal "object");
+                Token (Literal "new");
+                Alt [|
+                  Token (Literal "get");
+                  Token (Literal "set");
+                  Token (Literal "async");
+                  Token (Literal "await");
+                  Token (Literal "static");
+                  Token (Literal "export");
+                  Token (Literal "let");
+                |];
               |];
+              Token (Literal "using");
             |];
             Token (Name "destructuring_pattern");
           |];
@@ -2559,31 +2626,35 @@ let children_regexps : (string * Run.exp option) list = [
             Token (Name "identifier");
           |];
           Alt [|
-            Token (Literal "declare");
-            Token (Literal "namespace");
-            Token (Literal "type");
-            Token (Literal "public");
-            Token (Literal "private");
-            Token (Literal "protected");
-            Token (Literal "override");
-            Token (Literal "readonly");
-            Token (Literal "module");
-            Token (Literal "any");
-            Token (Literal "number");
-            Token (Literal "boolean");
-            Token (Literal "string");
-            Token (Literal "symbol");
-            Token (Literal "export");
-            Token (Literal "object");
-            Token (Literal "new");
             Alt [|
-              Token (Literal "get");
-              Token (Literal "set");
-              Token (Literal "async");
-              Token (Literal "static");
+              Token (Literal "declare");
+              Token (Literal "namespace");
+              Token (Literal "type");
+              Token (Literal "public");
+              Token (Literal "private");
+              Token (Literal "protected");
+              Token (Literal "override");
+              Token (Literal "readonly");
+              Token (Literal "module");
+              Token (Literal "any");
+              Token (Literal "number");
+              Token (Literal "boolean");
+              Token (Literal "string");
+              Token (Literal "symbol");
               Token (Literal "export");
-              Token (Literal "let");
+              Token (Literal "object");
+              Token (Literal "new");
+              Alt [|
+                Token (Literal "get");
+                Token (Literal "set");
+                Token (Literal "async");
+                Token (Literal "await");
+                Token (Literal "static");
+                Token (Literal "export");
+                Token (Literal "let");
+              |];
             |];
+            Token (Literal "using");
           |];
           Token (Name "this");
           Token (Name "super");
@@ -2641,31 +2712,35 @@ let children_regexps : (string * Run.exp option) list = [
       Alt [|
         Token (Name "identifier");
         Alt [|
-          Token (Literal "declare");
-          Token (Literal "namespace");
-          Token (Literal "type");
-          Token (Literal "public");
-          Token (Literal "private");
-          Token (Literal "protected");
-          Token (Literal "override");
-          Token (Literal "readonly");
-          Token (Literal "module");
-          Token (Literal "any");
-          Token (Literal "number");
-          Token (Literal "boolean");
-          Token (Literal "string");
-          Token (Literal "symbol");
-          Token (Literal "export");
-          Token (Literal "object");
-          Token (Literal "new");
           Alt [|
-            Token (Literal "get");
-            Token (Literal "set");
-            Token (Literal "async");
-            Token (Literal "static");
+            Token (Literal "declare");
+            Token (Literal "namespace");
+            Token (Literal "type");
+            Token (Literal "public");
+            Token (Literal "private");
+            Token (Literal "protected");
+            Token (Literal "override");
+            Token (Literal "readonly");
+            Token (Literal "module");
+            Token (Literal "any");
+            Token (Literal "number");
+            Token (Literal "boolean");
+            Token (Literal "string");
+            Token (Literal "symbol");
             Token (Literal "export");
-            Token (Literal "let");
+            Token (Literal "object");
+            Token (Literal "new");
+            Alt [|
+              Token (Literal "get");
+              Token (Literal "set");
+              Token (Literal "async");
+              Token (Literal "await");
+              Token (Literal "static");
+              Token (Literal "export");
+              Token (Literal "let");
+            |];
           |];
+          Token (Literal "using");
         |];
       |];
       Token (Name "private_property_identifier");
@@ -2799,31 +2874,35 @@ let children_regexps : (string * Run.exp option) list = [
             Token (Name "identifier");
           |];
           Alt [|
-            Token (Literal "declare");
-            Token (Literal "namespace");
-            Token (Literal "type");
-            Token (Literal "public");
-            Token (Literal "private");
-            Token (Literal "protected");
-            Token (Literal "override");
-            Token (Literal "readonly");
-            Token (Literal "module");
-            Token (Literal "any");
-            Token (Literal "number");
-            Token (Literal "boolean");
-            Token (Literal "string");
-            Token (Literal "symbol");
-            Token (Literal "export");
-            Token (Literal "object");
-            Token (Literal "new");
             Alt [|
-              Token (Literal "get");
-              Token (Literal "set");
-              Token (Literal "async");
-              Token (Literal "static");
+              Token (Literal "declare");
+              Token (Literal "namespace");
+              Token (Literal "type");
+              Token (Literal "public");
+              Token (Literal "private");
+              Token (Literal "protected");
+              Token (Literal "override");
+              Token (Literal "readonly");
+              Token (Literal "module");
+              Token (Literal "any");
+              Token (Literal "number");
+              Token (Literal "boolean");
+              Token (Literal "string");
+              Token (Literal "symbol");
               Token (Literal "export");
-              Token (Literal "let");
+              Token (Literal "object");
+              Token (Literal "new");
+              Alt [|
+                Token (Literal "get");
+                Token (Literal "set");
+                Token (Literal "async");
+                Token (Literal "await");
+                Token (Literal "static");
+                Token (Literal "export");
+                Token (Literal "let");
+              |];
             |];
+            Token (Literal "using");
           |];
           Token (Name "destructuring_pattern");
         |];
@@ -3371,6 +3450,29 @@ let children_regexps : (string * Run.exp option) list = [
       ];
     |];
   );
+  "using_declaration",
+  Some (
+    Seq [
+      Alt [|
+        Token (Literal "using");
+        Seq [
+          Token (Literal "await");
+          Token (Literal "using");
+        ];
+      |];
+      Token (Name "variable_declarator");
+      Repeat (
+        Seq [
+          Token (Literal ",");
+          Token (Name "variable_declarator");
+        ];
+      );
+      Alt [|
+        Token (Name "automatic_semicolon");
+        Token (Literal ";");
+      |];
+    ];
+  );
   "variable_declaration",
   Some (
     Seq [
@@ -3523,6 +3625,7 @@ let children_regexps : (string * Run.exp option) list = [
       Token (Name "finally_clause");
       Token (Name "catch_clause");
       Token (Name "assign_lambda");
+      Token (Name "using_declaration");
     |];
   );
   "semgrep_expression",
@@ -4234,6 +4337,10 @@ let trans_module_export_name ((kind, body) : mt) : CST.module_export_name =
           `Str (
             trans_string_ (Run.matcher_token v)
           )
+      | Alt (2, v) ->
+          `Defa (
+            Run.trans_token (Run.matcher_token v)
+          )
       | _ -> assert false
       )
   | Leaf _ -> assert false
@@ -4859,108 +4966,122 @@ and trans_arrow_function ((kind, body) : mt) : CST.arrow_function =
             ,
             (match v1 with
             | Alt (0, v) ->
-                `Choice_choice_decl (
+                `Choice_choice_choice_decl (
                   (match v with
                   | Alt (0, v) ->
-                      `Choice_decl (
+                      `Choice_choice_decl (
                         (match v with
                         | Alt (0, v) ->
-                            `Decl (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (1, v) ->
-                            `Name (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (2, v) ->
-                            `Type (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (3, v) ->
-                            `Public (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (4, v) ->
-                            `Priv (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (5, v) ->
-                            `Prot (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (6, v) ->
-                            `Over (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (7, v) ->
-                            `Read (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (8, v) ->
-                            `Module (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (9, v) ->
-                            `Any (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (10, v) ->
-                            `Num (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (11, v) ->
-                            `Bool (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (12, v) ->
-                            `Str (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (13, v) ->
-                            `Symb (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (14, v) ->
-                            `Export (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (15, v) ->
-                            `Obj (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (16, v) ->
-                            `New (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (17, v) ->
-                            `Choice_get (
+                            `Choice_decl (
                               (match v with
                               | Alt (0, v) ->
-                                  `Get (
+                                  `Decl (
                                     Run.trans_token (Run.matcher_token v)
                                   )
                               | Alt (1, v) ->
-                                  `Set (
+                                  `Name (
                                     Run.trans_token (Run.matcher_token v)
                                   )
                               | Alt (2, v) ->
-                                  `Async (
+                                  `Type (
                                     Run.trans_token (Run.matcher_token v)
                                   )
                               | Alt (3, v) ->
-                                  `Static (
+                                  `Public (
                                     Run.trans_token (Run.matcher_token v)
                                   )
                               | Alt (4, v) ->
-                                  `Export (
+                                  `Priv (
                                     Run.trans_token (Run.matcher_token v)
                                   )
                               | Alt (5, v) ->
-                                  `Let (
+                                  `Prot (
                                     Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (6, v) ->
+                                  `Over (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (7, v) ->
+                                  `Read (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (8, v) ->
+                                  `Module (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (9, v) ->
+                                  `Any (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (10, v) ->
+                                  `Num (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (11, v) ->
+                                  `Bool (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (12, v) ->
+                                  `Str (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (13, v) ->
+                                  `Symb (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (14, v) ->
+                                  `Export (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (15, v) ->
+                                  `Obj (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (16, v) ->
+                                  `New (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (17, v) ->
+                                  `Choice_get (
+                                    (match v with
+                                    | Alt (0, v) ->
+                                        `Get (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (1, v) ->
+                                        `Set (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (2, v) ->
+                                        `Async (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (3, v) ->
+                                        `Await (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (4, v) ->
+                                        `Static (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (5, v) ->
+                                        `Export (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (6, v) ->
+                                        `Let (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | _ -> assert false
+                                    )
                                   )
                               | _ -> assert false
                               )
+                            )
+                        | Alt (1, v) ->
+                            `Using (
+                              Run.trans_token (Run.matcher_token v)
                             )
                         | _ -> assert false
                         )
@@ -5064,13 +5185,9 @@ and trans_assignment_expression ((kind, body) : mt) : CST.assignment_expression 
   match body with
   | Children v ->
       (match v with
-      | Seq [v0; v1; v2; v3] ->
+      | Seq [v0; v1; v2] ->
           (
-            Run.opt
-              (fun v -> Run.trans_token (Run.matcher_token v))
-              v0
-            ,
-            (match v1 with
+            (match v0 with
             | Alt (0, v) ->
                 `Paren_exp (
                   trans_parenthesized_expression (Run.matcher_token v)
@@ -5104,105 +5221,119 @@ and trans_assignment_expression ((kind, body) : mt) : CST.assignment_expression 
                               )
                             )
                         | Alt (3, v) ->
-                            `Choice_decl (
+                            `Choice_choice_decl (
                               (match v with
                               | Alt (0, v) ->
-                                  `Decl (
-                                    Run.trans_token (Run.matcher_token v)
-                                  )
-                              | Alt (1, v) ->
-                                  `Name (
-                                    Run.trans_token (Run.matcher_token v)
-                                  )
-                              | Alt (2, v) ->
-                                  `Type (
-                                    Run.trans_token (Run.matcher_token v)
-                                  )
-                              | Alt (3, v) ->
-                                  `Public (
-                                    Run.trans_token (Run.matcher_token v)
-                                  )
-                              | Alt (4, v) ->
-                                  `Priv (
-                                    Run.trans_token (Run.matcher_token v)
-                                  )
-                              | Alt (5, v) ->
-                                  `Prot (
-                                    Run.trans_token (Run.matcher_token v)
-                                  )
-                              | Alt (6, v) ->
-                                  `Over (
-                                    Run.trans_token (Run.matcher_token v)
-                                  )
-                              | Alt (7, v) ->
-                                  `Read (
-                                    Run.trans_token (Run.matcher_token v)
-                                  )
-                              | Alt (8, v) ->
-                                  `Module (
-                                    Run.trans_token (Run.matcher_token v)
-                                  )
-                              | Alt (9, v) ->
-                                  `Any (
-                                    Run.trans_token (Run.matcher_token v)
-                                  )
-                              | Alt (10, v) ->
-                                  `Num (
-                                    Run.trans_token (Run.matcher_token v)
-                                  )
-                              | Alt (11, v) ->
-                                  `Bool (
-                                    Run.trans_token (Run.matcher_token v)
-                                  )
-                              | Alt (12, v) ->
-                                  `Str (
-                                    Run.trans_token (Run.matcher_token v)
-                                  )
-                              | Alt (13, v) ->
-                                  `Symb (
-                                    Run.trans_token (Run.matcher_token v)
-                                  )
-                              | Alt (14, v) ->
-                                  `Export (
-                                    Run.trans_token (Run.matcher_token v)
-                                  )
-                              | Alt (15, v) ->
-                                  `Obj (
-                                    Run.trans_token (Run.matcher_token v)
-                                  )
-                              | Alt (16, v) ->
-                                  `New (
-                                    Run.trans_token (Run.matcher_token v)
-                                  )
-                              | Alt (17, v) ->
-                                  `Choice_get (
+                                  `Choice_decl (
                                     (match v with
                                     | Alt (0, v) ->
-                                        `Get (
+                                        `Decl (
                                           Run.trans_token (Run.matcher_token v)
                                         )
                                     | Alt (1, v) ->
-                                        `Set (
+                                        `Name (
                                           Run.trans_token (Run.matcher_token v)
                                         )
                                     | Alt (2, v) ->
-                                        `Async (
+                                        `Type (
                                           Run.trans_token (Run.matcher_token v)
                                         )
                                     | Alt (3, v) ->
-                                        `Static (
+                                        `Public (
                                           Run.trans_token (Run.matcher_token v)
                                         )
                                     | Alt (4, v) ->
-                                        `Export (
+                                        `Priv (
                                           Run.trans_token (Run.matcher_token v)
                                         )
                                     | Alt (5, v) ->
-                                        `Let (
+                                        `Prot (
                                           Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (6, v) ->
+                                        `Over (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (7, v) ->
+                                        `Read (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (8, v) ->
+                                        `Module (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (9, v) ->
+                                        `Any (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (10, v) ->
+                                        `Num (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (11, v) ->
+                                        `Bool (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (12, v) ->
+                                        `Str (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (13, v) ->
+                                        `Symb (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (14, v) ->
+                                        `Export (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (15, v) ->
+                                        `Obj (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (16, v) ->
+                                        `New (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (17, v) ->
+                                        `Choice_get (
+                                          (match v with
+                                          | Alt (0, v) ->
+                                              `Get (
+                                                Run.trans_token (Run.matcher_token v)
+                                              )
+                                          | Alt (1, v) ->
+                                              `Set (
+                                                Run.trans_token (Run.matcher_token v)
+                                              )
+                                          | Alt (2, v) ->
+                                              `Async (
+                                                Run.trans_token (Run.matcher_token v)
+                                              )
+                                          | Alt (3, v) ->
+                                              `Await (
+                                                Run.trans_token (Run.matcher_token v)
+                                              )
+                                          | Alt (4, v) ->
+                                              `Static (
+                                                Run.trans_token (Run.matcher_token v)
+                                              )
+                                          | Alt (5, v) ->
+                                              `Export (
+                                                Run.trans_token (Run.matcher_token v)
+                                              )
+                                          | Alt (6, v) ->
+                                              `Let (
+                                                Run.trans_token (Run.matcher_token v)
+                                              )
+                                          | _ -> assert false
+                                          )
                                         )
                                     | _ -> assert false
                                     )
+                                  )
+                              | Alt (1, v) ->
+                                  `Using (
+                                    Run.trans_token (Run.matcher_token v)
                                   )
                               | _ -> assert false
                               )
@@ -5224,8 +5355,8 @@ and trans_assignment_expression ((kind, body) : mt) : CST.assignment_expression 
             | _ -> assert false
             )
             ,
-            Run.trans_token (Run.matcher_token v2),
-            trans_expression (Run.matcher_token v3)
+            Run.trans_token (Run.matcher_token v1),
+            trans_expression (Run.matcher_token v2)
           )
       | _ -> assert false
       )
@@ -5338,105 +5469,119 @@ and trans_augmented_assignment_lhs ((kind, body) : mt) : CST.augmented_assignmen
                   trans_subscript_expression (Run.matcher_token v)
                 )
             | Alt (2, v) ->
-                `Choice_decl (
+                `Choice_choice_decl (
                   (match v with
                   | Alt (0, v) ->
-                      `Decl (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (1, v) ->
-                      `Name (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (2, v) ->
-                      `Type (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (3, v) ->
-                      `Public (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (4, v) ->
-                      `Priv (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (5, v) ->
-                      `Prot (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (6, v) ->
-                      `Over (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (7, v) ->
-                      `Read (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (8, v) ->
-                      `Module (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (9, v) ->
-                      `Any (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (10, v) ->
-                      `Num (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (11, v) ->
-                      `Bool (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (12, v) ->
-                      `Str (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (13, v) ->
-                      `Symb (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (14, v) ->
-                      `Export (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (15, v) ->
-                      `Obj (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (16, v) ->
-                      `New (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (17, v) ->
-                      `Choice_get (
+                      `Choice_decl (
                         (match v with
                         | Alt (0, v) ->
-                            `Get (
+                            `Decl (
                               Run.trans_token (Run.matcher_token v)
                             )
                         | Alt (1, v) ->
-                            `Set (
+                            `Name (
                               Run.trans_token (Run.matcher_token v)
                             )
                         | Alt (2, v) ->
-                            `Async (
+                            `Type (
                               Run.trans_token (Run.matcher_token v)
                             )
                         | Alt (3, v) ->
-                            `Static (
+                            `Public (
                               Run.trans_token (Run.matcher_token v)
                             )
                         | Alt (4, v) ->
-                            `Export (
+                            `Priv (
                               Run.trans_token (Run.matcher_token v)
                             )
                         | Alt (5, v) ->
-                            `Let (
+                            `Prot (
                               Run.trans_token (Run.matcher_token v)
+                            )
+                        | Alt (6, v) ->
+                            `Over (
+                              Run.trans_token (Run.matcher_token v)
+                            )
+                        | Alt (7, v) ->
+                            `Read (
+                              Run.trans_token (Run.matcher_token v)
+                            )
+                        | Alt (8, v) ->
+                            `Module (
+                              Run.trans_token (Run.matcher_token v)
+                            )
+                        | Alt (9, v) ->
+                            `Any (
+                              Run.trans_token (Run.matcher_token v)
+                            )
+                        | Alt (10, v) ->
+                            `Num (
+                              Run.trans_token (Run.matcher_token v)
+                            )
+                        | Alt (11, v) ->
+                            `Bool (
+                              Run.trans_token (Run.matcher_token v)
+                            )
+                        | Alt (12, v) ->
+                            `Str (
+                              Run.trans_token (Run.matcher_token v)
+                            )
+                        | Alt (13, v) ->
+                            `Symb (
+                              Run.trans_token (Run.matcher_token v)
+                            )
+                        | Alt (14, v) ->
+                            `Export (
+                              Run.trans_token (Run.matcher_token v)
+                            )
+                        | Alt (15, v) ->
+                            `Obj (
+                              Run.trans_token (Run.matcher_token v)
+                            )
+                        | Alt (16, v) ->
+                            `New (
+                              Run.trans_token (Run.matcher_token v)
+                            )
+                        | Alt (17, v) ->
+                            `Choice_get (
+                              (match v with
+                              | Alt (0, v) ->
+                                  `Get (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (1, v) ->
+                                  `Set (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (2, v) ->
+                                  `Async (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (3, v) ->
+                                  `Await (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (4, v) ->
+                                  `Static (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (5, v) ->
+                                  `Export (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (6, v) ->
+                                  `Let (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | _ -> assert false
+                              )
                             )
                         | _ -> assert false
                         )
+                      )
+                  | Alt (1, v) ->
+                      `Using (
+                        Run.trans_token (Run.matcher_token v)
                       )
                   | _ -> assert false
                   )
@@ -6285,6 +6430,10 @@ and trans_declaration ((kind, body) : mt) : CST.declaration =
                 `Var_decl (
                   trans_variable_declaration (Run.matcher_token v)
                 )
+            | Alt (5, v) ->
+                `Using_decl (
+                  trans_using_declaration (Run.matcher_token v)
+                )
             | _ -> assert false
             )
           )
@@ -7066,105 +7215,119 @@ and trans_for_header ((kind, body) : mt) : CST.for_header =
                                     )
                                   )
                               | Alt (3, v) ->
-                                  `Choice_decl (
+                                  `Choice_choice_decl (
                                     (match v with
                                     | Alt (0, v) ->
-                                        `Decl (
-                                          Run.trans_token (Run.matcher_token v)
-                                        )
-                                    | Alt (1, v) ->
-                                        `Name (
-                                          Run.trans_token (Run.matcher_token v)
-                                        )
-                                    | Alt (2, v) ->
-                                        `Type (
-                                          Run.trans_token (Run.matcher_token v)
-                                        )
-                                    | Alt (3, v) ->
-                                        `Public (
-                                          Run.trans_token (Run.matcher_token v)
-                                        )
-                                    | Alt (4, v) ->
-                                        `Priv (
-                                          Run.trans_token (Run.matcher_token v)
-                                        )
-                                    | Alt (5, v) ->
-                                        `Prot (
-                                          Run.trans_token (Run.matcher_token v)
-                                        )
-                                    | Alt (6, v) ->
-                                        `Over (
-                                          Run.trans_token (Run.matcher_token v)
-                                        )
-                                    | Alt (7, v) ->
-                                        `Read (
-                                          Run.trans_token (Run.matcher_token v)
-                                        )
-                                    | Alt (8, v) ->
-                                        `Module (
-                                          Run.trans_token (Run.matcher_token v)
-                                        )
-                                    | Alt (9, v) ->
-                                        `Any (
-                                          Run.trans_token (Run.matcher_token v)
-                                        )
-                                    | Alt (10, v) ->
-                                        `Num (
-                                          Run.trans_token (Run.matcher_token v)
-                                        )
-                                    | Alt (11, v) ->
-                                        `Bool (
-                                          Run.trans_token (Run.matcher_token v)
-                                        )
-                                    | Alt (12, v) ->
-                                        `Str (
-                                          Run.trans_token (Run.matcher_token v)
-                                        )
-                                    | Alt (13, v) ->
-                                        `Symb (
-                                          Run.trans_token (Run.matcher_token v)
-                                        )
-                                    | Alt (14, v) ->
-                                        `Export (
-                                          Run.trans_token (Run.matcher_token v)
-                                        )
-                                    | Alt (15, v) ->
-                                        `Obj (
-                                          Run.trans_token (Run.matcher_token v)
-                                        )
-                                    | Alt (16, v) ->
-                                        `New (
-                                          Run.trans_token (Run.matcher_token v)
-                                        )
-                                    | Alt (17, v) ->
-                                        `Choice_get (
+                                        `Choice_decl (
                                           (match v with
                                           | Alt (0, v) ->
-                                              `Get (
+                                              `Decl (
                                                 Run.trans_token (Run.matcher_token v)
                                               )
                                           | Alt (1, v) ->
-                                              `Set (
+                                              `Name (
                                                 Run.trans_token (Run.matcher_token v)
                                               )
                                           | Alt (2, v) ->
-                                              `Async (
+                                              `Type (
                                                 Run.trans_token (Run.matcher_token v)
                                               )
                                           | Alt (3, v) ->
-                                              `Static (
+                                              `Public (
                                                 Run.trans_token (Run.matcher_token v)
                                               )
                                           | Alt (4, v) ->
-                                              `Export (
+                                              `Priv (
                                                 Run.trans_token (Run.matcher_token v)
                                               )
                                           | Alt (5, v) ->
-                                              `Let (
+                                              `Prot (
                                                 Run.trans_token (Run.matcher_token v)
+                                              )
+                                          | Alt (6, v) ->
+                                              `Over (
+                                                Run.trans_token (Run.matcher_token v)
+                                              )
+                                          | Alt (7, v) ->
+                                              `Read (
+                                                Run.trans_token (Run.matcher_token v)
+                                              )
+                                          | Alt (8, v) ->
+                                              `Module (
+                                                Run.trans_token (Run.matcher_token v)
+                                              )
+                                          | Alt (9, v) ->
+                                              `Any (
+                                                Run.trans_token (Run.matcher_token v)
+                                              )
+                                          | Alt (10, v) ->
+                                              `Num (
+                                                Run.trans_token (Run.matcher_token v)
+                                              )
+                                          | Alt (11, v) ->
+                                              `Bool (
+                                                Run.trans_token (Run.matcher_token v)
+                                              )
+                                          | Alt (12, v) ->
+                                              `Str (
+                                                Run.trans_token (Run.matcher_token v)
+                                              )
+                                          | Alt (13, v) ->
+                                              `Symb (
+                                                Run.trans_token (Run.matcher_token v)
+                                              )
+                                          | Alt (14, v) ->
+                                              `Export (
+                                                Run.trans_token (Run.matcher_token v)
+                                              )
+                                          | Alt (15, v) ->
+                                              `Obj (
+                                                Run.trans_token (Run.matcher_token v)
+                                              )
+                                          | Alt (16, v) ->
+                                              `New (
+                                                Run.trans_token (Run.matcher_token v)
+                                              )
+                                          | Alt (17, v) ->
+                                              `Choice_get (
+                                                (match v with
+                                                | Alt (0, v) ->
+                                                    `Get (
+                                                      Run.trans_token (Run.matcher_token v)
+                                                    )
+                                                | Alt (1, v) ->
+                                                    `Set (
+                                                      Run.trans_token (Run.matcher_token v)
+                                                    )
+                                                | Alt (2, v) ->
+                                                    `Async (
+                                                      Run.trans_token (Run.matcher_token v)
+                                                    )
+                                                | Alt (3, v) ->
+                                                    `Await (
+                                                      Run.trans_token (Run.matcher_token v)
+                                                    )
+                                                | Alt (4, v) ->
+                                                    `Static (
+                                                      Run.trans_token (Run.matcher_token v)
+                                                    )
+                                                | Alt (5, v) ->
+                                                    `Export (
+                                                      Run.trans_token (Run.matcher_token v)
+                                                    )
+                                                | Alt (6, v) ->
+                                                    `Let (
+                                                      Run.trans_token (Run.matcher_token v)
+                                                    )
+                                                | _ -> assert false
+                                                )
                                               )
                                           | _ -> assert false
                                           )
+                                        )
+                                    | Alt (1, v) ->
+                                        `Using (
+                                          Run.trans_token (Run.matcher_token v)
                                         )
                                     | _ -> assert false
                                     )
@@ -7202,6 +7365,10 @@ and trans_for_header ((kind, body) : mt) : CST.for_header =
                               trans_identifier (Run.matcher_token v)
                             )
                         | Alt (1, v) ->
+                            `Of (
+                              Run.trans_token (Run.matcher_token v)
+                            )
+                        | Alt (2, v) ->
                             `Dest_pat (
                               trans_destructuring_pattern (Run.matcher_token v)
                             )
@@ -7238,6 +7405,57 @@ and trans_for_header ((kind, body) : mt) : CST.for_header =
                               trans_identifier (Run.matcher_token v)
                             )
                         | Alt (1, v) ->
+                            `Of (
+                              Run.trans_token (Run.matcher_token v)
+                            )
+                        | Alt (2, v) ->
+                            `Dest_pat (
+                              trans_destructuring_pattern (Run.matcher_token v)
+                            )
+                        | _ -> assert false
+                        )
+                        ,
+                        Run.opt
+                          (fun v -> trans_automatic_semicolon (Run.matcher_token v))
+                          v2
+                      )
+                  | _ -> assert false
+                  )
+                )
+            | Alt (3, v) ->
+                `Choice_using_choice_id_opt_auto_semi (
+                  (match v with
+                  | Seq [v0; v1; v2] ->
+                      (
+                        (match v0 with
+                        | Alt (0, v) ->
+                            `Using (
+                              Run.trans_token (Run.matcher_token v)
+                            )
+                        | Alt (1, v) ->
+                            `Await_using (
+                              (match v with
+                              | Seq [v0; v1] ->
+                                  (
+                                    Run.trans_token (Run.matcher_token v0),
+                                    Run.trans_token (Run.matcher_token v1)
+                                  )
+                              | _ -> assert false
+                              )
+                            )
+                        | _ -> assert false
+                        )
+                        ,
+                        (match v1 with
+                        | Alt (0, v) ->
+                            `Id (
+                              trans_identifier (Run.matcher_token v)
+                            )
+                        | Alt (1, v) ->
+                            `Of (
+                              Run.trans_token (Run.matcher_token v)
+                            )
+                        | Alt (2, v) ->
                             `Dest_pat (
                               trans_destructuring_pattern (Run.matcher_token v)
                             )
@@ -7331,6 +7549,10 @@ and trans_for_statement ((kind, body) : mt) : CST.for_statement =
                               | Alt (1, v) ->
                                   `Var_decl (
                                     trans_variable_declaration (Run.matcher_token v)
+                                  )
+                              | Alt (2, v) ->
+                                  `Using_decl (
+                                    trans_using_declaration (Run.matcher_token v)
                                   )
                               | _ -> assert false
                               )
@@ -7848,105 +8070,119 @@ and trans_index_signature ((kind, body) : mt) : CST.index_signature =
                               trans_identifier (Run.matcher_token v)
                             )
                         | Alt (1, v) ->
-                            `Choice_decl (
+                            `Choice_choice_decl (
                               (match v with
                               | Alt (0, v) ->
-                                  `Decl (
-                                    Run.trans_token (Run.matcher_token v)
-                                  )
-                              | Alt (1, v) ->
-                                  `Name (
-                                    Run.trans_token (Run.matcher_token v)
-                                  )
-                              | Alt (2, v) ->
-                                  `Type (
-                                    Run.trans_token (Run.matcher_token v)
-                                  )
-                              | Alt (3, v) ->
-                                  `Public (
-                                    Run.trans_token (Run.matcher_token v)
-                                  )
-                              | Alt (4, v) ->
-                                  `Priv (
-                                    Run.trans_token (Run.matcher_token v)
-                                  )
-                              | Alt (5, v) ->
-                                  `Prot (
-                                    Run.trans_token (Run.matcher_token v)
-                                  )
-                              | Alt (6, v) ->
-                                  `Over (
-                                    Run.trans_token (Run.matcher_token v)
-                                  )
-                              | Alt (7, v) ->
-                                  `Read (
-                                    Run.trans_token (Run.matcher_token v)
-                                  )
-                              | Alt (8, v) ->
-                                  `Module (
-                                    Run.trans_token (Run.matcher_token v)
-                                  )
-                              | Alt (9, v) ->
-                                  `Any (
-                                    Run.trans_token (Run.matcher_token v)
-                                  )
-                              | Alt (10, v) ->
-                                  `Num (
-                                    Run.trans_token (Run.matcher_token v)
-                                  )
-                              | Alt (11, v) ->
-                                  `Bool (
-                                    Run.trans_token (Run.matcher_token v)
-                                  )
-                              | Alt (12, v) ->
-                                  `Str (
-                                    Run.trans_token (Run.matcher_token v)
-                                  )
-                              | Alt (13, v) ->
-                                  `Symb (
-                                    Run.trans_token (Run.matcher_token v)
-                                  )
-                              | Alt (14, v) ->
-                                  `Export (
-                                    Run.trans_token (Run.matcher_token v)
-                                  )
-                              | Alt (15, v) ->
-                                  `Obj (
-                                    Run.trans_token (Run.matcher_token v)
-                                  )
-                              | Alt (16, v) ->
-                                  `New (
-                                    Run.trans_token (Run.matcher_token v)
-                                  )
-                              | Alt (17, v) ->
-                                  `Choice_get (
+                                  `Choice_decl (
                                     (match v with
                                     | Alt (0, v) ->
-                                        `Get (
+                                        `Decl (
                                           Run.trans_token (Run.matcher_token v)
                                         )
                                     | Alt (1, v) ->
-                                        `Set (
+                                        `Name (
                                           Run.trans_token (Run.matcher_token v)
                                         )
                                     | Alt (2, v) ->
-                                        `Async (
+                                        `Type (
                                           Run.trans_token (Run.matcher_token v)
                                         )
                                     | Alt (3, v) ->
-                                        `Static (
+                                        `Public (
                                           Run.trans_token (Run.matcher_token v)
                                         )
                                     | Alt (4, v) ->
-                                        `Export (
+                                        `Priv (
                                           Run.trans_token (Run.matcher_token v)
                                         )
                                     | Alt (5, v) ->
-                                        `Let (
+                                        `Prot (
                                           Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (6, v) ->
+                                        `Over (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (7, v) ->
+                                        `Read (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (8, v) ->
+                                        `Module (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (9, v) ->
+                                        `Any (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (10, v) ->
+                                        `Num (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (11, v) ->
+                                        `Bool (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (12, v) ->
+                                        `Str (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (13, v) ->
+                                        `Symb (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (14, v) ->
+                                        `Export (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (15, v) ->
+                                        `Obj (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (16, v) ->
+                                        `New (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (17, v) ->
+                                        `Choice_get (
+                                          (match v with
+                                          | Alt (0, v) ->
+                                              `Get (
+                                                Run.trans_token (Run.matcher_token v)
+                                              )
+                                          | Alt (1, v) ->
+                                              `Set (
+                                                Run.trans_token (Run.matcher_token v)
+                                              )
+                                          | Alt (2, v) ->
+                                              `Async (
+                                                Run.trans_token (Run.matcher_token v)
+                                              )
+                                          | Alt (3, v) ->
+                                              `Await (
+                                                Run.trans_token (Run.matcher_token v)
+                                              )
+                                          | Alt (4, v) ->
+                                              `Static (
+                                                Run.trans_token (Run.matcher_token v)
+                                              )
+                                          | Alt (5, v) ->
+                                              `Export (
+                                                Run.trans_token (Run.matcher_token v)
+                                              )
+                                          | Alt (6, v) ->
+                                              `Let (
+                                                Run.trans_token (Run.matcher_token v)
+                                              )
+                                          | _ -> assert false
+                                          )
                                         )
                                     | _ -> assert false
                                     )
+                                  )
+                              | Alt (1, v) ->
+                                  `Using (
+                                    Run.trans_token (Run.matcher_token v)
                                   )
                               | _ -> assert false
                               )
@@ -8120,105 +8356,119 @@ and trans_labeled_statement ((kind, body) : mt) : CST.labeled_statement =
                   trans_identifier (Run.matcher_token v)
                 )
             | Alt (1, v) ->
-                `Choice_decl (
+                `Choice_choice_decl (
                   (match v with
                   | Alt (0, v) ->
-                      `Decl (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (1, v) ->
-                      `Name (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (2, v) ->
-                      `Type (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (3, v) ->
-                      `Public (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (4, v) ->
-                      `Priv (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (5, v) ->
-                      `Prot (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (6, v) ->
-                      `Over (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (7, v) ->
-                      `Read (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (8, v) ->
-                      `Module (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (9, v) ->
-                      `Any (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (10, v) ->
-                      `Num (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (11, v) ->
-                      `Bool (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (12, v) ->
-                      `Str (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (13, v) ->
-                      `Symb (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (14, v) ->
-                      `Export (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (15, v) ->
-                      `Obj (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (16, v) ->
-                      `New (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (17, v) ->
-                      `Choice_get (
+                      `Choice_decl (
                         (match v with
                         | Alt (0, v) ->
-                            `Get (
+                            `Decl (
                               Run.trans_token (Run.matcher_token v)
                             )
                         | Alt (1, v) ->
-                            `Set (
+                            `Name (
                               Run.trans_token (Run.matcher_token v)
                             )
                         | Alt (2, v) ->
-                            `Async (
+                            `Type (
                               Run.trans_token (Run.matcher_token v)
                             )
                         | Alt (3, v) ->
-                            `Static (
+                            `Public (
                               Run.trans_token (Run.matcher_token v)
                             )
                         | Alt (4, v) ->
-                            `Export (
+                            `Priv (
                               Run.trans_token (Run.matcher_token v)
                             )
                         | Alt (5, v) ->
-                            `Let (
+                            `Prot (
                               Run.trans_token (Run.matcher_token v)
+                            )
+                        | Alt (6, v) ->
+                            `Over (
+                              Run.trans_token (Run.matcher_token v)
+                            )
+                        | Alt (7, v) ->
+                            `Read (
+                              Run.trans_token (Run.matcher_token v)
+                            )
+                        | Alt (8, v) ->
+                            `Module (
+                              Run.trans_token (Run.matcher_token v)
+                            )
+                        | Alt (9, v) ->
+                            `Any (
+                              Run.trans_token (Run.matcher_token v)
+                            )
+                        | Alt (10, v) ->
+                            `Num (
+                              Run.trans_token (Run.matcher_token v)
+                            )
+                        | Alt (11, v) ->
+                            `Bool (
+                              Run.trans_token (Run.matcher_token v)
+                            )
+                        | Alt (12, v) ->
+                            `Str (
+                              Run.trans_token (Run.matcher_token v)
+                            )
+                        | Alt (13, v) ->
+                            `Symb (
+                              Run.trans_token (Run.matcher_token v)
+                            )
+                        | Alt (14, v) ->
+                            `Export (
+                              Run.trans_token (Run.matcher_token v)
+                            )
+                        | Alt (15, v) ->
+                            `Obj (
+                              Run.trans_token (Run.matcher_token v)
+                            )
+                        | Alt (16, v) ->
+                            `New (
+                              Run.trans_token (Run.matcher_token v)
+                            )
+                        | Alt (17, v) ->
+                            `Choice_get (
+                              (match v with
+                              | Alt (0, v) ->
+                                  `Get (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (1, v) ->
+                                  `Set (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (2, v) ->
+                                  `Async (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (3, v) ->
+                                  `Await (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (4, v) ->
+                                  `Static (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (5, v) ->
+                                  `Export (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (6, v) ->
+                                  `Let (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | _ -> assert false
+                              )
                             )
                         | _ -> assert false
                         )
+                      )
+                  | Alt (1, v) ->
+                      `Using (
+                        Run.trans_token (Run.matcher_token v)
                       )
                   | _ -> assert false
                   )
@@ -8350,8 +8600,8 @@ and trans_member_expression ((kind, body) : mt) : CST.member_expression =
                   Run.trans_token (Run.matcher_token v)
                 )
             | Alt (1, v) ->
-                `Opt_chain (
-                  trans_optional_chain (Run.matcher_token v)
+                `QMARKDOT (
+                  Run.trans_token (Run.matcher_token v)
                 )
             | _ -> assert false
             )
@@ -8606,105 +8856,119 @@ and trans_object_ ((kind, body) : mt) : CST.object_ =
                                       trans_identifier (Run.matcher_token v)
                                     )
                                 | Alt (1, v) ->
-                                    `Choice_decl (
+                                    `Choice_choice_decl (
                                       (match v with
                                       | Alt (0, v) ->
-                                          `Decl (
-                                            Run.trans_token (Run.matcher_token v)
-                                          )
-                                      | Alt (1, v) ->
-                                          `Name (
-                                            Run.trans_token (Run.matcher_token v)
-                                          )
-                                      | Alt (2, v) ->
-                                          `Type (
-                                            Run.trans_token (Run.matcher_token v)
-                                          )
-                                      | Alt (3, v) ->
-                                          `Public (
-                                            Run.trans_token (Run.matcher_token v)
-                                          )
-                                      | Alt (4, v) ->
-                                          `Priv (
-                                            Run.trans_token (Run.matcher_token v)
-                                          )
-                                      | Alt (5, v) ->
-                                          `Prot (
-                                            Run.trans_token (Run.matcher_token v)
-                                          )
-                                      | Alt (6, v) ->
-                                          `Over (
-                                            Run.trans_token (Run.matcher_token v)
-                                          )
-                                      | Alt (7, v) ->
-                                          `Read (
-                                            Run.trans_token (Run.matcher_token v)
-                                          )
-                                      | Alt (8, v) ->
-                                          `Module (
-                                            Run.trans_token (Run.matcher_token v)
-                                          )
-                                      | Alt (9, v) ->
-                                          `Any (
-                                            Run.trans_token (Run.matcher_token v)
-                                          )
-                                      | Alt (10, v) ->
-                                          `Num (
-                                            Run.trans_token (Run.matcher_token v)
-                                          )
-                                      | Alt (11, v) ->
-                                          `Bool (
-                                            Run.trans_token (Run.matcher_token v)
-                                          )
-                                      | Alt (12, v) ->
-                                          `Str (
-                                            Run.trans_token (Run.matcher_token v)
-                                          )
-                                      | Alt (13, v) ->
-                                          `Symb (
-                                            Run.trans_token (Run.matcher_token v)
-                                          )
-                                      | Alt (14, v) ->
-                                          `Export (
-                                            Run.trans_token (Run.matcher_token v)
-                                          )
-                                      | Alt (15, v) ->
-                                          `Obj (
-                                            Run.trans_token (Run.matcher_token v)
-                                          )
-                                      | Alt (16, v) ->
-                                          `New (
-                                            Run.trans_token (Run.matcher_token v)
-                                          )
-                                      | Alt (17, v) ->
-                                          `Choice_get (
+                                          `Choice_decl (
                                             (match v with
                                             | Alt (0, v) ->
-                                                `Get (
+                                                `Decl (
                                                   Run.trans_token (Run.matcher_token v)
                                                 )
                                             | Alt (1, v) ->
-                                                `Set (
+                                                `Name (
                                                   Run.trans_token (Run.matcher_token v)
                                                 )
                                             | Alt (2, v) ->
-                                                `Async (
+                                                `Type (
                                                   Run.trans_token (Run.matcher_token v)
                                                 )
                                             | Alt (3, v) ->
-                                                `Static (
+                                                `Public (
                                                   Run.trans_token (Run.matcher_token v)
                                                 )
                                             | Alt (4, v) ->
-                                                `Export (
+                                                `Priv (
                                                   Run.trans_token (Run.matcher_token v)
                                                 )
                                             | Alt (5, v) ->
-                                                `Let (
+                                                `Prot (
                                                   Run.trans_token (Run.matcher_token v)
+                                                )
+                                            | Alt (6, v) ->
+                                                `Over (
+                                                  Run.trans_token (Run.matcher_token v)
+                                                )
+                                            | Alt (7, v) ->
+                                                `Read (
+                                                  Run.trans_token (Run.matcher_token v)
+                                                )
+                                            | Alt (8, v) ->
+                                                `Module (
+                                                  Run.trans_token (Run.matcher_token v)
+                                                )
+                                            | Alt (9, v) ->
+                                                `Any (
+                                                  Run.trans_token (Run.matcher_token v)
+                                                )
+                                            | Alt (10, v) ->
+                                                `Num (
+                                                  Run.trans_token (Run.matcher_token v)
+                                                )
+                                            | Alt (11, v) ->
+                                                `Bool (
+                                                  Run.trans_token (Run.matcher_token v)
+                                                )
+                                            | Alt (12, v) ->
+                                                `Str (
+                                                  Run.trans_token (Run.matcher_token v)
+                                                )
+                                            | Alt (13, v) ->
+                                                `Symb (
+                                                  Run.trans_token (Run.matcher_token v)
+                                                )
+                                            | Alt (14, v) ->
+                                                `Export (
+                                                  Run.trans_token (Run.matcher_token v)
+                                                )
+                                            | Alt (15, v) ->
+                                                `Obj (
+                                                  Run.trans_token (Run.matcher_token v)
+                                                )
+                                            | Alt (16, v) ->
+                                                `New (
+                                                  Run.trans_token (Run.matcher_token v)
+                                                )
+                                            | Alt (17, v) ->
+                                                `Choice_get (
+                                                  (match v with
+                                                  | Alt (0, v) ->
+                                                      `Get (
+                                                        Run.trans_token (Run.matcher_token v)
+                                                      )
+                                                  | Alt (1, v) ->
+                                                      `Set (
+                                                        Run.trans_token (Run.matcher_token v)
+                                                      )
+                                                  | Alt (2, v) ->
+                                                      `Async (
+                                                        Run.trans_token (Run.matcher_token v)
+                                                      )
+                                                  | Alt (3, v) ->
+                                                      `Await (
+                                                        Run.trans_token (Run.matcher_token v)
+                                                      )
+                                                  | Alt (4, v) ->
+                                                      `Static (
+                                                        Run.trans_token (Run.matcher_token v)
+                                                      )
+                                                  | Alt (5, v) ->
+                                                      `Export (
+                                                        Run.trans_token (Run.matcher_token v)
+                                                      )
+                                                  | Alt (6, v) ->
+                                                      `Let (
+                                                        Run.trans_token (Run.matcher_token v)
+                                                      )
+                                                  | _ -> assert false
+                                                  )
                                                 )
                                             | _ -> assert false
                                             )
+                                          )
+                                      | Alt (1, v) ->
+                                          `Using (
+                                            Run.trans_token (Run.matcher_token v)
                                           )
                                       | _ -> assert false
                                       )
@@ -8746,105 +9010,119 @@ and trans_object_ ((kind, body) : mt) : CST.object_ =
                                                 trans_identifier (Run.matcher_token v)
                                               )
                                           | Alt (1, v) ->
-                                              `Choice_decl (
+                                              `Choice_choice_decl (
                                                 (match v with
                                                 | Alt (0, v) ->
-                                                    `Decl (
-                                                      Run.trans_token (Run.matcher_token v)
-                                                    )
-                                                | Alt (1, v) ->
-                                                    `Name (
-                                                      Run.trans_token (Run.matcher_token v)
-                                                    )
-                                                | Alt (2, v) ->
-                                                    `Type (
-                                                      Run.trans_token (Run.matcher_token v)
-                                                    )
-                                                | Alt (3, v) ->
-                                                    `Public (
-                                                      Run.trans_token (Run.matcher_token v)
-                                                    )
-                                                | Alt (4, v) ->
-                                                    `Priv (
-                                                      Run.trans_token (Run.matcher_token v)
-                                                    )
-                                                | Alt (5, v) ->
-                                                    `Prot (
-                                                      Run.trans_token (Run.matcher_token v)
-                                                    )
-                                                | Alt (6, v) ->
-                                                    `Over (
-                                                      Run.trans_token (Run.matcher_token v)
-                                                    )
-                                                | Alt (7, v) ->
-                                                    `Read (
-                                                      Run.trans_token (Run.matcher_token v)
-                                                    )
-                                                | Alt (8, v) ->
-                                                    `Module (
-                                                      Run.trans_token (Run.matcher_token v)
-                                                    )
-                                                | Alt (9, v) ->
-                                                    `Any (
-                                                      Run.trans_token (Run.matcher_token v)
-                                                    )
-                                                | Alt (10, v) ->
-                                                    `Num (
-                                                      Run.trans_token (Run.matcher_token v)
-                                                    )
-                                                | Alt (11, v) ->
-                                                    `Bool (
-                                                      Run.trans_token (Run.matcher_token v)
-                                                    )
-                                                | Alt (12, v) ->
-                                                    `Str (
-                                                      Run.trans_token (Run.matcher_token v)
-                                                    )
-                                                | Alt (13, v) ->
-                                                    `Symb (
-                                                      Run.trans_token (Run.matcher_token v)
-                                                    )
-                                                | Alt (14, v) ->
-                                                    `Export (
-                                                      Run.trans_token (Run.matcher_token v)
-                                                    )
-                                                | Alt (15, v) ->
-                                                    `Obj (
-                                                      Run.trans_token (Run.matcher_token v)
-                                                    )
-                                                | Alt (16, v) ->
-                                                    `New (
-                                                      Run.trans_token (Run.matcher_token v)
-                                                    )
-                                                | Alt (17, v) ->
-                                                    `Choice_get (
+                                                    `Choice_decl (
                                                       (match v with
                                                       | Alt (0, v) ->
-                                                          `Get (
+                                                          `Decl (
                                                             Run.trans_token (Run.matcher_token v)
                                                           )
                                                       | Alt (1, v) ->
-                                                          `Set (
+                                                          `Name (
                                                             Run.trans_token (Run.matcher_token v)
                                                           )
                                                       | Alt (2, v) ->
-                                                          `Async (
+                                                          `Type (
                                                             Run.trans_token (Run.matcher_token v)
                                                           )
                                                       | Alt (3, v) ->
-                                                          `Static (
+                                                          `Public (
                                                             Run.trans_token (Run.matcher_token v)
                                                           )
                                                       | Alt (4, v) ->
-                                                          `Export (
+                                                          `Priv (
                                                             Run.trans_token (Run.matcher_token v)
                                                           )
                                                       | Alt (5, v) ->
-                                                          `Let (
+                                                          `Prot (
                                                             Run.trans_token (Run.matcher_token v)
+                                                          )
+                                                      | Alt (6, v) ->
+                                                          `Over (
+                                                            Run.trans_token (Run.matcher_token v)
+                                                          )
+                                                      | Alt (7, v) ->
+                                                          `Read (
+                                                            Run.trans_token (Run.matcher_token v)
+                                                          )
+                                                      | Alt (8, v) ->
+                                                          `Module (
+                                                            Run.trans_token (Run.matcher_token v)
+                                                          )
+                                                      | Alt (9, v) ->
+                                                          `Any (
+                                                            Run.trans_token (Run.matcher_token v)
+                                                          )
+                                                      | Alt (10, v) ->
+                                                          `Num (
+                                                            Run.trans_token (Run.matcher_token v)
+                                                          )
+                                                      | Alt (11, v) ->
+                                                          `Bool (
+                                                            Run.trans_token (Run.matcher_token v)
+                                                          )
+                                                      | Alt (12, v) ->
+                                                          `Str (
+                                                            Run.trans_token (Run.matcher_token v)
+                                                          )
+                                                      | Alt (13, v) ->
+                                                          `Symb (
+                                                            Run.trans_token (Run.matcher_token v)
+                                                          )
+                                                      | Alt (14, v) ->
+                                                          `Export (
+                                                            Run.trans_token (Run.matcher_token v)
+                                                          )
+                                                      | Alt (15, v) ->
+                                                          `Obj (
+                                                            Run.trans_token (Run.matcher_token v)
+                                                          )
+                                                      | Alt (16, v) ->
+                                                          `New (
+                                                            Run.trans_token (Run.matcher_token v)
+                                                          )
+                                                      | Alt (17, v) ->
+                                                          `Choice_get (
+                                                            (match v with
+                                                            | Alt (0, v) ->
+                                                                `Get (
+                                                                  Run.trans_token (Run.matcher_token v)
+                                                                )
+                                                            | Alt (1, v) ->
+                                                                `Set (
+                                                                  Run.trans_token (Run.matcher_token v)
+                                                                )
+                                                            | Alt (2, v) ->
+                                                                `Async (
+                                                                  Run.trans_token (Run.matcher_token v)
+                                                                )
+                                                            | Alt (3, v) ->
+                                                                `Await (
+                                                                  Run.trans_token (Run.matcher_token v)
+                                                                )
+                                                            | Alt (4, v) ->
+                                                                `Static (
+                                                                  Run.trans_token (Run.matcher_token v)
+                                                                )
+                                                            | Alt (5, v) ->
+                                                                `Export (
+                                                                  Run.trans_token (Run.matcher_token v)
+                                                                )
+                                                            | Alt (6, v) ->
+                                                                `Let (
+                                                                  Run.trans_token (Run.matcher_token v)
+                                                                )
+                                                            | _ -> assert false
+                                                            )
                                                           )
                                                       | _ -> assert false
                                                       )
+                                                    )
+                                                | Alt (1, v) ->
+                                                    `Using (
+                                                      Run.trans_token (Run.matcher_token v)
                                                     )
                                                 | _ -> assert false
                                                 )
@@ -8881,108 +9159,122 @@ and trans_object_assignment_pattern ((kind, body) : mt) : CST.object_assignment_
           (
             (match v0 with
             | Alt (0, v) ->
-                `Choice_choice_decl (
+                `Choice_choice_choice_decl (
                   (match v with
                   | Alt (0, v) ->
-                      `Choice_decl (
+                      `Choice_choice_decl (
                         (match v with
                         | Alt (0, v) ->
-                            `Decl (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (1, v) ->
-                            `Name (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (2, v) ->
-                            `Type (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (3, v) ->
-                            `Public (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (4, v) ->
-                            `Priv (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (5, v) ->
-                            `Prot (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (6, v) ->
-                            `Over (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (7, v) ->
-                            `Read (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (8, v) ->
-                            `Module (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (9, v) ->
-                            `Any (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (10, v) ->
-                            `Num (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (11, v) ->
-                            `Bool (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (12, v) ->
-                            `Str (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (13, v) ->
-                            `Symb (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (14, v) ->
-                            `Export (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (15, v) ->
-                            `Obj (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (16, v) ->
-                            `New (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (17, v) ->
-                            `Choice_get (
+                            `Choice_decl (
                               (match v with
                               | Alt (0, v) ->
-                                  `Get (
+                                  `Decl (
                                     Run.trans_token (Run.matcher_token v)
                                   )
                               | Alt (1, v) ->
-                                  `Set (
+                                  `Name (
                                     Run.trans_token (Run.matcher_token v)
                                   )
                               | Alt (2, v) ->
-                                  `Async (
+                                  `Type (
                                     Run.trans_token (Run.matcher_token v)
                                   )
                               | Alt (3, v) ->
-                                  `Static (
+                                  `Public (
                                     Run.trans_token (Run.matcher_token v)
                                   )
                               | Alt (4, v) ->
-                                  `Export (
+                                  `Priv (
                                     Run.trans_token (Run.matcher_token v)
                                   )
                               | Alt (5, v) ->
-                                  `Let (
+                                  `Prot (
                                     Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (6, v) ->
+                                  `Over (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (7, v) ->
+                                  `Read (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (8, v) ->
+                                  `Module (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (9, v) ->
+                                  `Any (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (10, v) ->
+                                  `Num (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (11, v) ->
+                                  `Bool (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (12, v) ->
+                                  `Str (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (13, v) ->
+                                  `Symb (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (14, v) ->
+                                  `Export (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (15, v) ->
+                                  `Obj (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (16, v) ->
+                                  `New (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (17, v) ->
+                                  `Choice_get (
+                                    (match v with
+                                    | Alt (0, v) ->
+                                        `Get (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (1, v) ->
+                                        `Set (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (2, v) ->
+                                        `Async (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (3, v) ->
+                                        `Await (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (4, v) ->
+                                        `Static (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (5, v) ->
+                                        `Export (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (6, v) ->
+                                        `Let (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | _ -> assert false
+                                    )
                                   )
                               | _ -> assert false
                               )
+                            )
+                        | Alt (1, v) ->
+                            `Using (
+                              Run.trans_token (Run.matcher_token v)
                             )
                         | _ -> assert false
                         )
@@ -9043,105 +9335,119 @@ and trans_object_pattern ((kind, body) : mt) : CST.object_pattern =
                                       trans_identifier (Run.matcher_token v)
                                     )
                                 | Alt (1, v) ->
-                                    `Choice_decl (
+                                    `Choice_choice_decl (
                                       (match v with
                                       | Alt (0, v) ->
-                                          `Decl (
-                                            Run.trans_token (Run.matcher_token v)
-                                          )
-                                      | Alt (1, v) ->
-                                          `Name (
-                                            Run.trans_token (Run.matcher_token v)
-                                          )
-                                      | Alt (2, v) ->
-                                          `Type (
-                                            Run.trans_token (Run.matcher_token v)
-                                          )
-                                      | Alt (3, v) ->
-                                          `Public (
-                                            Run.trans_token (Run.matcher_token v)
-                                          )
-                                      | Alt (4, v) ->
-                                          `Priv (
-                                            Run.trans_token (Run.matcher_token v)
-                                          )
-                                      | Alt (5, v) ->
-                                          `Prot (
-                                            Run.trans_token (Run.matcher_token v)
-                                          )
-                                      | Alt (6, v) ->
-                                          `Over (
-                                            Run.trans_token (Run.matcher_token v)
-                                          )
-                                      | Alt (7, v) ->
-                                          `Read (
-                                            Run.trans_token (Run.matcher_token v)
-                                          )
-                                      | Alt (8, v) ->
-                                          `Module (
-                                            Run.trans_token (Run.matcher_token v)
-                                          )
-                                      | Alt (9, v) ->
-                                          `Any (
-                                            Run.trans_token (Run.matcher_token v)
-                                          )
-                                      | Alt (10, v) ->
-                                          `Num (
-                                            Run.trans_token (Run.matcher_token v)
-                                          )
-                                      | Alt (11, v) ->
-                                          `Bool (
-                                            Run.trans_token (Run.matcher_token v)
-                                          )
-                                      | Alt (12, v) ->
-                                          `Str (
-                                            Run.trans_token (Run.matcher_token v)
-                                          )
-                                      | Alt (13, v) ->
-                                          `Symb (
-                                            Run.trans_token (Run.matcher_token v)
-                                          )
-                                      | Alt (14, v) ->
-                                          `Export (
-                                            Run.trans_token (Run.matcher_token v)
-                                          )
-                                      | Alt (15, v) ->
-                                          `Obj (
-                                            Run.trans_token (Run.matcher_token v)
-                                          )
-                                      | Alt (16, v) ->
-                                          `New (
-                                            Run.trans_token (Run.matcher_token v)
-                                          )
-                                      | Alt (17, v) ->
-                                          `Choice_get (
+                                          `Choice_decl (
                                             (match v with
                                             | Alt (0, v) ->
-                                                `Get (
+                                                `Decl (
                                                   Run.trans_token (Run.matcher_token v)
                                                 )
                                             | Alt (1, v) ->
-                                                `Set (
+                                                `Name (
                                                   Run.trans_token (Run.matcher_token v)
                                                 )
                                             | Alt (2, v) ->
-                                                `Async (
+                                                `Type (
                                                   Run.trans_token (Run.matcher_token v)
                                                 )
                                             | Alt (3, v) ->
-                                                `Static (
+                                                `Public (
                                                   Run.trans_token (Run.matcher_token v)
                                                 )
                                             | Alt (4, v) ->
-                                                `Export (
+                                                `Priv (
                                                   Run.trans_token (Run.matcher_token v)
                                                 )
                                             | Alt (5, v) ->
-                                                `Let (
+                                                `Prot (
                                                   Run.trans_token (Run.matcher_token v)
+                                                )
+                                            | Alt (6, v) ->
+                                                `Over (
+                                                  Run.trans_token (Run.matcher_token v)
+                                                )
+                                            | Alt (7, v) ->
+                                                `Read (
+                                                  Run.trans_token (Run.matcher_token v)
+                                                )
+                                            | Alt (8, v) ->
+                                                `Module (
+                                                  Run.trans_token (Run.matcher_token v)
+                                                )
+                                            | Alt (9, v) ->
+                                                `Any (
+                                                  Run.trans_token (Run.matcher_token v)
+                                                )
+                                            | Alt (10, v) ->
+                                                `Num (
+                                                  Run.trans_token (Run.matcher_token v)
+                                                )
+                                            | Alt (11, v) ->
+                                                `Bool (
+                                                  Run.trans_token (Run.matcher_token v)
+                                                )
+                                            | Alt (12, v) ->
+                                                `Str (
+                                                  Run.trans_token (Run.matcher_token v)
+                                                )
+                                            | Alt (13, v) ->
+                                                `Symb (
+                                                  Run.trans_token (Run.matcher_token v)
+                                                )
+                                            | Alt (14, v) ->
+                                                `Export (
+                                                  Run.trans_token (Run.matcher_token v)
+                                                )
+                                            | Alt (15, v) ->
+                                                `Obj (
+                                                  Run.trans_token (Run.matcher_token v)
+                                                )
+                                            | Alt (16, v) ->
+                                                `New (
+                                                  Run.trans_token (Run.matcher_token v)
+                                                )
+                                            | Alt (17, v) ->
+                                                `Choice_get (
+                                                  (match v with
+                                                  | Alt (0, v) ->
+                                                      `Get (
+                                                        Run.trans_token (Run.matcher_token v)
+                                                      )
+                                                  | Alt (1, v) ->
+                                                      `Set (
+                                                        Run.trans_token (Run.matcher_token v)
+                                                      )
+                                                  | Alt (2, v) ->
+                                                      `Async (
+                                                        Run.trans_token (Run.matcher_token v)
+                                                      )
+                                                  | Alt (3, v) ->
+                                                      `Await (
+                                                        Run.trans_token (Run.matcher_token v)
+                                                      )
+                                                  | Alt (4, v) ->
+                                                      `Static (
+                                                        Run.trans_token (Run.matcher_token v)
+                                                      )
+                                                  | Alt (5, v) ->
+                                                      `Export (
+                                                        Run.trans_token (Run.matcher_token v)
+                                                      )
+                                                  | Alt (6, v) ->
+                                                      `Let (
+                                                        Run.trans_token (Run.matcher_token v)
+                                                      )
+                                                  | _ -> assert false
+                                                  )
                                                 )
                                             | _ -> assert false
                                             )
+                                          )
+                                      | Alt (1, v) ->
+                                          `Using (
+                                            Run.trans_token (Run.matcher_token v)
                                           )
                                       | _ -> assert false
                                       )
@@ -9183,105 +9489,119 @@ and trans_object_pattern ((kind, body) : mt) : CST.object_pattern =
                                                 trans_identifier (Run.matcher_token v)
                                               )
                                           | Alt (1, v) ->
-                                              `Choice_decl (
+                                              `Choice_choice_decl (
                                                 (match v with
                                                 | Alt (0, v) ->
-                                                    `Decl (
-                                                      Run.trans_token (Run.matcher_token v)
-                                                    )
-                                                | Alt (1, v) ->
-                                                    `Name (
-                                                      Run.trans_token (Run.matcher_token v)
-                                                    )
-                                                | Alt (2, v) ->
-                                                    `Type (
-                                                      Run.trans_token (Run.matcher_token v)
-                                                    )
-                                                | Alt (3, v) ->
-                                                    `Public (
-                                                      Run.trans_token (Run.matcher_token v)
-                                                    )
-                                                | Alt (4, v) ->
-                                                    `Priv (
-                                                      Run.trans_token (Run.matcher_token v)
-                                                    )
-                                                | Alt (5, v) ->
-                                                    `Prot (
-                                                      Run.trans_token (Run.matcher_token v)
-                                                    )
-                                                | Alt (6, v) ->
-                                                    `Over (
-                                                      Run.trans_token (Run.matcher_token v)
-                                                    )
-                                                | Alt (7, v) ->
-                                                    `Read (
-                                                      Run.trans_token (Run.matcher_token v)
-                                                    )
-                                                | Alt (8, v) ->
-                                                    `Module (
-                                                      Run.trans_token (Run.matcher_token v)
-                                                    )
-                                                | Alt (9, v) ->
-                                                    `Any (
-                                                      Run.trans_token (Run.matcher_token v)
-                                                    )
-                                                | Alt (10, v) ->
-                                                    `Num (
-                                                      Run.trans_token (Run.matcher_token v)
-                                                    )
-                                                | Alt (11, v) ->
-                                                    `Bool (
-                                                      Run.trans_token (Run.matcher_token v)
-                                                    )
-                                                | Alt (12, v) ->
-                                                    `Str (
-                                                      Run.trans_token (Run.matcher_token v)
-                                                    )
-                                                | Alt (13, v) ->
-                                                    `Symb (
-                                                      Run.trans_token (Run.matcher_token v)
-                                                    )
-                                                | Alt (14, v) ->
-                                                    `Export (
-                                                      Run.trans_token (Run.matcher_token v)
-                                                    )
-                                                | Alt (15, v) ->
-                                                    `Obj (
-                                                      Run.trans_token (Run.matcher_token v)
-                                                    )
-                                                | Alt (16, v) ->
-                                                    `New (
-                                                      Run.trans_token (Run.matcher_token v)
-                                                    )
-                                                | Alt (17, v) ->
-                                                    `Choice_get (
+                                                    `Choice_decl (
                                                       (match v with
                                                       | Alt (0, v) ->
-                                                          `Get (
+                                                          `Decl (
                                                             Run.trans_token (Run.matcher_token v)
                                                           )
                                                       | Alt (1, v) ->
-                                                          `Set (
+                                                          `Name (
                                                             Run.trans_token (Run.matcher_token v)
                                                           )
                                                       | Alt (2, v) ->
-                                                          `Async (
+                                                          `Type (
                                                             Run.trans_token (Run.matcher_token v)
                                                           )
                                                       | Alt (3, v) ->
-                                                          `Static (
+                                                          `Public (
                                                             Run.trans_token (Run.matcher_token v)
                                                           )
                                                       | Alt (4, v) ->
-                                                          `Export (
+                                                          `Priv (
                                                             Run.trans_token (Run.matcher_token v)
                                                           )
                                                       | Alt (5, v) ->
-                                                          `Let (
+                                                          `Prot (
                                                             Run.trans_token (Run.matcher_token v)
+                                                          )
+                                                      | Alt (6, v) ->
+                                                          `Over (
+                                                            Run.trans_token (Run.matcher_token v)
+                                                          )
+                                                      | Alt (7, v) ->
+                                                          `Read (
+                                                            Run.trans_token (Run.matcher_token v)
+                                                          )
+                                                      | Alt (8, v) ->
+                                                          `Module (
+                                                            Run.trans_token (Run.matcher_token v)
+                                                          )
+                                                      | Alt (9, v) ->
+                                                          `Any (
+                                                            Run.trans_token (Run.matcher_token v)
+                                                          )
+                                                      | Alt (10, v) ->
+                                                          `Num (
+                                                            Run.trans_token (Run.matcher_token v)
+                                                          )
+                                                      | Alt (11, v) ->
+                                                          `Bool (
+                                                            Run.trans_token (Run.matcher_token v)
+                                                          )
+                                                      | Alt (12, v) ->
+                                                          `Str (
+                                                            Run.trans_token (Run.matcher_token v)
+                                                          )
+                                                      | Alt (13, v) ->
+                                                          `Symb (
+                                                            Run.trans_token (Run.matcher_token v)
+                                                          )
+                                                      | Alt (14, v) ->
+                                                          `Export (
+                                                            Run.trans_token (Run.matcher_token v)
+                                                          )
+                                                      | Alt (15, v) ->
+                                                          `Obj (
+                                                            Run.trans_token (Run.matcher_token v)
+                                                          )
+                                                      | Alt (16, v) ->
+                                                          `New (
+                                                            Run.trans_token (Run.matcher_token v)
+                                                          )
+                                                      | Alt (17, v) ->
+                                                          `Choice_get (
+                                                            (match v with
+                                                            | Alt (0, v) ->
+                                                                `Get (
+                                                                  Run.trans_token (Run.matcher_token v)
+                                                                )
+                                                            | Alt (1, v) ->
+                                                                `Set (
+                                                                  Run.trans_token (Run.matcher_token v)
+                                                                )
+                                                            | Alt (2, v) ->
+                                                                `Async (
+                                                                  Run.trans_token (Run.matcher_token v)
+                                                                )
+                                                            | Alt (3, v) ->
+                                                                `Await (
+                                                                  Run.trans_token (Run.matcher_token v)
+                                                                )
+                                                            | Alt (4, v) ->
+                                                                `Static (
+                                                                  Run.trans_token (Run.matcher_token v)
+                                                                )
+                                                            | Alt (5, v) ->
+                                                                `Export (
+                                                                  Run.trans_token (Run.matcher_token v)
+                                                                )
+                                                            | Alt (6, v) ->
+                                                                `Let (
+                                                                  Run.trans_token (Run.matcher_token v)
+                                                                )
+                                                            | _ -> assert false
+                                                            )
                                                           )
                                                       | _ -> assert false
                                                       )
+                                                    )
+                                                | Alt (1, v) ->
+                                                    `Using (
+                                                      Run.trans_token (Run.matcher_token v)
                                                     )
                                                 | _ -> assert false
                                                 )
@@ -9739,6 +10059,192 @@ and trans_pattern ((kind, body) : mt) : CST.pattern =
                               )
                             )
                         | Alt (3, v) ->
+                            `Choice_choice_decl (
+                              (match v with
+                              | Alt (0, v) ->
+                                  `Choice_decl (
+                                    (match v with
+                                    | Alt (0, v) ->
+                                        `Decl (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (1, v) ->
+                                        `Name (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (2, v) ->
+                                        `Type (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (3, v) ->
+                                        `Public (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (4, v) ->
+                                        `Priv (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (5, v) ->
+                                        `Prot (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (6, v) ->
+                                        `Over (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (7, v) ->
+                                        `Read (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (8, v) ->
+                                        `Module (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (9, v) ->
+                                        `Any (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (10, v) ->
+                                        `Num (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (11, v) ->
+                                        `Bool (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (12, v) ->
+                                        `Str (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (13, v) ->
+                                        `Symb (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (14, v) ->
+                                        `Export (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (15, v) ->
+                                        `Obj (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (16, v) ->
+                                        `New (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (17, v) ->
+                                        `Choice_get (
+                                          (match v with
+                                          | Alt (0, v) ->
+                                              `Get (
+                                                Run.trans_token (Run.matcher_token v)
+                                              )
+                                          | Alt (1, v) ->
+                                              `Set (
+                                                Run.trans_token (Run.matcher_token v)
+                                              )
+                                          | Alt (2, v) ->
+                                              `Async (
+                                                Run.trans_token (Run.matcher_token v)
+                                              )
+                                          | Alt (3, v) ->
+                                              `Await (
+                                                Run.trans_token (Run.matcher_token v)
+                                              )
+                                          | Alt (4, v) ->
+                                              `Static (
+                                                Run.trans_token (Run.matcher_token v)
+                                              )
+                                          | Alt (5, v) ->
+                                              `Export (
+                                                Run.trans_token (Run.matcher_token v)
+                                              )
+                                          | Alt (6, v) ->
+                                              `Let (
+                                                Run.trans_token (Run.matcher_token v)
+                                              )
+                                          | _ -> assert false
+                                          )
+                                        )
+                                    | _ -> assert false
+                                    )
+                                  )
+                              | Alt (1, v) ->
+                                  `Using (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | _ -> assert false
+                              )
+                            )
+                        | Alt (4, v) ->
+                            `Dest_pat (
+                              trans_destructuring_pattern (Run.matcher_token v)
+                            )
+                        | _ -> assert false
+                        )
+                      )
+                  | Alt (1, v) ->
+                      `Non_null_exp (
+                        trans_non_null_expression (Run.matcher_token v)
+                      )
+                  | _ -> assert false
+                  )
+                )
+            | Alt (1, v) ->
+                `Rest_pat (
+                  trans_rest_pattern (Run.matcher_token v)
+                )
+            | _ -> assert false
+            )
+          )
+      | Alt (1, v) ->
+          `Semg_ellips (
+            trans_semgrep_ellipsis (Run.matcher_token v)
+          )
+      | _ -> assert false
+      )
+  | Leaf _ -> assert false
+
+and trans_primary_expression ((kind, body) : mt) : CST.primary_expression =
+  match body with
+  | Children v ->
+      (match v with
+      | Alt (0, v) ->
+          `Choice_choice_subs_exp (
+            (match v with
+            | Alt (0, v) ->
+                `Choice_subs_exp (
+                  (match v with
+                  | Alt (0, v) ->
+                      `Subs_exp (
+                        trans_subscript_expression (Run.matcher_token v)
+                      )
+                  | Alt (1, v) ->
+                      `Member_exp (
+                        trans_member_expression (Run.matcher_token v)
+                      )
+                  | Alt (2, v) ->
+                      `Paren_exp (
+                        trans_parenthesized_expression (Run.matcher_token v)
+                      )
+                  | Alt (3, v) ->
+                      `Choice_unde (
+                        (match v with
+                        | Alt (0, v) ->
+                            `Unde (
+                              trans_undefined (Run.matcher_token v)
+                            )
+                        | Alt (1, v) ->
+                            `Id (
+                              trans_identifier (Run.matcher_token v)
+                            )
+                        | _ -> assert false
+                        )
+                      )
+                  | Alt (4, v) ->
+                      `Choice_choice_decl (
+                        (match v with
+                        | Alt (0, v) ->
                             `Choice_decl (
                               (match v with
                               | Alt (0, v) ->
@@ -9825,14 +10331,18 @@ and trans_pattern ((kind, body) : mt) : CST.pattern =
                                           Run.trans_token (Run.matcher_token v)
                                         )
                                     | Alt (3, v) ->
-                                        `Static (
+                                        `Await (
                                           Run.trans_token (Run.matcher_token v)
                                         )
                                     | Alt (4, v) ->
-                                        `Export (
+                                        `Static (
                                           Run.trans_token (Run.matcher_token v)
                                         )
                                     | Alt (5, v) ->
+                                        `Export (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (6, v) ->
                                         `Let (
                                           Run.trans_token (Run.matcher_token v)
                                         )
@@ -9842,171 +10352,9 @@ and trans_pattern ((kind, body) : mt) : CST.pattern =
                               | _ -> assert false
                               )
                             )
-                        | Alt (4, v) ->
-                            `Dest_pat (
-                              trans_destructuring_pattern (Run.matcher_token v)
-                            )
-                        | _ -> assert false
-                        )
-                      )
-                  | Alt (1, v) ->
-                      `Non_null_exp (
-                        trans_non_null_expression (Run.matcher_token v)
-                      )
-                  | _ -> assert false
-                  )
-                )
-            | Alt (1, v) ->
-                `Rest_pat (
-                  trans_rest_pattern (Run.matcher_token v)
-                )
-            | _ -> assert false
-            )
-          )
-      | Alt (1, v) ->
-          `Semg_ellips (
-            trans_semgrep_ellipsis (Run.matcher_token v)
-          )
-      | _ -> assert false
-      )
-  | Leaf _ -> assert false
-
-and trans_primary_expression ((kind, body) : mt) : CST.primary_expression =
-  match body with
-  | Children v ->
-      (match v with
-      | Alt (0, v) ->
-          `Choice_choice_subs_exp (
-            (match v with
-            | Alt (0, v) ->
-                `Choice_subs_exp (
-                  (match v with
-                  | Alt (0, v) ->
-                      `Subs_exp (
-                        trans_subscript_expression (Run.matcher_token v)
-                      )
-                  | Alt (1, v) ->
-                      `Member_exp (
-                        trans_member_expression (Run.matcher_token v)
-                      )
-                  | Alt (2, v) ->
-                      `Paren_exp (
-                        trans_parenthesized_expression (Run.matcher_token v)
-                      )
-                  | Alt (3, v) ->
-                      `Choice_unde (
-                        (match v with
-                        | Alt (0, v) ->
-                            `Unde (
-                              trans_undefined (Run.matcher_token v)
-                            )
                         | Alt (1, v) ->
-                            `Id (
-                              trans_identifier (Run.matcher_token v)
-                            )
-                        | _ -> assert false
-                        )
-                      )
-                  | Alt (4, v) ->
-                      `Choice_decl (
-                        (match v with
-                        | Alt (0, v) ->
-                            `Decl (
+                            `Using (
                               Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (1, v) ->
-                            `Name (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (2, v) ->
-                            `Type (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (3, v) ->
-                            `Public (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (4, v) ->
-                            `Priv (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (5, v) ->
-                            `Prot (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (6, v) ->
-                            `Over (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (7, v) ->
-                            `Read (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (8, v) ->
-                            `Module (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (9, v) ->
-                            `Any (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (10, v) ->
-                            `Num (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (11, v) ->
-                            `Bool (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (12, v) ->
-                            `Str (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (13, v) ->
-                            `Symb (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (14, v) ->
-                            `Export (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (15, v) ->
-                            `Obj (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (16, v) ->
-                            `New (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (17, v) ->
-                            `Choice_get (
-                              (match v with
-                              | Alt (0, v) ->
-                                  `Get (
-                                    Run.trans_token (Run.matcher_token v)
-                                  )
-                              | Alt (1, v) ->
-                                  `Set (
-                                    Run.trans_token (Run.matcher_token v)
-                                  )
-                              | Alt (2, v) ->
-                                  `Async (
-                                    Run.trans_token (Run.matcher_token v)
-                                  )
-                              | Alt (3, v) ->
-                                  `Static (
-                                    Run.trans_token (Run.matcher_token v)
-                                  )
-                              | Alt (4, v) ->
-                                  `Export (
-                                    Run.trans_token (Run.matcher_token v)
-                                  )
-                              | Alt (5, v) ->
-                                  `Let (
-                                    Run.trans_token (Run.matcher_token v)
-                                  )
-                              | _ -> assert false
-                              )
                             )
                         | _ -> assert false
                         )
@@ -10205,105 +10553,119 @@ and trans_property_name ((kind, body) : mt) : CST.property_name =
                   trans_identifier (Run.matcher_token v)
                 )
             | Alt (1, v) ->
-                `Choice_decl (
+                `Choice_choice_decl (
                   (match v with
                   | Alt (0, v) ->
-                      `Decl (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (1, v) ->
-                      `Name (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (2, v) ->
-                      `Type (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (3, v) ->
-                      `Public (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (4, v) ->
-                      `Priv (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (5, v) ->
-                      `Prot (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (6, v) ->
-                      `Over (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (7, v) ->
-                      `Read (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (8, v) ->
-                      `Module (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (9, v) ->
-                      `Any (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (10, v) ->
-                      `Num (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (11, v) ->
-                      `Bool (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (12, v) ->
-                      `Str (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (13, v) ->
-                      `Symb (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (14, v) ->
-                      `Export (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (15, v) ->
-                      `Obj (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (16, v) ->
-                      `New (
-                        Run.trans_token (Run.matcher_token v)
-                      )
-                  | Alt (17, v) ->
-                      `Choice_get (
+                      `Choice_decl (
                         (match v with
                         | Alt (0, v) ->
-                            `Get (
+                            `Decl (
                               Run.trans_token (Run.matcher_token v)
                             )
                         | Alt (1, v) ->
-                            `Set (
+                            `Name (
                               Run.trans_token (Run.matcher_token v)
                             )
                         | Alt (2, v) ->
-                            `Async (
+                            `Type (
                               Run.trans_token (Run.matcher_token v)
                             )
                         | Alt (3, v) ->
-                            `Static (
+                            `Public (
                               Run.trans_token (Run.matcher_token v)
                             )
                         | Alt (4, v) ->
-                            `Export (
+                            `Priv (
                               Run.trans_token (Run.matcher_token v)
                             )
                         | Alt (5, v) ->
-                            `Let (
+                            `Prot (
                               Run.trans_token (Run.matcher_token v)
+                            )
+                        | Alt (6, v) ->
+                            `Over (
+                              Run.trans_token (Run.matcher_token v)
+                            )
+                        | Alt (7, v) ->
+                            `Read (
+                              Run.trans_token (Run.matcher_token v)
+                            )
+                        | Alt (8, v) ->
+                            `Module (
+                              Run.trans_token (Run.matcher_token v)
+                            )
+                        | Alt (9, v) ->
+                            `Any (
+                              Run.trans_token (Run.matcher_token v)
+                            )
+                        | Alt (10, v) ->
+                            `Num (
+                              Run.trans_token (Run.matcher_token v)
+                            )
+                        | Alt (11, v) ->
+                            `Bool (
+                              Run.trans_token (Run.matcher_token v)
+                            )
+                        | Alt (12, v) ->
+                            `Str (
+                              Run.trans_token (Run.matcher_token v)
+                            )
+                        | Alt (13, v) ->
+                            `Symb (
+                              Run.trans_token (Run.matcher_token v)
+                            )
+                        | Alt (14, v) ->
+                            `Export (
+                              Run.trans_token (Run.matcher_token v)
+                            )
+                        | Alt (15, v) ->
+                            `Obj (
+                              Run.trans_token (Run.matcher_token v)
+                            )
+                        | Alt (16, v) ->
+                            `New (
+                              Run.trans_token (Run.matcher_token v)
+                            )
+                        | Alt (17, v) ->
+                            `Choice_get (
+                              (match v with
+                              | Alt (0, v) ->
+                                  `Get (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (1, v) ->
+                                  `Set (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (2, v) ->
+                                  `Async (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (3, v) ->
+                                  `Await (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (4, v) ->
+                                  `Static (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (5, v) ->
+                                  `Export (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (6, v) ->
+                                  `Let (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | _ -> assert false
+                              )
                             )
                         | _ -> assert false
                         )
+                      )
+                  | Alt (1, v) ->
+                      `Using (
+                        Run.trans_token (Run.matcher_token v)
                       )
                   | _ -> assert false
                   )
@@ -10571,105 +10933,119 @@ and trans_rest_pattern ((kind, body) : mt) : CST.rest_pattern =
                         )
                       )
                   | Alt (3, v) ->
-                      `Choice_decl (
+                      `Choice_choice_decl (
                         (match v with
                         | Alt (0, v) ->
-                            `Decl (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (1, v) ->
-                            `Name (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (2, v) ->
-                            `Type (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (3, v) ->
-                            `Public (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (4, v) ->
-                            `Priv (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (5, v) ->
-                            `Prot (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (6, v) ->
-                            `Over (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (7, v) ->
-                            `Read (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (8, v) ->
-                            `Module (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (9, v) ->
-                            `Any (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (10, v) ->
-                            `Num (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (11, v) ->
-                            `Bool (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (12, v) ->
-                            `Str (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (13, v) ->
-                            `Symb (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (14, v) ->
-                            `Export (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (15, v) ->
-                            `Obj (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (16, v) ->
-                            `New (
-                              Run.trans_token (Run.matcher_token v)
-                            )
-                        | Alt (17, v) ->
-                            `Choice_get (
+                            `Choice_decl (
                               (match v with
                               | Alt (0, v) ->
-                                  `Get (
+                                  `Decl (
                                     Run.trans_token (Run.matcher_token v)
                                   )
                               | Alt (1, v) ->
-                                  `Set (
+                                  `Name (
                                     Run.trans_token (Run.matcher_token v)
                                   )
                               | Alt (2, v) ->
-                                  `Async (
+                                  `Type (
                                     Run.trans_token (Run.matcher_token v)
                                   )
                               | Alt (3, v) ->
-                                  `Static (
+                                  `Public (
                                     Run.trans_token (Run.matcher_token v)
                                   )
                               | Alt (4, v) ->
-                                  `Export (
+                                  `Priv (
                                     Run.trans_token (Run.matcher_token v)
                                   )
                               | Alt (5, v) ->
-                                  `Let (
+                                  `Prot (
                                     Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (6, v) ->
+                                  `Over (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (7, v) ->
+                                  `Read (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (8, v) ->
+                                  `Module (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (9, v) ->
+                                  `Any (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (10, v) ->
+                                  `Num (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (11, v) ->
+                                  `Bool (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (12, v) ->
+                                  `Str (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (13, v) ->
+                                  `Symb (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (14, v) ->
+                                  `Export (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (15, v) ->
+                                  `Obj (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (16, v) ->
+                                  `New (
+                                    Run.trans_token (Run.matcher_token v)
+                                  )
+                              | Alt (17, v) ->
+                                  `Choice_get (
+                                    (match v with
+                                    | Alt (0, v) ->
+                                        `Get (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (1, v) ->
+                                        `Set (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (2, v) ->
+                                        `Async (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (3, v) ->
+                                        `Await (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (4, v) ->
+                                        `Static (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (5, v) ->
+                                        `Export (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | Alt (6, v) ->
+                                        `Let (
+                                          Run.trans_token (Run.matcher_token v)
+                                        )
+                                    | _ -> assert false
+                                    )
                                   )
                               | _ -> assert false
                               )
+                            )
+                        | Alt (1, v) ->
+                            `Using (
+                              Run.trans_token (Run.matcher_token v)
                             )
                         | _ -> assert false
                         )
@@ -11929,6 +12305,61 @@ and trans_update_expression ((kind, body) : mt) : CST.update_expression =
       )
   | Leaf _ -> assert false
 
+and trans_using_declaration ((kind, body) : mt) : CST.using_declaration =
+  match body with
+  | Children v ->
+      (match v with
+      | Seq [v0; v1; v2; v3] ->
+          (
+            (match v0 with
+            | Alt (0, v) ->
+                `Using (
+                  Run.trans_token (Run.matcher_token v)
+                )
+            | Alt (1, v) ->
+                `Await_using (
+                  (match v with
+                  | Seq [v0; v1] ->
+                      (
+                        Run.trans_token (Run.matcher_token v0),
+                        Run.trans_token (Run.matcher_token v1)
+                      )
+                  | _ -> assert false
+                  )
+                )
+            | _ -> assert false
+            )
+            ,
+            trans_variable_declarator (Run.matcher_token v1),
+            Run.repeat
+              (fun v ->
+                (match v with
+                | Seq [v0; v1] ->
+                    (
+                      Run.trans_token (Run.matcher_token v0),
+                      trans_variable_declarator (Run.matcher_token v1)
+                    )
+                | _ -> assert false
+                )
+              )
+              v2
+            ,
+            (match v3 with
+            | Alt (0, v) ->
+                `Auto_semi (
+                  trans_automatic_semicolon (Run.matcher_token v)
+                )
+            | Alt (1, v) ->
+                `SEMI (
+                  Run.trans_token (Run.matcher_token v)
+                )
+            | _ -> assert false
+            )
+          )
+      | _ -> assert false
+      )
+  | Leaf _ -> assert false
+
 and trans_variable_declaration ((kind, body) : mt) : CST.variable_declaration =
   match body with
   | Children v ->
@@ -12271,6 +12702,10 @@ let trans_semgrep_pattern ((kind, body) : mt) : CST.semgrep_pattern =
       | Alt (6, v) ->
           `Assign_lambda (
             trans_assign_lambda (Run.matcher_token v)
+          )
+      | Alt (7, v) ->
+          `Using_decl (
+            trans_using_declaration (Run.matcher_token v)
           )
       | _ -> assert false
       )

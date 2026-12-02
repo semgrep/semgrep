@@ -1,0 +1,1 @@
+for (const $X of $ITEMS) { ... }

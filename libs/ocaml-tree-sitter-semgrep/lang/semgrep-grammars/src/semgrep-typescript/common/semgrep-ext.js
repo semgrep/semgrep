@@ -30,10 +30,48 @@ module.exports = {
     [$.spread_element, $.rest_pattern, $.semgrep_ellipsis],
     [$.spread_element, $.rest_pattern, $.semgrep_ellipsis, $.semgrep_expression_ellipsis],
     [$.statement, $.pair, $.pair_pattern],
+    // `using[index]` is an expression, not a destructuring declaration.
+    [$.using_declaration, $.primary_expression],
+    [$.using_declaration, $._for_header, $.primary_expression],
   ]),
 
 
   rules: {
+    // Resource declarations are statements, not assignments with a `using`
+    // prefix. Keep the upstream assignment operands and precedence.
+    assignment_expression: ($, previous) => {
+      previous.content.members.shift();
+      return previous;
+    },
+
+    // `using` remains a contextual keyword in expressions and bindings.
+    _reserved_identifier: ($, previous) => choice(previous, 'using'),
+
+    // JSX and module names are IdentifierNames, including reserved words.
+    _jsx_identifier: ($, previous) => reserved('properties', previous),
+    nested_identifier: ($, previous) => reserved('properties', previous),
+    _module_export_name: ($, previous) => reserved('properties', previous),
+
+    // Type queries, qualified type names, and decorator members also use
+    // IdentifierNames after a dot. Scope the relaxed reservation to the
+    // property, not the expression's binding identifiers.
+    _type_query_member_expression: ($, previous) => {
+      previous.members[2] = reserved('properties', previous.members[2]);
+      return previous;
+    },
+    _type_query_member_expression_in_type_annotation: ($, previous) => {
+      previous.members[2] = reserved('properties', previous.members[2]);
+      return previous;
+    },
+    nested_type_identifier: ($, previous) => {
+      previous.content.members[2] = reserved('properties', previous.content.members[2]);
+      return previous;
+    },
+    decorator_member_expression: ($, previous) => {
+      previous.content.members[2] = reserved('properties', previous.content.members[2]);
+      return previous;
+    },
+
     program: ($, previous) => choice(
       previous,
       // Used as a semgrep pattern
@@ -80,6 +118,7 @@ module.exports = {
       $.finally_clause,
       $.catch_clause,
       $.assign_lambda,
+      $.using_declaration,
     ),
 
     method_pattern: $ => choice(
@@ -135,7 +174,7 @@ module.exports = {
         $.semgrep_ellipsis,
         seq(
           choice(
-            field('initializer', choice($.lexical_declaration, $.variable_declaration)),
+            field('initializer', choice($.lexical_declaration, $.variable_declaration, $.using_declaration)),
             seq(field('initializer', $._expressions), ';'),
             field('initializer', $.empty_statement),
           ),
@@ -227,13 +266,15 @@ module.exports = {
 
     member_expression: $ => prec('member', seq(
       field('object', choice($.expression, $.primary_expression, $.import)),
-      choice('.', field('optional_chain', $.optional_chain)),
-      field('property', choice(
-        $.private_property_identifier,
-        alias($.identifier, $.property_identifier),
-        $.semgrep_ellipsis
-      ),
-    ))),
+      reserved('properties', seq(
+        choice('.', field('optional_chain', alias('?.', $.optional_chain))),
+        field('property', choice(
+          $.private_property_identifier,
+          alias($.identifier, $.property_identifier),
+          $.semgrep_ellipsis
+        )),
+      )),
+    )),
 
     // Allows `...` as in `import { ... } from 'foo'`
     import_specifier: ($, previous) => choice(
