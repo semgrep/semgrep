@@ -147,6 +147,7 @@ let tests =
         Unit_cgroup_limits.tests;
         Unit_memory_limit.tests ();
         Unit_time_limit.tests;
+        Unit_process_limit_metrics.tests;
         Unit_tok.tests;
         Unit_parsing_error.tests;
         Unit_parsed_float.tests;

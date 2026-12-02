@@ -8,6 +8,9 @@
    alcotest
    eio_main
    unix
+   opentelemetry
+   opentelemetry.emitter
+   opentelemetry.proto
  )
  (preprocess (pps ppx_deriving.show))
 )

@@ -107,6 +107,13 @@ let timed_computation_and_clear_timer info max_duration f :
     set_timer_unix max_duration () info;
     let x = f () in
     clear_timer ();
+    (* TODO: this looks like a bug: it subtracts the time limit instead of
+     * [start], so [actual_duration] is about the current Unix time and the
+     * overrun recorded by [Process_limit_metrics.record_time_limit] is huge
+     * for every call that does not time out. It is currently not visible
+     * because only the overrun of calls that exceeded their limit is emitted,
+     * but it must be fixed before emitting the overrun of the other calls.
+     * The gc-alarm variant below does it right ([now - start]). *)
     let actual_duration = Unix.gettimeofday () -. info.max_duration in
     let result_info = { Exception.actual_duration; exceeded = false } in
     (Some x, result_info)
