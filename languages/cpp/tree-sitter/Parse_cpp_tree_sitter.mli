@@ -19,6 +19,13 @@ val hook_preprocess_source : (path:Fpath.t -> string -> string) option Hook.t
     accurate — callers that overwrite ranges should substitute in place
     rather than deleting text. *)
 
+val hook_repair_source : (path:Fpath.t -> string -> string list) option Hook.t
+(** Optional fallback source-text rewrites tried only when tree-sitter fails
+    or reports serious parse errors on the initial parse. Each candidate must
+    preserve byte length and newline positions so [Tok.t] offsets remain
+    accurate. Candidates are parsed in order until an error-free parse is
+    found, retaining the best parse. Default is [None] (no fallback). *)
+
 val parse : Fpath.t -> (Ast_cpp.program, unit) Tree_sitter_run.Parsing_result.t
 
 val parse_pattern :
