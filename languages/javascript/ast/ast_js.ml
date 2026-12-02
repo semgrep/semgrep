@@ -508,6 +508,7 @@ and property =
    * expr, which forces us to add this construct.
    *)
   | FieldPatDefault of a_pattern * tok * expr
+  | FieldStaticBlock of tok * stmt
   | FieldTodo of a_todo_category * stmt
   (* sgrep-ext: used for {fld1: 1, ... } which is distinct from spreading *)
   | FieldEllipsis of tok

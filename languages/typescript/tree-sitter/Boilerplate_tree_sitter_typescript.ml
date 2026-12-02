@@ -265,7 +265,7 @@ let map_jsx_string (env : env) (x : CST.jsx_string) =
                    | `Html_char_ref tok ->
                        R.Case
                          ( "Html_char_ref",
-                           (* pattern &(#([xX][0-9a-fA-F]{1,6}|[0-9]{1,5})|[A-Za-z]{1,30}); *)
+                           (* pattern &(#([xX][0-9a-fA-F]{1,6}|[0-9]{1,7})|[A-Za-z]{1,30}); *)
                            token env tok ))
                  v2)
           in
@@ -287,7 +287,7 @@ let map_jsx_string (env : env) (x : CST.jsx_string) =
                    | `Html_char_ref tok ->
                        R.Case
                          ( "Html_char_ref",
-                           (* pattern &(#([xX][0-9a-fA-F]{1,6}|[0-9]{1,5})|[A-Za-z]{1,30}); *)
+                           (* pattern &(#([xX][0-9a-fA-F]{1,6}|[0-9]{1,7})|[A-Za-z]{1,30}); *)
                            token env tok ))
                  v2)
           in
@@ -1337,6 +1337,8 @@ and map_class_body (env : env) ((v1, v2, v3) : CST.class_body) =
                      | `COMMA tok -> R.Case ("COMMA", (* "," *) token env tok)
                    in
                    R.Tuple [ v1; v2 ] )
+           | `Class_static_blk x ->
+               R.Case ("Class_static_blk", map_class_static_block env x)
            | `Choice_abst_meth_sign_choice_choice_auto_semi (v1, v2) ->
                R.Case
                  ( "Choice_abst_meth_sign_choice_choice_auto_semi",
@@ -1403,6 +1405,16 @@ and map_class_heritage (env : env) (x : CST.class_heritage) =
           in
           R.Tuple [ v1; v2 ] )
   | `Imples_clause x -> R.Case ("Imples_clause", map_implements_clause env x)
+
+and map_class_static_block (env : env) ((v1, v2, v3) : CST.class_static_block) =
+  let v1 = (* "static" *) token env v1 in
+  let v2 =
+    match v2 with
+    | Some tok -> R.Option (Some ((* automatic_semicolon *) token env tok))
+    | None -> R.Option None
+  in
+  let v3 = map_statement_block env v3 in
+  R.Tuple [ v1; v2; v3 ]
 
 and map_constraint_ (env : env) ((v1, v2) : CST.constraint_) =
   let v1 =
@@ -2315,11 +2327,12 @@ and map_jsx_child (env : env) (x : CST.jsx_child) =
           | `Html_char_ref tok ->
               R.Case
                 ( "Html_char_ref",
-                  (* pattern &(#([xX][0-9a-fA-F]{1,6}|[0-9]{1,5})|[A-Za-z]{1,30}); *)
+                  (* pattern &(#([xX][0-9a-fA-F]{1,6}|[0-9]{1,7})|[A-Za-z]{1,30}); *)
                   token env tok )
           | `Choice_jsx_elem x ->
               R.Case ("Choice_jsx_elem", map_jsx_element_ env x)
           | `Jsx_exp x -> R.Case ("Jsx_exp", map_jsx_expression env x) )
+  | `AMP tok -> R.Case ("AMP", (* "&" *) token env tok)
   | `Semg_ellips tok -> R.Case ("Semg_ellips", (* "..." *) token env tok)
   | `Semg_meta tok ->
       R.Case ("Semg_meta", (* pattern \$[A-Z_][A-Z_0-9]* *) token env tok)

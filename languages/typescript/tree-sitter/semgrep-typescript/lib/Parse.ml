@@ -32,30 +32,6 @@ let extras = [
 ]
 
 let children_regexps : (string * Run.exp option) list = [
-  "template_chars", None;
-  "identifier", None;
-  "optional_chain", None;
-  "this", None;
-  "unescaped_single_string_fragment", None;
-  "super", None;
-  "escape_sequence", None;
-  "regex_pattern", None;
-  "accessibility_modifier",
-  Some (
-    Alt [|
-      Token (Literal "public");
-      Token (Literal "private");
-      Token (Literal "protected");
-    |];
-  );
-  "ternary_qmark", None;
-  "automatic_semicolon", None;
-  "html_comment", None;
-  "function_signature_automatic_semicolon", None;
-  "regex_flags", None;
-  "undefined", None;
-  "existential_type", None;
-  "override_modifier", None;
   "meta_property",
   Some (
     Alt [|
@@ -71,19 +47,31 @@ let children_regexps : (string * Run.exp option) list = [
       ];
     |];
   );
-  "false", None;
-  "number", None;
-  "null", None;
-  "comment", None;
-  "imm_tok_prec_p1_slash", None;
-  "unescaped_double_string_fragment", None;
-  "semgrep_metavar_ellipsis", None;
-  "semgrep_metavariable", None;
+  "ternary_qmark", None;
+  "override_modifier", None;
+  "true", None;
+  "template_chars", None;
+  "existential_type", None;
+  "super", None;
+  "accessibility_modifier",
+  Some (
+    Alt [|
+      Token (Literal "public");
+      Token (Literal "private");
+      Token (Literal "protected");
+    |];
+  );
+  "this", None;
+  "html_comment", None;
   "semgrep_ellipsis", None;
+  "automatic_semicolon", None;
+  "false", None;
+  "identifier", None;
   "hash_bang_line", None;
-  "import", None;
-  "private_property_identifier", None;
-  "semgrep_expression_ellipsis", None;
+  "regex_pattern", None;
+  "imm_tok_prec_p1_slash", None;
+  "escape_sequence", None;
+  "empty_statement", None;
   "predefined_type",
   Some (
     Alt [|
@@ -102,14 +90,41 @@ let children_regexps : (string * Run.exp option) list = [
       Token (Literal "object");
     |];
   );
-  "empty_statement", None;
-  "true", None;
-  "namespace_import",
+  "regex_flags", None;
+  "number", None;
+  "import", None;
+  "optional_chain", None;
+  "null", None;
+  "undefined", None;
+  "semgrep_metavariable", None;
+  "semgrep_metavar_ellipsis", None;
+  "comment", None;
+  "semgrep_expression_ellipsis", None;
+  "private_property_identifier", None;
+  "unescaped_single_string_fragment", None;
+  "unescaped_double_string_fragment", None;
+  "function_signature_automatic_semicolon", None;
+  "debugger_statement",
   Some (
     Seq [
-      Token (Literal "*");
-      Token (Literal "as");
-      Token (Name "identifier");
+      Token (Literal "debugger");
+      Alt [|
+        Token (Name "automatic_semicolon");
+        Token (Literal ";");
+      |];
+    ];
+  );
+  "break_statement",
+  Some (
+    Seq [
+      Token (Literal "break");
+      Opt (
+        Token (Name "identifier");
+      );
+      Alt [|
+        Token (Name "automatic_semicolon");
+        Token (Literal ";");
+      |];
     ];
   );
   "import_identifier",
@@ -141,27 +156,12 @@ let children_regexps : (string * Run.exp option) list = [
       Token (Name "identifier");
     ];
   );
-  "break_statement",
+  "namespace_import",
   Some (
     Seq [
-      Token (Literal "break");
-      Opt (
-        Token (Name "identifier");
-      );
-      Alt [|
-        Token (Name "automatic_semicolon");
-        Token (Literal ";");
-      |];
-    ];
-  );
-  "debugger_statement",
-  Some (
-    Seq [
-      Token (Literal "debugger");
-      Alt [|
-        Token (Name "automatic_semicolon");
-        Token (Literal ";");
-      |];
+      Token (Literal "*");
+      Token (Literal "as");
+      Token (Name "identifier");
     ];
   );
   "continue_statement",
@@ -177,16 +177,6 @@ let children_regexps : (string * Run.exp option) list = [
       |];
     ];
   );
-  "number_",
-  Some (
-    Seq [
-      Alt [|
-        Token (Literal "-");
-        Token (Literal "+");
-      |];
-      Token (Name "number");
-    ];
-  );
   "regex",
   Some (
     Seq [
@@ -196,6 +186,16 @@ let children_regexps : (string * Run.exp option) list = [
       Opt (
         Token (Name "regex_flags");
       );
+    ];
+  );
+  "number_",
+  Some (
+    Seq [
+      Alt [|
+        Token (Literal "-");
+        Token (Literal "+");
+      |];
+      Token (Name "number");
     ];
   );
   "string",
@@ -250,6 +250,16 @@ let children_regexps : (string * Run.exp option) list = [
       |];
     ];
   );
+  "from_clause",
+  Some (
+    Seq [
+      Token (Literal "from");
+      Alt [|
+        Token (Name "string");
+        Token (Name "semgrep_metavariable");
+      |];
+    ];
+  );
   "literal_type",
   Some (
     Alt [|
@@ -262,15 +272,13 @@ let children_regexps : (string * Run.exp option) list = [
       Token (Name "undefined");
     |];
   );
-  "from_clause",
+  "module_export_name",
   Some (
-    Seq [
-      Token (Literal "from");
-      Alt [|
-        Token (Name "string");
-        Token (Name "semgrep_metavariable");
-      |];
-    ];
+    Alt [|
+      Token (Name "identifier");
+      Token (Name "string");
+      Token (Literal "default");
+    |];
   );
   "import_require_clause",
   Some (
@@ -282,14 +290,6 @@ let children_regexps : (string * Run.exp option) list = [
       Token (Name "string");
       Token (Literal ")");
     ];
-  );
-  "module_export_name",
-  Some (
-    Alt [|
-      Token (Name "identifier");
-      Token (Name "string");
-      Token (Literal "default");
-    |];
   );
   "export_specifier",
   Some (
@@ -1025,6 +1025,7 @@ let children_regexps : (string * Run.exp option) list = [
               Token (Literal ",");
             |];
           ];
+          Token (Name "class_static_block");
           Seq [
             Alt [|
               Token (Name "abstract_method_signature");
@@ -1076,6 +1077,16 @@ let children_regexps : (string * Run.exp option) list = [
       ];
       Token (Name "implements_clause");
     |];
+  );
+  "class_static_block",
+  Some (
+    Seq [
+      Token (Literal "static");
+      Opt (
+        Token (Name "automatic_semicolon");
+      );
+      Token (Name "statement_block");
+    ];
   );
   "computed_property_name",
   Some (
@@ -3573,22 +3584,6 @@ let children_regexps : (string * Run.exp option) list = [
       ];
     |];
   );
-  "assign_lambda",
-  Some (
-    Seq [
-      Token (Literal "var");
-      Alt [|
-        Token (Name "identifier");
-        Token (Name "destructuring_pattern");
-      |];
-      Token (Literal "=");
-      Opt (
-        Token (Name "identifier");
-      );
-      Token (Name "call_signature");
-      Token (Name "statement_block");
-    ];
-  );
   "function_declaration_pattern",
   Some (
     Seq [
@@ -3605,6 +3600,22 @@ let children_regexps : (string * Run.exp option) list = [
       Opt (
         Token (Name "automatic_semicolon");
       );
+    ];
+  );
+  "assign_lambda",
+  Some (
+    Seq [
+      Token (Literal "var");
+      Alt [|
+        Token (Name "identifier");
+        Token (Name "destructuring_pattern");
+      |];
+      Token (Literal "=");
+      Opt (
+        Token (Name "identifier");
+      );
+      Token (Name "call_signature");
+      Token (Name "statement_block");
     ];
   );
   "semgrep_pattern",
@@ -3652,109 +3663,6 @@ let children_regexps : (string * Run.exp option) list = [
   );
 ]
 
-let trans_template_chars ((kind, body) : mt) : CST.template_chars =
-  match body with
-  | Leaf v -> v
-  | Children _ -> assert false
-
-let trans_identifier ((kind, body) : mt) : CST.identifier =
-  match body with
-  | Leaf v -> v
-  | Children _ -> assert false
-
-let trans_optional_chain ((kind, body) : mt) : CST.optional_chain =
-  match body with
-  | Leaf v -> v
-  | Children _ -> assert false
-
-let trans_this ((kind, body) : mt) : CST.this =
-  match body with
-  | Leaf v -> v
-  | Children _ -> assert false
-
-let trans_unescaped_single_string_fragment ((kind, body) : mt) : CST.unescaped_single_string_fragment =
-  match body with
-  | Leaf v -> v
-  | Children _ -> assert false
-
-let trans_super ((kind, body) : mt) : CST.super =
-  match body with
-  | Leaf v -> v
-  | Children _ -> assert false
-
-let trans_escape_sequence ((kind, body) : mt) : CST.escape_sequence =
-  match body with
-  | Leaf v -> v
-  | Children _ -> assert false
-
-let trans_regex_pattern ((kind, body) : mt) : CST.regex_pattern =
-  match body with
-  | Leaf v -> v
-  | Children _ -> assert false
-
-let trans_accessibility_modifier ((kind, body) : mt) : CST.accessibility_modifier =
-  match body with
-  | Children v ->
-      (match v with
-      | Alt (0, v) ->
-          `Public (
-            Run.trans_token (Run.matcher_token v)
-          )
-      | Alt (1, v) ->
-          `Priv (
-            Run.trans_token (Run.matcher_token v)
-          )
-      | Alt (2, v) ->
-          `Prot (
-            Run.trans_token (Run.matcher_token v)
-          )
-      | _ -> assert false
-      )
-  | Leaf _ -> assert false
-
-let trans_ternary_qmark ((kind, body) : mt) : CST.ternary_qmark =
-  match body with
-  | Leaf v -> v
-  | Children _ -> assert false
-
-
-
-let trans_automatic_semicolon ((kind, body) : mt) : CST.automatic_semicolon =
-  match body with
-  | Leaf v -> v
-  | Children _ -> assert false
-
-let trans_html_comment ((kind, body) : mt) : CST.html_comment =
-  match body with
-  | Leaf v -> v
-  | Children _ -> assert false
-
-let trans_function_signature_automatic_semicolon ((kind, body) : mt) : CST.function_signature_automatic_semicolon =
-  match body with
-  | Leaf v -> v
-  | Children _ -> assert false
-
-let trans_regex_flags ((kind, body) : mt) : CST.regex_flags =
-  match body with
-  | Leaf v -> v
-  | Children _ -> assert false
-
-let trans_undefined ((kind, body) : mt) : CST.undefined =
-  match body with
-  | Leaf v -> v
-  | Children _ -> assert false
-
-
-let trans_existential_type ((kind, body) : mt) : CST.existential_type =
-  match body with
-  | Leaf v -> v
-  | Children _ -> assert false
-
-let trans_override_modifier ((kind, body) : mt) : CST.override_modifier =
-  match body with
-  | Leaf v -> v
-  | Children _ -> assert false
-
 let trans_meta_property ((kind, body) : mt) : CST.meta_property =
   match body with
   | Children v ->
@@ -3787,48 +3695,83 @@ let trans_meta_property ((kind, body) : mt) : CST.meta_property =
       )
   | Leaf _ -> assert false
 
+let trans_ternary_qmark ((kind, body) : mt) : CST.ternary_qmark =
+  match body with
+  | Leaf v -> v
+  | Children _ -> assert false
+
+let trans_override_modifier ((kind, body) : mt) : CST.override_modifier =
+  match body with
+  | Leaf v -> v
+  | Children _ -> assert false
+
+let trans_true_ ((kind, body) : mt) : CST.true_ =
+  match body with
+  | Leaf v -> v
+  | Children _ -> assert false
+
+let trans_template_chars ((kind, body) : mt) : CST.template_chars =
+  match body with
+  | Leaf v -> v
+  | Children _ -> assert false
+
+let trans_existential_type ((kind, body) : mt) : CST.existential_type =
+  match body with
+  | Leaf v -> v
+  | Children _ -> assert false
+
+
+let trans_super ((kind, body) : mt) : CST.super =
+  match body with
+  | Leaf v -> v
+  | Children _ -> assert false
+
+let trans_accessibility_modifier ((kind, body) : mt) : CST.accessibility_modifier =
+  match body with
+  | Children v ->
+      (match v with
+      | Alt (0, v) ->
+          `Public (
+            Run.trans_token (Run.matcher_token v)
+          )
+      | Alt (1, v) ->
+          `Priv (
+            Run.trans_token (Run.matcher_token v)
+          )
+      | Alt (2, v) ->
+          `Prot (
+            Run.trans_token (Run.matcher_token v)
+          )
+      | _ -> assert false
+      )
+  | Leaf _ -> assert false
+
+let trans_this ((kind, body) : mt) : CST.this =
+  match body with
+  | Leaf v -> v
+  | Children _ -> assert false
+
+let trans_html_comment ((kind, body) : mt) : CST.html_comment =
+  match body with
+  | Leaf v -> v
+  | Children _ -> assert false
+
+let trans_semgrep_ellipsis ((kind, body) : mt) : CST.semgrep_ellipsis =
+  match body with
+  | Leaf v -> v
+  | Children _ -> assert false
+
+let trans_automatic_semicolon ((kind, body) : mt) : CST.automatic_semicolon =
+  match body with
+  | Leaf v -> v
+  | Children _ -> assert false
+
 let trans_false_ ((kind, body) : mt) : CST.false_ =
   match body with
   | Leaf v -> v
   | Children _ -> assert false
 
-let trans_number ((kind, body) : mt) : CST.number =
-  match body with
-  | Leaf v -> v
-  | Children _ -> assert false
-
-let trans_null ((kind, body) : mt) : CST.null =
-  match body with
-  | Leaf v -> v
-  | Children _ -> assert false
-
-let trans_comment ((kind, body) : mt) : CST.comment =
-  match body with
-  | Leaf v -> v
-  | Children _ -> assert false
-
-let trans_imm_tok_prec_p1_slash ((kind, body) : mt) : CST.imm_tok_prec_p1_slash =
-  match body with
-  | Leaf v -> v
-  | Children _ -> assert false
-
-let trans_unescaped_double_string_fragment ((kind, body) : mt) : CST.unescaped_double_string_fragment =
-  match body with
-  | Leaf v -> v
-  | Children _ -> assert false
-
-let trans_semgrep_metavar_ellipsis ((kind, body) : mt) : CST.semgrep_metavar_ellipsis =
-  match body with
-  | Leaf v -> v
-  | Children _ -> assert false
-
-let trans_semgrep_metavariable ((kind, body) : mt) : CST.semgrep_metavariable =
-  match body with
-  | Leaf v -> v
-  | Children _ -> assert false
-
-
-let trans_semgrep_ellipsis ((kind, body) : mt) : CST.semgrep_ellipsis =
+let trans_identifier ((kind, body) : mt) : CST.identifier =
   match body with
   | Leaf v -> v
   | Children _ -> assert false
@@ -3838,17 +3781,23 @@ let trans_hash_bang_line ((kind, body) : mt) : CST.hash_bang_line =
   | Leaf v -> v
   | Children _ -> assert false
 
-let trans_import ((kind, body) : mt) : CST.import =
+let trans_regex_pattern ((kind, body) : mt) : CST.regex_pattern =
   match body with
   | Leaf v -> v
   | Children _ -> assert false
 
-let trans_private_property_identifier ((kind, body) : mt) : CST.private_property_identifier =
+
+let trans_imm_tok_prec_p1_slash ((kind, body) : mt) : CST.imm_tok_prec_p1_slash =
   match body with
   | Leaf v -> v
   | Children _ -> assert false
 
-let trans_semgrep_expression_ellipsis ((kind, body) : mt) : CST.semgrep_expression_ellipsis =
+let trans_escape_sequence ((kind, body) : mt) : CST.escape_sequence =
+  match body with
+  | Leaf v -> v
+  | Children _ -> assert false
+
+let trans_empty_statement ((kind, body) : mt) : CST.empty_statement =
   match body with
   | Leaf v -> v
   | Children _ -> assert false
@@ -3908,28 +3857,127 @@ let trans_predefined_type ((kind, body) : mt) : CST.predefined_type =
       )
   | Leaf _ -> assert false
 
-let trans_empty_statement ((kind, body) : mt) : CST.empty_statement =
+let trans_regex_flags ((kind, body) : mt) : CST.regex_flags =
   match body with
   | Leaf v -> v
   | Children _ -> assert false
 
-let trans_true_ ((kind, body) : mt) : CST.true_ =
+let trans_number ((kind, body) : mt) : CST.number =
+  match body with
+  | Leaf v -> v
+  | Children _ -> assert false
+
+let trans_import ((kind, body) : mt) : CST.import =
+  match body with
+  | Leaf v -> v
+  | Children _ -> assert false
+
+let trans_optional_chain ((kind, body) : mt) : CST.optional_chain =
+  match body with
+  | Leaf v -> v
+  | Children _ -> assert false
+
+
+let trans_null ((kind, body) : mt) : CST.null =
+  match body with
+  | Leaf v -> v
+  | Children _ -> assert false
+
+let trans_undefined ((kind, body) : mt) : CST.undefined =
+  match body with
+  | Leaf v -> v
+  | Children _ -> assert false
+
+let trans_semgrep_metavariable ((kind, body) : mt) : CST.semgrep_metavariable =
   match body with
   | Leaf v -> v
   | Children _ -> assert false
 
 
 
+let trans_semgrep_metavar_ellipsis ((kind, body) : mt) : CST.semgrep_metavar_ellipsis =
+  match body with
+  | Leaf v -> v
+  | Children _ -> assert false
 
-let trans_namespace_import ((kind, body) : mt) : CST.namespace_import =
+let trans_comment ((kind, body) : mt) : CST.comment =
+  match body with
+  | Leaf v -> v
+  | Children _ -> assert false
+
+let trans_semgrep_expression_ellipsis ((kind, body) : mt) : CST.semgrep_expression_ellipsis =
+  match body with
+  | Leaf v -> v
+  | Children _ -> assert false
+
+let trans_private_property_identifier ((kind, body) : mt) : CST.private_property_identifier =
+  match body with
+  | Leaf v -> v
+  | Children _ -> assert false
+
+
+
+let trans_unescaped_single_string_fragment ((kind, body) : mt) : CST.unescaped_single_string_fragment =
+  match body with
+  | Leaf v -> v
+  | Children _ -> assert false
+
+let trans_unescaped_double_string_fragment ((kind, body) : mt) : CST.unescaped_double_string_fragment =
+  match body with
+  | Leaf v -> v
+  | Children _ -> assert false
+
+let trans_function_signature_automatic_semicolon ((kind, body) : mt) : CST.function_signature_automatic_semicolon =
+  match body with
+  | Leaf v -> v
+  | Children _ -> assert false
+
+
+let trans_debugger_statement ((kind, body) : mt) : CST.debugger_statement =
+  match body with
+  | Children v ->
+      (match v with
+      | Seq [v0; v1] ->
+          (
+            Run.trans_token (Run.matcher_token v0),
+            (match v1 with
+            | Alt (0, v) ->
+                `Auto_semi (
+                  trans_automatic_semicolon (Run.matcher_token v)
+                )
+            | Alt (1, v) ->
+                `SEMI (
+                  Run.trans_token (Run.matcher_token v)
+                )
+            | _ -> assert false
+            )
+          )
+      | _ -> assert false
+      )
+  | Leaf _ -> assert false
+
+let trans_break_statement ((kind, body) : mt) : CST.break_statement =
   match body with
   | Children v ->
       (match v with
       | Seq [v0; v1; v2] ->
           (
             Run.trans_token (Run.matcher_token v0),
-            Run.trans_token (Run.matcher_token v1),
-            trans_identifier (Run.matcher_token v2)
+            Run.opt
+              (fun v -> trans_identifier (Run.matcher_token v))
+              v1
+            ,
+            (match v2 with
+            | Alt (0, v) ->
+                `Auto_semi (
+                  trans_automatic_semicolon (Run.matcher_token v)
+                )
+            | Alt (1, v) ->
+                `SEMI (
+                  Run.trans_token (Run.matcher_token v)
+                )
+            | _ -> assert false
+            )
           )
       | _ -> assert false
       )
@@ -4001,57 +4049,19 @@ let rec trans_decorator_member_expression ((kind, body) : mt) : CST.decorator_me
       )
   | Leaf _ -> assert false
 
-
-let trans_break_statement ((kind, body) : mt) : CST.break_statement =
+let trans_namespace_import ((kind, body) : mt) : CST.namespace_import =
   match body with
   | Children v ->
       (match v with
       | Seq [v0; v1; v2] ->
           (
             Run.trans_token (Run.matcher_token v0),
-            Run.opt
-              (fun v -> trans_identifier (Run.matcher_token v))
-              v1
-            ,
-            (match v2 with
-            | Alt (0, v) ->
-                `Auto_semi (
-                  trans_automatic_semicolon (Run.matcher_token v)
-                )
-            | Alt (1, v) ->
-                `SEMI (
-                  Run.trans_token (Run.matcher_token v)
-                )
-            | _ -> assert false
-            )
+            Run.trans_token (Run.matcher_token v1),
+            trans_identifier (Run.matcher_token v2)
           )
       | _ -> assert false
       )
   | Leaf _ -> assert false
-
-let trans_debugger_statement ((kind, body) : mt) : CST.debugger_statement =
-  match body with
-  | Children v ->
-      (match v with
-      | Seq [v0; v1] ->
-          (
-            Run.trans_token (Run.matcher_token v0),
-            (match v1 with
-            | Alt (0, v) ->
-                `Auto_semi (
-                  trans_automatic_semicolon (Run.matcher_token v)
-                )
-            | Alt (1, v) ->
-                `SEMI (
-                  Run.trans_token (Run.matcher_token v)
-                )
-            | _ -> assert false
-            )
-          )
-      | _ -> assert false
-      )
-  | Leaf _ -> assert false
-
 
 let trans_continue_statement ((kind, body) : mt) : CST.continue_statement =
   match body with
@@ -4081,6 +4091,23 @@ let trans_continue_statement ((kind, body) : mt) : CST.continue_statement =
   | Leaf _ -> assert false
 
 
+let trans_regex ((kind, body) : mt) : CST.regex =
+  match body with
+  | Children v ->
+      (match v with
+      | Seq [v0; v1; v2; v3] ->
+          (
+            Run.trans_token (Run.matcher_token v0),
+            trans_regex_pattern (Run.matcher_token v1),
+            trans_imm_tok_prec_p1_slash (Run.matcher_token v2),
+            Run.opt
+              (fun v -> trans_regex_flags (Run.matcher_token v))
+              v3
+          )
+      | _ -> assert false
+      )
+  | Leaf _ -> assert false
+
 let trans_number_ ((kind, body) : mt) : CST.number_ =
   match body with
   | Children v ->
@@ -4105,22 +4132,9 @@ let trans_number_ ((kind, body) : mt) : CST.number_ =
       )
   | Leaf _ -> assert false
 
-let trans_regex ((kind, body) : mt) : CST.regex =
-  match body with
-  | Children v ->
-      (match v with
-      | Seq [v0; v1; v2; v3] ->
-          (
-            Run.trans_token (Run.matcher_token v0),
-            trans_regex_pattern (Run.matcher_token v1),
-            trans_imm_tok_prec_p1_slash (Run.matcher_token v2),
-            Run.opt
-              (fun v -> trans_regex_flags (Run.matcher_token v))
-              v3
-          )
-      | _ -> assert false
-      )
-  | Leaf _ -> assert false
+
+
+
 
 let trans_string_ ((kind, body) : mt) : CST.string_ =
   match body with
@@ -4184,9 +4198,6 @@ let trans_string_ ((kind, body) : mt) : CST.string_ =
       )
   | Leaf _ -> assert false
 
-
-
-
 let trans_nested_type_identifier ((kind, body) : mt) : CST.nested_type_identifier =
   match body with
   | Children v ->
@@ -4249,6 +4260,32 @@ let trans_import_alias ((kind, body) : mt) : CST.import_alias =
       )
   | Leaf _ -> assert false
 
+
+
+
+let trans_from_clause ((kind, body) : mt) : CST.from_clause =
+  match body with
+  | Children v ->
+      (match v with
+      | Seq [v0; v1] ->
+          (
+            Run.trans_token (Run.matcher_token v0),
+            (match v1 with
+            | Alt (0, v) ->
+                `Str (
+                  trans_string_ (Run.matcher_token v)
+                )
+            | Alt (1, v) ->
+                `Semg_meta (
+                  trans_semgrep_metavariable (Run.matcher_token v)
+                )
+            | _ -> assert false
+            )
+          )
+      | _ -> assert false
+      )
+  | Leaf _ -> assert false
+
 let trans_literal_type ((kind, body) : mt) : CST.literal_type =
   match body with
   | Children v ->
@@ -4285,24 +4322,21 @@ let trans_literal_type ((kind, body) : mt) : CST.literal_type =
       )
   | Leaf _ -> assert false
 
-let trans_from_clause ((kind, body) : mt) : CST.from_clause =
+let trans_module_export_name ((kind, body) : mt) : CST.module_export_name =
   match body with
   | Children v ->
       (match v with
-      | Seq [v0; v1] ->
-          (
-            Run.trans_token (Run.matcher_token v0),
-            (match v1 with
-            | Alt (0, v) ->
-                `Str (
-                  trans_string_ (Run.matcher_token v)
-                )
-            | Alt (1, v) ->
-                `Semg_meta (
-                  trans_semgrep_metavariable (Run.matcher_token v)
-                )
-            | _ -> assert false
-            )
+      | Alt (0, v) ->
+          `Id (
+            trans_identifier (Run.matcher_token v)
+          )
+      | Alt (1, v) ->
+          `Str (
+            trans_string_ (Run.matcher_token v)
+          )
+      | Alt (2, v) ->
+          `Defa (
+            Run.trans_token (Run.matcher_token v)
           )
       | _ -> assert false
       )
@@ -4324,29 +4358,6 @@ let trans_import_require_clause ((kind, body) : mt) : CST.import_require_clause 
       | _ -> assert false
       )
   | Leaf _ -> assert false
-
-let trans_module_export_name ((kind, body) : mt) : CST.module_export_name =
-  match body with
-  | Children v ->
-      (match v with
-      | Alt (0, v) ->
-          `Id (
-            trans_identifier (Run.matcher_token v)
-          )
-      | Alt (1, v) ->
-          `Str (
-            trans_string_ (Run.matcher_token v)
-          )
-      | Alt (2, v) ->
-          `Defa (
-            Run.trans_token (Run.matcher_token v)
-          )
-      | _ -> assert false
-      )
-  | Leaf _ -> assert false
-
-
-
 
 let trans_export_specifier ((kind, body) : mt) : CST.export_specifier =
   match body with
@@ -6186,6 +6197,10 @@ and trans_class_body ((kind, body) : mt) : CST.class_body =
                       )
                     )
                 | Alt (4, v) ->
+                    `Class_static_blk (
+                      trans_class_static_block (Run.matcher_token v)
+                    )
+                | Alt (5, v) ->
                     `Choice_abst_meth_sign_choice_choice_auto_semi (
                       (match v with
                       | Seq [v0; v1] ->
@@ -6295,6 +6310,23 @@ and trans_class_heritage ((kind, body) : mt) : CST.class_heritage =
       | Alt (1, v) ->
           `Imples_clause (
             trans_implements_clause (Run.matcher_token v)
+          )
+      | _ -> assert false
+      )
+  | Leaf _ -> assert false
+
+and trans_class_static_block ((kind, body) : mt) : CST.class_static_block =
+  match body with
+  | Children v ->
+      (match v with
+      | Seq [v0; v1; v2] ->
+          (
+            Run.trans_token (Run.matcher_token v0),
+            Run.opt
+              (fun v -> trans_automatic_semicolon (Run.matcher_token v))
+              v1
+            ,
+            trans_statement_block (Run.matcher_token v2)
           )
       | _ -> assert false
       )
@@ -12506,7 +12538,6 @@ and trans_yield_expression ((kind, body) : mt) : CST.yield_expression =
   | Leaf _ -> assert false
 
 
-
 let trans_method_pattern ((kind, body) : mt) : CST.method_pattern =
   match body with
   | Children v ->
@@ -12582,6 +12613,39 @@ let trans_method_pattern ((kind, body) : mt) : CST.method_pattern =
       )
   | Leaf _ -> assert false
 
+let trans_function_declaration_pattern ((kind, body) : mt) : CST.function_declaration_pattern =
+  match body with
+  | Children v ->
+      (match v with
+      | Seq [v0; v1; v2; v3; v4; v5] ->
+          (
+            Run.opt
+              (fun v -> Run.trans_token (Run.matcher_token v))
+              v0
+            ,
+            Run.trans_token (Run.matcher_token v1),
+            (match v2 with
+            | Alt (0, v) ->
+                `Id (
+                  trans_identifier (Run.matcher_token v)
+                )
+            | Alt (1, v) ->
+                `Semg_ellips (
+                  trans_semgrep_ellipsis (Run.matcher_token v)
+                )
+            | _ -> assert false
+            )
+            ,
+            trans_call_signature (Run.matcher_token v3),
+            trans_statement_block (Run.matcher_token v4),
+            Run.opt
+              (fun v -> trans_automatic_semicolon (Run.matcher_token v))
+              v5
+          )
+      | _ -> assert false
+      )
+  | Leaf _ -> assert false
+
 
 
 
@@ -12611,39 +12675,6 @@ let trans_assign_lambda ((kind, body) : mt) : CST.assign_lambda =
             ,
             trans_call_signature (Run.matcher_token v4),
             trans_statement_block (Run.matcher_token v5)
-          )
-      | _ -> assert false
-      )
-  | Leaf _ -> assert false
-
-let trans_function_declaration_pattern ((kind, body) : mt) : CST.function_declaration_pattern =
-  match body with
-  | Children v ->
-      (match v with
-      | Seq [v0; v1; v2; v3; v4; v5] ->
-          (
-            Run.opt
-              (fun v -> Run.trans_token (Run.matcher_token v))
-              v0
-            ,
-            Run.trans_token (Run.matcher_token v1),
-            (match v2 with
-            | Alt (0, v) ->
-                `Id (
-                  trans_identifier (Run.matcher_token v)
-                )
-            | Alt (1, v) ->
-                `Semg_ellips (
-                  trans_semgrep_ellipsis (Run.matcher_token v)
-                )
-            | _ -> assert false
-            )
-            ,
-            trans_call_signature (Run.matcher_token v3),
-            trans_statement_block (Run.matcher_token v4),
-            Run.opt
-              (fun v -> trans_automatic_semicolon (Run.matcher_token v))
-              v5
           )
       | _ -> assert false
       )

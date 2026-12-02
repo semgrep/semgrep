@@ -796,6 +796,10 @@ and property x =
       let v1 = pattern v1 in
       let v3 = expr v3 in
       G.F (G.exprstmt (G.LetPattern (v1, v3) |> G.e))
+  | FieldStaticBlock (tstatic, v2) ->
+      G.F
+        (G.OtherStmtWithStmt (G.OSWS_Block ("Static", tstatic), [], stmt v2)
+        |> G.s)
   | FieldTodo (v1, v2) ->
       let v2 = stmt v2 in
       (* hmm, should use OtherStmtWithStmt ? *)

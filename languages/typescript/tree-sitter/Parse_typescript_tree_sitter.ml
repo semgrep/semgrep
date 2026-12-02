@@ -199,7 +199,7 @@ let jsx_string (env : env) (x : CST.jsx_string) =
             | `Unes_double_jsx_str_frag tok ->
                 (* pattern "([^\"&]|&[^#A-Za-z])+" *) str env tok
             | `Html_char_ref tok ->
-                (* pattern &(#([xX][0-9a-fA-F]{1,6}|[0-9]{1,5})|[A-Za-z]{1,30}); *)
+                (* pattern &(#([xX][0-9a-fA-F]{1,6}|[0-9]{1,7})|[A-Za-z]{1,30}); *)
                 str env tok)
           v2
       in
@@ -216,7 +216,7 @@ let jsx_string (env : env) (x : CST.jsx_string) =
             | `Unes_single_jsx_str_frag tok ->
                 (* pattern "([^'&]|&[^#A-Za-z])+" *) str env tok
             | `Html_char_ref tok ->
-                (* pattern &(#([xX][0-9a-fA-F]{1,6}|[0-9]{1,5})|[A-Za-z]{1,30}); *)
+                (* pattern &(#([xX][0-9a-fA-F]{1,6}|[0-9]{1,7})|[A-Za-z]{1,30}); *)
                 str env tok)
           v2
       in
@@ -951,7 +951,7 @@ and jsx_child (env : env) (x : CST.jsx_child) : xml_body =
       | `Html_char_ref tok ->
           (* I don't think we should treat this differently than a regular textual case. *)
           let s =
-            (* pattern &(#([xX][0-9a-fA-F]{1,6}|[0-9]{1,5})|[A-Za-z]{1,30}); *)
+            (* pattern &(#([xX][0-9a-fA-F]{1,6}|[0-9]{1,7})|[A-Za-z]{1,30}); *)
             str env tok
           in
           XmlText s
@@ -961,6 +961,7 @@ and jsx_child (env : env) (x : CST.jsx_child) : xml_body =
       | `Jsx_exp x ->
           let x = jsx_expression env x in
           XmlExpr x)
+  | `AMP tok -> XmlText ((* "&" *) str env tok)
   | `Semg_ellips tok -> XmlText ((* "..." *) str env tok)
   | `Semg_meta tok -> XmlText ((* pattern \$[A-Z_][A-Z_0-9]* *) str env tok)
 
@@ -1480,6 +1481,7 @@ and add_decorators xs property =
   (* less: modify ast_js to allow decorator on those constructs? *)
   | FieldSpread _
   | FieldPatDefault _
+  | FieldStaticBlock _
   | FieldEllipsis _
   | FieldTodo _ ->
       property
@@ -1524,6 +1526,10 @@ and class_body (env : env) ((v1, v2, v3) : CST.class_body) :
             in
             (* TODO: types *)
             aux [] xs
+        | `Class_static_blk (v1, _v2, v3) ->
+            let v1 = token env v1 in
+            let v3 = statement_block env v3 in
+            FieldStaticBlock (v1, v3) :: aux [] xs
         | `Choice_abst_meth_sign_choice_choice_auto_semi (v1, v2) -> (
             let v1 =
               match v1 with

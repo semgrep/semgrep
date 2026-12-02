@@ -82,3 +82,114 @@ class C {}
           (identifier) (property_identifier)) (property_identifier)))
     (type_identifier)
     (class_body)))
+
+======================================================================
+JSX bare ampersand and long numeric character references
+======================================================================
+
+const a = <div>Review & Create</div>;
+const b = <span>&#128203;</span>;
+const c = <div>Review & Create &#128203;</div>;
+const d = <div>&#12345; &amp; a && b</div>;
+const e = <div>&</div>;
+const f = <div title="&#128203;" />;
+const g = ok ? (<div><span>&#128203;</span></div>) : null;
+
+---
+
+(program
+  (lexical_declaration
+    (variable_declarator
+      (identifier)
+      (jsx_element
+        (jsx_opening_element (identifier))
+        (jsx_text)
+        (jsx_text)
+        (jsx_closing_element (identifier)))))
+  (lexical_declaration
+    (variable_declarator
+      (identifier)
+      (jsx_element
+        (jsx_opening_element (identifier))
+        (html_character_reference)
+        (jsx_closing_element (identifier)))))
+  (lexical_declaration
+    (variable_declarator
+      (identifier)
+      (jsx_element
+        (jsx_opening_element (identifier))
+        (jsx_text)
+        (jsx_text)
+        (html_character_reference)
+        (jsx_closing_element (identifier)))))
+  (lexical_declaration
+    (variable_declarator
+      (identifier)
+      (jsx_element
+        (jsx_opening_element (identifier))
+        (html_character_reference)
+        (jsx_text)
+        (html_character_reference)
+        (jsx_text)
+        (jsx_text)
+        (jsx_closing_element (identifier)))))
+  (lexical_declaration
+    (variable_declarator
+      (identifier)
+      (jsx_element
+        (jsx_opening_element (identifier))
+        (jsx_closing_element (identifier)))))
+  (lexical_declaration
+    (variable_declarator
+      (identifier)
+      (jsx_self_closing_element
+        (identifier)
+        (jsx_attribute
+          (property_identifier)
+          (string
+            (html_character_reference))))))
+  (lexical_declaration
+    (variable_declarator
+      (identifier)
+      (ternary_expression
+        (identifier)
+        (parenthesized_expression
+          (jsx_element
+            (jsx_opening_element (identifier))
+            (jsx_element
+              (jsx_opening_element (identifier))
+              (html_character_reference)
+              (jsx_closing_element (identifier)))
+            (jsx_closing_element (identifier))))
+        (null)))))
+
+======================================================================
+TSX class static block and generic typeof import call
+======================================================================
+
+class C {
+  static {
+    const a = load<typeof import("./m")>();
+  }
+}
+
+---
+
+(program
+  (class_declaration
+    (type_identifier)
+    (class_body
+      (class_static_block
+        (statement_block
+          (lexical_declaration
+            (variable_declarator
+              (identifier)
+              (call_expression
+                (identifier)
+                (type_arguments
+                  (type_query
+                    (call_expression
+                      (import)
+                      (arguments
+                        (string (string_fragment))))))
+                (arguments)))))))))

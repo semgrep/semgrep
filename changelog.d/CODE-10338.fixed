@@ -1,0 +1,1 @@
+TypeScript: Fixed parsing of generic calls and instantiations with `typeof import(...)` type arguments.
