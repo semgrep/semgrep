@@ -1529,7 +1529,7 @@ wheels = [
 
 [[package]]
 name = "semgrep"
-version = "1.187.0"
+version = "1.188.0"
 source = { editable = "." }
 dependencies = [
     { name = "attrs" },
