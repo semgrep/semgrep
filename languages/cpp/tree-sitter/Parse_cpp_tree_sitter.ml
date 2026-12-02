@@ -42,6 +42,9 @@ module Log = Log_parser_cpp.Log
 let hook_preprocess_source : (path:Fpath.t -> string -> string) option Hook.t =
   Hook.create None
 
+let hook_repair_source : (path:Fpath.t -> string -> string list) option Hook.t =
+  Hook.create None
+
 (*****************************************************************************)
 (* Helpers *)
 (*****************************************************************************)
@@ -5921,6 +5924,77 @@ and map_variadic_parameter_declaration (env : env)
 (* Entry point *)
 (*****************************************************************************)
 
+let is_serious_error (err : Tree_sitter_run.Tree_sitter_error.t) =
+  match err.kind with
+  | Internal
+  | Error_node ->
+      true
+  | Missing_node -> false
+
+let serious_error_count (res : _ Tree_sitter_run.Parsing_result.t) =
+  List.fold_left
+    (fun acc err -> if is_serious_error err then acc + 1 else acc)
+    0 res.errors
+
+let is_clean_parse (res : _ Tree_sitter_run.Parsing_result.t) =
+  Option.is_some res.program && not (List.exists is_serious_error res.errors)
+
+let is_error_free (res : _ Tree_sitter_run.Parsing_result.t) =
+  Option.is_some res.program && res.errors = []
+
+let check_length_preserved ~hook_name ~expected_len ~rewritten =
+  if String.length rewritten <> expected_len then
+    failwith
+      (Printf.sprintf
+         "%s violated its length-preservation contract (in: %d bytes, out: %d \
+          bytes) — Tok.t positions would drift silently."
+         hook_name expected_len (String.length rewritten))
+
+let compare_parse_errors (a : _ Tree_sitter_run.Parsing_result.t)
+    (b : _ Tree_sitter_run.Parsing_result.t) =
+  let c = Int.compare a.stat.error_line_count b.stat.error_line_count in
+  if c <> 0 then c
+  else
+    let c = Int.compare (serious_error_count a) (serious_error_count b) in
+    if c <> 0 then c else Int.compare a.stat.error_count b.stat.error_count
+
+(** Prioritize fewer error lines so a candidate that collapses multiple small
+    errors into one large ERROR subtree cannot outrank a parse that retains
+    valid functions. Ties prefer fewer serious errors ([ResOk] over
+    [ResPartial]), then fewer total errors. *)
+let is_better_parse ~(baseline : _ Tree_sitter_run.Parsing_result.t)
+    ~(candidate : _ Tree_sitter_run.Parsing_result.t) =
+  match (baseline.program, candidate.program) with
+  | None, Some _ -> true
+  | _, None -> false
+  | Some _, Some _ -> compare_parse_errors candidate baseline < 0
+
+let parse_with_repair_hook ~path src =
+  let src_file = Fpath.to_string path in
+  let res = Tree_sitter_cpp.Parse.string ~src_file src in
+  match Hook.get hook_repair_source with
+  | None -> res
+  | Some _ when is_clean_parse res -> res
+  | Some repair ->
+      let expected_len = String.length src in
+      let rec try_candidates best = function
+        | [] -> best
+        | cand_src :: rest ->
+            check_length_preserved ~hook_name:"hook_repair_source" ~expected_len
+              ~rewritten:cand_src;
+            let best =
+              match Tree_sitter_cpp.Parse.string ~src_file cand_src with
+              | exception Tree_sitter_run.Tree_sitter_error.Error _ -> best
+              | cand ->
+                  if is_better_parse ~baseline:best ~candidate:cand then cand
+                  else best
+            in
+            (* Keep trying candidates if only Missing_node errors remain;
+             * a later candidate may eliminate them completely. *)
+            if is_error_free best then best else try_candidates best rest
+      in
+      try_candidates res (repair ~path src)
+
 let parse file =
   let source_of_file () =
     let raw = UFile.read_file file in
@@ -5935,19 +6009,12 @@ let parse file =
          * preserves byte offsets and newlines. Enforce the length invariant
          * so a broken hook fails loudly rather than silently drifting
          * Tok.t positions. *)
-        if String.length rewritten <> String.length raw then
-          failwith
-            (Printf.sprintf
-               "hook_preprocess_source violated its length-preservation \
-                contract (in: %d bytes, out: %d bytes) — Tok.t positions would \
-                drift silently."
-               (String.length raw) (String.length rewritten));
+        check_length_preserved ~hook_name:"hook_preprocess_source"
+          ~expected_len:(String.length raw) ~rewritten;
         rewritten
   in
   H.wrap_parser
-    (fun () ->
-      Tree_sitter_cpp.Parse.string ~src_file:(Fpath.to_string file)
-        (source_of_file ()))
+    (fun () -> parse_with_repair_hook ~path:file (source_of_file ()))
     (fun cst _extras ->
       let env = { H.file; conv = H.line_col_to_pos file; extra = () } in
       match map_program_or_expr env cst with

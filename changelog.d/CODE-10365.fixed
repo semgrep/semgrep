@@ -1,0 +1,1 @@
+Pro C/C++: Fixed parse failures on `#if`/`#ifdef`/`#else` blocks whose branches each contain unbalanced delimiters (such as split function or statement headers opening `{`).
