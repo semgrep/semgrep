@@ -1,0 +1,1 @@
+TypeScript: Fixed parsing of class static initialization blocks (`static { ... }`).

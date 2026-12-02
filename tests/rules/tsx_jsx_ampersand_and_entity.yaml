@@ -1,0 +1,9 @@
+rules:
+  - id: tsx-jsx-ampersand-and-entity
+    languages:
+      - ts
+    pattern-either:
+      - pattern: <div>...</div>
+      - pattern: <span>...</span>
+    message: Matched JSX element
+    severity: WARNING

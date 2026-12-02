@@ -473,6 +473,9 @@ let (mk_visitor : visitor_in -> visitor_out) =
     (* tweak *)
     let k x =
       match x with
+      | FieldStaticBlock (v1, v2) ->
+          v_tok v1;
+          v_stmt v2
       | FieldTodo (v1, v2) ->
           v_todo_category v1;
           v_stmt v2

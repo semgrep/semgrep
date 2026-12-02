@@ -7,7 +7,20 @@
  * keep the CSTs the same and there's little downside in doing so.
  */
 module.exports = {
+  precedences: ($, previous) =>
+    previous.filter(
+      (p) =>
+        !(
+          p.length === 2 &&
+          p[0]?.name === 'call_expression' &&
+          p[1]?.name === '_type_query_call_expression'
+        )
+    ),
+
   conflicts: ($, previous) => previous.concat([
+    // Let GLR keep both call and type-query readings of `import(...)` until
+    // lookahead resolves `<typeof import(...)>()`.
+    [$.call_expression, $._type_query_call_expression],
     [$.semgrep_expression_ellipsis, $.spread_element],
     [$.semgrep_expression_ellipsis, $.rest_pattern],
     [$.semgrep_expression_ellipsis, $.rest_type],
@@ -190,8 +203,12 @@ module.exports = {
     ),
     semgrep_metavariable: $ => /\$[A-Z_][A-Z_0-9]*/,
 
+    // Allow 6-7 digit decimal Unicode code points (up to U+10FFFF = 1114111).
+    html_character_reference: _ => /&(#([xX][0-9a-fA-F]{1,6}|[0-9]{1,7})|[A-Za-z]{1,30});/,
+
     _jsx_child: ($, previous) => choice(
       previous,
+      '&',
       $.semgrep_ellipsis,
       $.semgrep_metavariable,
     ),
@@ -251,6 +268,7 @@ module.exports = {
         // The same rule applies for functions and that's why we use
         // "_function_signature_automatic_semicolon".
         seq($.method_signature, choice($._function_signature_automatic_semicolon, ',')),
+        $.class_static_block,
         seq(
           choice(
             $.abstract_method_signature,

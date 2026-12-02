@@ -157,3 +157,142 @@ __SEMGREP_EXPRESSION using $X = $F(...)
           (call_expression
             (identifier)
             (arguments (semgrep_expression_ellipsis))))))))
+
+======================================================================
+Class static initialization blocks
+======================================================================
+
+class C {
+  private static n = 1;
+  static {
+    this.n = 2;
+  }
+  static {}
+  static = 1;
+  static() {}
+  static;
+}
+
+---
+
+(program
+  (class_declaration
+    (type_identifier)
+    (class_body
+      (public_field_definition
+        (accessibility_modifier)
+        (property_identifier)
+        (number))
+      (class_static_block
+        (statement_block
+          (expression_statement
+            (assignment_expression
+              (member_expression
+                (this)
+                (property_identifier))
+              (number)))))
+      (class_static_block
+        (statement_block))
+      (public_field_definition
+        (property_identifier)
+        (number))
+      (method_definition
+        (property_identifier)
+        (formal_parameters)
+        (statement_block))
+      (public_field_definition
+        (property_identifier)))))
+
+======================================================================
+Generic call with typeof import type argument
+======================================================================
+
+const a = await load<typeof import("./m")>();
+mock<typeof import('./P')>('./P', () => { return {}; },);
+mock<typeof import('./P')>('./P', () => ({}));
+load<typeof import("./m").Foo>();
+const fn = load<typeof import("./m")>;
+a < typeof import("./m") && b > c;
+
+---
+
+(program
+  (lexical_declaration
+    (variable_declarator
+      (identifier)
+      (call_expression
+        (await_expression
+          (identifier))
+        (type_arguments
+          (type_query
+            (call_expression
+              (import)
+              (arguments
+                (string (string_fragment))))))
+        (arguments))))
+  (expression_statement
+    (call_expression
+      (identifier)
+      (type_arguments
+        (type_query
+          (call_expression
+            (import)
+            (arguments
+              (string (string_fragment))))))
+      (arguments
+        (string (string_fragment))
+        (arrow_function
+          (formal_parameters)
+          (statement_block
+            (return_statement
+              (object)))))))
+  (expression_statement
+    (call_expression
+      (identifier)
+      (type_arguments
+        (type_query
+          (call_expression
+            (import)
+            (arguments
+              (string (string_fragment))))))
+      (arguments
+        (string (string_fragment))
+        (arrow_function
+          (formal_parameters)
+          (parenthesized_expression
+            (object))))))
+  (expression_statement
+    (call_expression
+      (identifier)
+      (type_arguments
+        (type_query
+          (member_expression
+            (call_expression
+              (import)
+              (arguments
+                (string (string_fragment))))
+            (property_identifier))))
+      (arguments)))
+  (lexical_declaration
+    (variable_declarator
+      (identifier)
+      (instantiation_expression
+        (identifier)
+        (type_arguments
+          (type_query
+            (call_expression
+              (import)
+              (arguments
+                (string (string_fragment)))))))))
+  (expression_statement
+    (binary_expression
+      (binary_expression
+        (identifier)
+        (unary_expression
+          (call_expression
+            (import)
+            (arguments
+              (string (string_fragment))))))
+      (binary_expression
+        (identifier)
+        (identifier)))))

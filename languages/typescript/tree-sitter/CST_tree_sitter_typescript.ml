@@ -194,7 +194,7 @@ type unescaped_double_jsx_string_fragment =
   Token.t (* pattern "([^\"&]|&[^#A-Za-z])+" *)
 
 type html_character_reference =
-  Token.t (* pattern &(#([xX][0-9a-fA-F]{1,6}|[0-9]{1,5})|[A-Za-z]{1,30}); *)
+  Token.t (* pattern &(#([xX][0-9a-fA-F]{1,6}|[0-9]{1,7})|[A-Za-z]{1,30}); *)
 
 type unescaped_single_jsx_string_fragment =
   Token.t (* pattern "([^'&]|&[^#A-Za-z])+" *)
@@ -731,6 +731,7 @@ and class_body = (
               | `COMMA of Token.t (* "," *)
             ]
         )
+      | `Class_static_blk of class_static_block
       | `Choice_abst_meth_sign_choice_choice_auto_semi of (
             [
                 `Abst_meth_sign of abstract_method_signature
@@ -762,6 +763,12 @@ and class_heritage = [
     )
   | `Imples_clause of implements_clause
 ]
+
+and class_static_block = (
+    Token.t (* "static" *)
+  * automatic_semicolon (*tok*) option
+  * statement_block
+)
 
 and constraint_ = (
     [ `Extends of Token.t (* "extends" *) | `COLON of Token.t (* ":" *) ]
@@ -1258,6 +1265,7 @@ and jsx_child = [
       | `Choice_jsx_elem of jsx_element_
       | `Jsx_exp of jsx_expression
     ]
+  | `AMP of Token.t (* "&" *)
   | `Semg_ellips of Token.t (* "..." *)
   | `Semg_meta of semgrep_metavariable (*tok*)
 ]
