@@ -819,6 +819,9 @@ let iter_targets_and_get_matches_and_exn_to_errors (config : Core_scan_config.t)
     | Parallelism_config.Process ->
         parmap_map ~num_jobs:config.num_jobs process_target targets
   in
+  (* Checkpoint for the time limit metrics, see [Process_limit_metrics]. This is
+     done once per scan, not once per target, to avoid flooding the exporter. *)
+  Process_limit_metrics.emit_totals ();
 
   let matches, opt_paths = List_.split xs in
   let scanned =

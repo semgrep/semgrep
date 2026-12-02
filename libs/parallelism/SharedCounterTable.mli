@@ -52,3 +52,8 @@ val add_and_fetch : ('a, 'b) t -> 'a -> 'b -> 'b
 val reset : ('a, 'b) t -> 'a -> unit
 (** [reset counter_table key] resets the counter associated with [key] in
     [counter_table] to [default]. If the key does not exist, it does nothing. *)
+
+val to_alist : ('a, 'b) t -> ('a * 'b) list
+(** [to_alist counter_table] returns a snapshot of the current counters, in no
+    particular order. The snapshot is taken under the table's mutex, so it is
+    safe to call while other threads update the counters. *)

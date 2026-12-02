@@ -62,3 +62,7 @@ let reset counter_table key =
   let mutex = counter_table.mutex in
   Mutex.protect mutex (fun () ->
       Base.Hashtbl.set table ~key ~data:counter_table.default)
+
+let to_alist counter_table =
+  Mutex.protect counter_table.mutex (fun () ->
+      Base.Hashtbl.to_alist counter_table.table)
