@@ -1,0 +1,1 @@
+record("", b"escaped\n", c"quote\"", $VALUE, $...REST)

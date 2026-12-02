@@ -16,6 +16,8 @@ type imm_tok_prec_p2_pat_262ec39 = Token.t (* pattern \/\/ *)
 
 type char_literal = Token.t
 
+type string_content = Token.t
+
 type block_comment_content = Token.t
 
 type metavariable = Token.t (* pattern \$[a-zA-Z_]\w* *)
@@ -30,7 +32,7 @@ type anon_choice_PLUS_348fa54 = [
 
 type raw_string_literal_content = Token.t
 
-type string_content = Token.t
+type string_close = Token.t
 
 type boolean_literal = [
     `True of Token.t (* "true" *)
@@ -45,7 +47,7 @@ type inner_block_doc_comment_marker = Token.t
 
 type line_doc_content = Token.t
 
-type pat_a3a04ed = Token.t (* pattern "[bc]\"" *)
+type pat_eeda0f5 = Token.t (* pattern "[bc]?\"" *)
 
 type raw_string_literal_start = Token.t
 
@@ -100,11 +102,11 @@ type raw_string_literal_end = Token.t
 
 type integer_literal = Token.t
 
-type tok_prec_p1_lt = Token.t
-
 type escape_sequence = Token.t
 
 type pat_1e84e62 = Token.t (* pattern [^+*?]+ *)
+
+type tok_prec_p1_lt = Token.t
 
 type shebang = Token.t (* pattern #![\r\f\t\v ]*([^\[\n].*\
   )?\n *)
@@ -130,13 +132,13 @@ type negative_literal = (
 )
 
 type string_literal = (
-    [ `DQUOT of Token.t (* "\"" *) | `Pat_a3a04ed of pat_a3a04ed ]
+    pat_eeda0f5
   * [
         `Esc_seq of escape_sequence (*tok*)
       | `Str_content of string_content (*tok*)
     ]
       list (* zero or more *)
-  * Token.t (* "\"" *)
+  * string_close (*tok*)
 )
 
 type line_doc_comment_marker = [
@@ -329,38 +331,6 @@ type non_delim_token = [
   | `DOLLAR of Token.t (* "$" *)
 ]
 
-type token_tree = [
-    `LPAR_rep_choice_tok_tree_RPAR of (
-        Token.t (* "(" *)
-      * tokens list (* zero or more *)
-      * Token.t (* ")" *)
-    )
-  | `LBRACK_rep_choice_tok_tree_RBRACK of (
-        Token.t (* "[" *)
-      * tokens list (* zero or more *)
-      * Token.t (* "]" *)
-    )
-  | `LCURL_rep_choice_tok_tree_RCURL of (
-        Token.t (* "{" *)
-      * tokens list (* zero or more *)
-      * Token.t (* "}" *)
-    )
-]
-
-and tokens = [
-    `Tok_tree of token_tree
-  | `Tok_repe of (
-        Token.t (* "$" *)
-      * Token.t (* "(" *)
-      * tokens list (* zero or more *)
-      * Token.t (* ")" *)
-      * pat_1e84e62 option
-      * anon_choice_PLUS_348fa54
-    )
-  | `Meta of metavariable (*tok*)
-  | `Choice_choice_lit of non_special_token
-]
-
 type token_pattern = [
     `Tok_tree_pat of token_tree_pattern
   | `Tok_repe_pat of (
@@ -394,6 +364,38 @@ and token_tree_pattern = [
       * token_pattern list (* zero or more *)
       * Token.t (* "}" *)
     )
+]
+
+type token_tree = [
+    `LPAR_rep_choice_tok_tree_RPAR of (
+        Token.t (* "(" *)
+      * tokens list (* zero or more *)
+      * Token.t (* ")" *)
+    )
+  | `LBRACK_rep_choice_tok_tree_RBRACK of (
+        Token.t (* "[" *)
+      * tokens list (* zero or more *)
+      * Token.t (* "]" *)
+    )
+  | `LCURL_rep_choice_tok_tree_RCURL of (
+        Token.t (* "{" *)
+      * tokens list (* zero or more *)
+      * Token.t (* "}" *)
+    )
+]
+
+and tokens = [
+    `Tok_tree of token_tree
+  | `Tok_repe of (
+        Token.t (* "$" *)
+      * Token.t (* "(" *)
+      * tokens list (* zero or more *)
+      * Token.t (* ")" *)
+      * pat_1e84e62 option
+      * anon_choice_PLUS_348fa54
+    )
+  | `Meta of metavariable (*tok*)
+  | `Choice_choice_lit of non_special_token
 ]
 
 type delim_token_tree = [
@@ -1646,17 +1648,17 @@ type crate (* inlined *) = Token.t (* "crate" *)
 
 type unit_type (* inlined *) = (Token.t (* "(" *) * Token.t (* ")" *))
 
-type super (* inlined *) = Token.t (* "super" *)
+type unit_expression (* inlined *) = (Token.t (* "(" *) * Token.t (* ")" *))
 
 type error_sentinel (* inlined *) = Token.t
-
-type unit_expression (* inlined *) = (Token.t (* "(" *) * Token.t (* ")" *))
 
 type ellipsis (* inlined *) = Token.t (* "..." *)
 
 type remaining_field_pattern (* inlined *) = Token.t (* ".." *)
 
 type never_type (* inlined *) = Token.t (* "!" *)
+
+type super (* inlined *) = Token.t (* "super" *)
 
 type inner_line_doc_comment_marker (* inlined *) = Token.t (* "!" *)
 
@@ -1693,19 +1695,19 @@ type continue_expression (* inlined *) = (
   * label option
 )
 
-type token_repetition (* inlined *) = (
+type token_repetition_pattern (* inlined *) = (
     Token.t (* "$" *)
   * Token.t (* "(" *)
-  * tokens list (* zero or more *)
+  * token_pattern list (* zero or more *)
   * Token.t (* ")" *)
   * pat_1e84e62 option
   * anon_choice_PLUS_348fa54
 )
 
-type token_repetition_pattern (* inlined *) = (
+type token_repetition (* inlined *) = (
     Token.t (* "$" *)
   * Token.t (* "(" *)
-  * token_pattern list (* zero or more *)
+  * tokens list (* zero or more *)
   * Token.t (* ")" *)
   * pat_1e84e62 option
   * anon_choice_PLUS_348fa54

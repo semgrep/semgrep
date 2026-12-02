@@ -39,6 +39,7 @@ let children_regexps : (string * Run.exp option) list = [
   "ellipsis", None;
   "empty_statement", None;
   "raw_string_literal_start", None;
+  "tok_prec_p1_lt", None;
   "raw_string_literal_content", None;
   "fragment_specifier",
   Some (
@@ -62,14 +63,20 @@ let children_regexps : (string * Run.exp option) list = [
   );
   "float_literal", None;
   "line_doc_content", None;
+  "unit_type",
+  Some (
+    Seq [
+      Token (Literal "(");
+      Token (Literal ")");
+    ];
+  );
   "remaining_field_pattern", None;
-  "tok_prec_p1_lt", None;
+  "super", None;
   "imm_tok_prec_p1_pat_4fd4a56", None;
   "crate", None;
   "shebang", None;
-  "pat_a3a04ed", None;
+  "pat_eeda0f5", None;
   "escape_sequence", None;
-  "super", None;
   "raw_string_literal_end", None;
   "self", None;
   "char_literal", None;
@@ -81,16 +88,9 @@ let children_regexps : (string * Run.exp option) list = [
       Token (Literal ")");
     ];
   );
-  "unit_type",
-  Some (
-    Seq [
-      Token (Literal "(");
-      Token (Literal ")");
-    ];
-  );
   "outer_line_doc_comment_marker", None;
   "inner_block_doc_comment_marker", None;
-  "string_content", None;
+  "string_close", None;
   "outer_block_doc_comment_marker", None;
   "never_type", None;
   "boolean_literal",
@@ -102,6 +102,7 @@ let children_regexps : (string * Run.exp option) list = [
   );
   "metavariable", None;
   "mutable_specifier", None;
+  "string_content", None;
   "inner_line_doc_comment_marker", None;
   "block_comment_content", None;
   "label",
@@ -136,22 +137,6 @@ let children_regexps : (string * Run.exp option) list = [
       Token (Name "raw_string_literal_end");
     ];
   );
-  "string_literal",
-  Some (
-    Seq [
-      Alt [|
-        Token (Literal "\"");
-        Token (Name "pat_a3a04ed");
-      |];
-      Repeat (
-        Alt [|
-          Token (Name "escape_sequence");
-          Token (Name "string_content");
-        |];
-      );
-      Token (Literal "\"");
-    ];
-  );
   "block_doc_comment_marker",
   Some (
     Alt [|
@@ -165,6 +150,19 @@ let children_regexps : (string * Run.exp option) list = [
       Token (Name "metavariable");
       Token (Literal ":");
       Token (Name "fragment_specifier");
+    ];
+  );
+  "string_literal",
+  Some (
+    Seq [
+      Token (Name "pat_eeda0f5");
+      Repeat (
+        Alt [|
+          Token (Name "escape_sequence");
+          Token (Name "string_content");
+        |];
+      );
+      Token (Name "string_close");
     ];
   );
   "line_doc_comment_marker",
@@ -244,6 +242,24 @@ let children_regexps : (string * Run.exp option) list = [
       Token (Literal ">");
     ];
   );
+  "block_comment",
+  Some (
+    Seq [
+      Token (Literal "/*");
+      Opt (
+        Alt [|
+          Seq [
+            Token (Name "block_doc_comment_marker");
+            Opt (
+              Token (Name "block_comment_content");
+            );
+          ];
+          Token (Name "block_comment_content");
+        |];
+      );
+      Token (Literal "*/");
+    ];
+  );
   "extern_modifier",
   Some (
     Seq [
@@ -275,24 +291,6 @@ let children_regexps : (string * Run.exp option) list = [
       Token (Name "integer_literal");
       Token (Name "float_literal");
     |];
-  );
-  "block_comment",
-  Some (
-    Seq [
-      Token (Literal "/*");
-      Opt (
-        Alt [|
-          Seq [
-            Token (Name "block_doc_comment_marker");
-            Opt (
-              Token (Name "block_comment_content");
-            );
-          ];
-          Token (Name "block_comment_content");
-        |];
-      );
-      Token (Literal "*/");
-    ];
   );
   "line_comment",
   Some (
@@ -3978,6 +3976,11 @@ let trans_raw_string_literal_start ((kind, body) : mt) : CST.raw_string_literal_
   | Leaf v -> v
   | Children _ -> assert false
 
+let trans_tok_prec_p1_lt ((kind, body) : mt) : CST.tok_prec_p1_lt =
+  match body with
+  | Leaf v -> v
+  | Children _ -> assert false
+
 let trans_raw_string_literal_content ((kind, body) : mt) : CST.raw_string_literal_content =
   match body with
   | Leaf v -> v
@@ -4063,12 +4066,25 @@ let trans_line_doc_content ((kind, body) : mt) : CST.line_doc_content =
   | Leaf v -> v
   | Children _ -> assert false
 
+let trans_unit_type ((kind, body) : mt) : CST.unit_type =
+  match body with
+  | Children v ->
+      (match v with
+      | Seq [v0; v1] ->
+          (
+            Run.trans_token (Run.matcher_token v0),
+            Run.trans_token (Run.matcher_token v1)
+          )
+      | _ -> assert false
+      )
+  | Leaf _ -> assert false
+
 let trans_remaining_field_pattern ((kind, body) : mt) : CST.remaining_field_pattern =
   match body with
   | Leaf v -> v
   | Children _ -> assert false
 
-let trans_tok_prec_p1_lt ((kind, body) : mt) : CST.tok_prec_p1_lt =
+let trans_super ((kind, body) : mt) : CST.super =
   match body with
   | Leaf v -> v
   | Children _ -> assert false
@@ -4088,17 +4104,12 @@ let trans_shebang ((kind, body) : mt) : CST.shebang =
   | Leaf v -> v
   | Children _ -> assert false
 
-let trans_pat_a3a04ed ((kind, body) : mt) : CST.pat_a3a04ed =
+let trans_pat_eeda0f5 ((kind, body) : mt) : CST.pat_eeda0f5 =
   match body with
   | Leaf v -> v
   | Children _ -> assert false
 
 let trans_escape_sequence ((kind, body) : mt) : CST.escape_sequence =
-  match body with
-  | Leaf v -> v
-  | Children _ -> assert false
-
-let trans_super ((kind, body) : mt) : CST.super =
   match body with
   | Leaf v -> v
   | Children _ -> assert false
@@ -4138,19 +4149,6 @@ let trans_unit_expression ((kind, body) : mt) : CST.unit_expression =
       )
   | Leaf _ -> assert false
 
-let trans_unit_type ((kind, body) : mt) : CST.unit_type =
-  match body with
-  | Children v ->
-      (match v with
-      | Seq [v0; v1] ->
-          (
-            Run.trans_token (Run.matcher_token v0),
-            Run.trans_token (Run.matcher_token v1)
-          )
-      | _ -> assert false
-      )
-  | Leaf _ -> assert false
-
 let trans_outer_line_doc_comment_marker ((kind, body) : mt) : CST.outer_line_doc_comment_marker =
   match body with
   | Leaf v -> v
@@ -4161,7 +4159,7 @@ let trans_inner_block_doc_comment_marker ((kind, body) : mt) : CST.inner_block_d
   | Leaf v -> v
   | Children _ -> assert false
 
-let trans_string_content ((kind, body) : mt) : CST.string_content =
+let trans_string_close ((kind, body) : mt) : CST.string_close =
   match body with
   | Leaf v -> v
   | Children _ -> assert false
@@ -4198,6 +4196,11 @@ let trans_metavariable ((kind, body) : mt) : CST.metavariable =
   | Children _ -> assert false
 
 let trans_mutable_specifier ((kind, body) : mt) : CST.mutable_specifier =
+  match body with
+  | Leaf v -> v
+  | Children _ -> assert false
+
+let trans_string_content ((kind, body) : mt) : CST.string_content =
   match body with
   | Leaf v -> v
   | Children _ -> assert false
@@ -4278,46 +4281,6 @@ let trans_raw_string_literal ((kind, body) : mt) : CST.raw_string_literal =
   | Leaf _ -> assert false
 
 
-let trans_string_literal ((kind, body) : mt) : CST.string_literal =
-  match body with
-  | Children v ->
-      (match v with
-      | Seq [v0; v1; v2] ->
-          (
-            (match v0 with
-            | Alt (0, v) ->
-                `DQUOT (
-                  Run.trans_token (Run.matcher_token v)
-                )
-            | Alt (1, v) ->
-                `Pat_a3a04ed (
-                  trans_pat_a3a04ed (Run.matcher_token v)
-                )
-            | _ -> assert false
-            )
-            ,
-            Run.repeat
-              (fun v ->
-                (match v with
-                | Alt (0, v) ->
-                    `Esc_seq (
-                      trans_escape_sequence (Run.matcher_token v)
-                    )
-                | Alt (1, v) ->
-                    `Str_content (
-                      trans_string_content (Run.matcher_token v)
-                    )
-                | _ -> assert false
-                )
-              )
-              v1
-            ,
-            Run.trans_token (Run.matcher_token v2)
-          )
-      | _ -> assert false
-      )
-  | Leaf _ -> assert false
-
 let trans_block_doc_comment_marker ((kind, body) : mt) : CST.block_doc_comment_marker =
   match body with
   | Children v ->
@@ -4343,6 +4306,35 @@ let trans_token_binding_pattern ((kind, body) : mt) : CST.token_binding_pattern 
             trans_metavariable (Run.matcher_token v0),
             Run.trans_token (Run.matcher_token v1),
             trans_fragment_specifier (Run.matcher_token v2)
+          )
+      | _ -> assert false
+      )
+  | Leaf _ -> assert false
+
+let trans_string_literal ((kind, body) : mt) : CST.string_literal =
+  match body with
+  | Children v ->
+      (match v with
+      | Seq [v0; v1; v2] ->
+          (
+            trans_pat_eeda0f5 (Run.matcher_token v0),
+            Run.repeat
+              (fun v ->
+                (match v with
+                | Alt (0, v) ->
+                    `Esc_seq (
+                      trans_escape_sequence (Run.matcher_token v)
+                    )
+                | Alt (1, v) ->
+                    `Str_content (
+                      trans_string_content (Run.matcher_token v)
+                    )
+                | _ -> assert false
+                )
+              )
+              v1
+            ,
+            trans_string_close (Run.matcher_token v2)
           )
       | _ -> assert false
       )
@@ -4498,6 +4490,44 @@ let trans_for_lifetimes ((kind, body) : mt) : CST.for_lifetimes =
       )
   | Leaf _ -> assert false
 
+let trans_block_comment ((kind, body) : mt) : CST.block_comment =
+  match body with
+  | Children v ->
+      (match v with
+      | Seq [v0; v1; v2] ->
+          (
+            Run.trans_token (Run.matcher_token v0),
+            Run.opt
+              (fun v ->
+                (match v with
+                | Alt (0, v) ->
+                    `Blk_doc_comm_marker_opt_blk_comm_content (
+                      (match v with
+                      | Seq [v0; v1] ->
+                          (
+                            trans_block_doc_comment_marker (Run.matcher_token v0),
+                            Run.opt
+                              (fun v -> trans_block_comment_content (Run.matcher_token v))
+                              v1
+                          )
+                      | _ -> assert false
+                      )
+                    )
+                | Alt (1, v) ->
+                    `Blk_comm_content (
+                      trans_block_comment_content (Run.matcher_token v)
+                    )
+                | _ -> assert false
+                )
+              )
+              v1
+            ,
+            Run.trans_token (Run.matcher_token v2)
+          )
+      | _ -> assert false
+      )
+  | Leaf _ -> assert false
+
 let trans_extern_modifier ((kind, body) : mt) : CST.extern_modifier =
   match body with
   | Children v ->
@@ -4581,44 +4611,6 @@ let trans_literal ((kind, body) : mt) : CST.literal =
       )
   | Leaf _ -> assert false
 
-let trans_block_comment ((kind, body) : mt) : CST.block_comment =
-  match body with
-  | Children v ->
-      (match v with
-      | Seq [v0; v1; v2] ->
-          (
-            Run.trans_token (Run.matcher_token v0),
-            Run.opt
-              (fun v ->
-                (match v with
-                | Alt (0, v) ->
-                    `Blk_doc_comm_marker_opt_blk_comm_content (
-                      (match v with
-                      | Seq [v0; v1] ->
-                          (
-                            trans_block_doc_comment_marker (Run.matcher_token v0),
-                            Run.opt
-                              (fun v -> trans_block_comment_content (Run.matcher_token v))
-                              v1
-                          )
-                      | _ -> assert false
-                      )
-                    )
-                | Alt (1, v) ->
-                    `Blk_comm_content (
-                      trans_block_comment_content (Run.matcher_token v)
-                    )
-                | _ -> assert false
-                )
-              )
-              v1
-            ,
-            Run.trans_token (Run.matcher_token v2)
-          )
-      | _ -> assert false
-      )
-  | Leaf _ -> assert false
-
 let trans_line_comment ((kind, body) : mt) : CST.line_comment =
   match body with
   | Children v ->
@@ -4659,6 +4651,7 @@ let trans_line_comment ((kind, body) : mt) : CST.line_comment =
       | _ -> assert false
       )
   | Leaf _ -> assert false
+
 
 let trans_function_modifiers ((kind, body) : mt) : CST.function_modifiers =
   match body with
@@ -7467,7 +7460,6 @@ and trans_token_tree ((kind, body) : mt) : CST.token_tree =
       | _ -> assert false
       )
   | Leaf _ -> assert false
-
 
 
 
