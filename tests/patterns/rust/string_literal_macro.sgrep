@@ -1,0 +1,1 @@
+stringify!(b"...", c"", "next")
