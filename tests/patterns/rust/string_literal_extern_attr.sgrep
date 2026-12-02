@@ -1,0 +1,4 @@
+#[doc = "string literals"]
+extern "C" fn $F() {
+    ...
+}
