@@ -1,0 +1,1 @@
+In C# and Dart, taint analysis treats `a?.f = x` as a write to `a.f` that only happens when `a` is not null, and reads through `a?.f` stay field-sensitive.
