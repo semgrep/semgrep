@@ -1,1 +1,0 @@
-Pro: Semgrep Supply Chain now uses the shared `uv.lock` to identify direct runtime dependencies across uv workspace members, including workspaces without a root `[project]` table.
