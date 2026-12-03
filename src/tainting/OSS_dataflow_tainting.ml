@@ -779,19 +779,27 @@ let handle_taint_propagators env thing taints shape =
   (taints_propagated, lval_env)
 
 let check_orig_sources_propagators_sinks env orig thing ~incoming_taints shape =
-  let taint_sources, lval_env =
-    orig_is_best_source env orig
-    |> taints_of_matches
-         { env with lval_env = env.lval_env }
-         ~incoming:incoming_taints
-  in
-  let taints = Taints.union incoming_taints taint_sources in
-  let taints_propagated, lval_env =
-    handle_taint_propagators { env with lval_env } thing taints shape
-  in
-  let taints = Taints.union taints taints_propagated in
-  let lval_env = check_orig_if_sink { env with lval_env } orig taints shape in
-  (taints, lval_env)
+  match orig_is_best_sanitizer env orig with
+  (* See NOTE [is_sanitizer] *)
+  | _ :: _ ->
+      (* TODO: We should check that taint and sanitizer(s) are unifiable. *)
+      (Taints.empty, env.lval_env)
+  | [] ->
+      let taint_sources, lval_env =
+        orig_is_best_source env orig
+        |> taints_of_matches
+             { env with lval_env = env.lval_env }
+             ~incoming:incoming_taints
+      in
+      let taints = Taints.union incoming_taints taint_sources in
+      let taints_propagated, lval_env =
+        handle_taint_propagators { env with lval_env } thing taints shape
+      in
+      let taints = Taints.union taints taints_propagated in
+      let lval_env =
+        check_orig_if_sink { env with lval_env } orig taints shape
+      in
+      (taints, lval_env)
 
 let find_lval_taint_sources env incoming_taints lval =
   let taints_of_pms env = taints_of_matches env ~incoming:incoming_taints in
@@ -1424,16 +1432,37 @@ let check_tainted_instr env instr : Taints.t * Shape.shape * Lval_env.t =
         check_args_and_prop_their_taints env args
     | FixmeInstr _ -> (Taints.empty, Bot, env.lval_env)
   in
-  let sanitizer_pms = orig_is_best_sanitizer env instr.iorig in
-  match sanitizer_pms with
+  match orig_is_best_sanitizer env instr.iorig with
   (* See NOTE [is_sanitizer] *)
   | _ :: _ ->
       (* TODO: We should check that taint and sanitizer(s) are unifiable. *)
       (Taints.empty, Bot, env.lval_env)
   | [] ->
-      let taints_instr, rhs_shape, lval_env = check_instr instr.i in
+      (* For `y = sanitize (...)` the instruction origin covers the whole
+       * assignment (see 'AST_to_IL.add_call'), so an exact sanitizer is
+       * not recognized as a best match on it. Check the call itself too,
+       * as 'check_tainted_expr' does for expressions (see
+       * 'exp_is_sanitized'); for calls assigned to temporaries the two
+       * origins coincide, so this changes nothing there. Only the call
+       * evaluation and the 'call.corig' step are sanitized: the whole
+       * instruction is still checked below, so a source or propagator
+       * matching the full assignment is not skipped. *)
+      let call_is_sanitized =
+        match instr.i with
+        | AssignCall (_, call) -> (
+            match orig_is_best_sanitizer env call.corig with
+            | _ :: _ -> true
+            | [] -> false)
+        | __else__ -> false
+      in
+      let taints_instr, rhs_shape, lval_env =
+        if call_is_sanitized then (Taints.empty, Shape.Bot, env.lval_env)
+        else check_instr instr.i
+      in
       let taints, lval_env =
-        (* Check calls inpdendently of the LHS. *)
+        (* Check calls inpdendently of the LHS. A sanitized call is handled
+         * inside 'check_orig_sources_propagators_sinks', which checks
+         * 'call.corig' against the sanitizers. *)
         match instr.i with
         | AssignCall (_, call) ->
             check_orig_sources_propagators_sinks { env with lval_env }
