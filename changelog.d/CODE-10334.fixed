@@ -1,1 +1,0 @@
-Fixed duplicate progress updates that could make the scan progress bar reach 100% before analysis finished.

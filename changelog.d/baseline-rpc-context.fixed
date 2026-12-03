@@ -1,1 +1,0 @@
-Fix baseline scans in dirty working directories incorrectly reporting existing Supply Chain findings or suppressing new findings.
