@@ -208,8 +208,8 @@
                                            id_flags = ref (0); id_info_id = _
                                            }
                                          )),
-                                      (_, [], _)))
-                                    ];
+                                      (_, [], _)));
+                                    (KeywordAttr (Public, _))];
                                   tparams = None },
                                 (VarDef
                                    { vinit = None;

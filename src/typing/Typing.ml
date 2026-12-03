@@ -319,6 +319,8 @@ and type_of_ast_generic_type lang t : G.name Type.t =
   | G.TyPointer (_, t) ->
       let t = type_of_ast_generic_type lang t in
       Type.Pointer t
+  | G.TyTuple (_, ts, _) ->
+      Type.Tuple (List.map (type_of_ast_generic_type lang) ts)
   | G.TyExpr e when Lang.is_js lang ->
       (* TyExpr is a bit of a suspicious construct with a few uses. But in JS/TS
        * it's most often used for `new` where you could write `new (foo())()` to

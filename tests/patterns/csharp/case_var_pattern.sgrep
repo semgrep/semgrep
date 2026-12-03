@@ -1,0 +1,4 @@
+switch ($S) {
+  case var $X:
+    ...
+}
