@@ -185,6 +185,12 @@ This project uses **make** for build orchestration. **IMPORTANT: Never invoke `d
 
 ## Working with Tests
 
+### Rule Tests
+
+ - Put new rule tests (including taint tests) under `tests/rules/`, naming taint tests
+   with a `taint_` prefix (e.g. `taint_ocaml_expression_statements.yaml`/`.ml`).
+   `tests/tainting_rules/` is legacy; do not add tests there.
+
 ### Python Test Markers (CLI)
 
 Every pytest test under `cli/tests/` must carry exactly one speed marker, or
