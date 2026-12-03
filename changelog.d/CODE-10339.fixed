@@ -1,1 +1,0 @@
-TSX: Fixed parsing of bare `&` characters and 6-to-7-digit numeric HTML character references in JSX.
