@@ -1448,7 +1448,7 @@ let check_tainted_instr env instr : Taints.t * Shape.shape * Lval_env.t =
         | __else__ -> false
       in
       let taints_instr, rhs_shape, lval_env =
-        if call_is_sanitized then (Taints.empty, Bot, env.lval_env)
+        if call_is_sanitized then (Taints.empty, Shape.Bot, env.lval_env)
         else check_instr instr.i
       in
       let taints, lval_env =
