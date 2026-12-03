@@ -1,0 +1,1 @@
+Fixed false negatives for `async` statements in files that require the tree-sitter Python parser, such as files using PEP 695 generics.
