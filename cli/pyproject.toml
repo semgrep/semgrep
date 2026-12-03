@@ -81,7 +81,7 @@ dependencies = [
   "tomli~=2.4.0",
   "typing-extensions~=4.2",
   "urllib3~=2.0",
-  "wcmatch~=8.3",
+  "wcmatch>=8.3,<12",
   "pywin32==311; sys_platform == 'win32'",
 ]
 
