@@ -40,6 +40,7 @@ and 'r t =
   | Null  (** for null analysis *)
   | Array of Parsed_int.t option * 'r t
       (** int option for the cases where we know the size of the array. *)
+  | Tuple of 'r t list
   | Record of 'r record
   | Function of 'r function_type
   | Pointer of 'r t
@@ -127,6 +128,7 @@ class virtual ['c] map : object ('c)
        ; visit_TAWildcard :
            'd -> 'g type_arg_constraint option -> 'h type_argument
        ; visit_Todo : 'd -> todo_kind -> 'h t
+       ; visit_Tuple : 'd -> 'g t list -> 'h t
        ; visit_UnresolvedName : 'd -> string -> 'g type_argument list -> 'h t
        ; visit_alternate_name :
            'd -> AST_generic.alternate_name -> AST_generic.alternate_name
@@ -173,6 +175,7 @@ class virtual ['c] map : object ('c)
     'd -> 'g type_arg_constraint option -> 'h type_argument
 
   method visit_Todo : 'd -> todo_kind -> 'h t
+  method visit_Tuple : 'd -> 'g t list -> 'h t
   method visit_UnresolvedName : 'd -> string -> 'g type_argument list -> 'h t
 
   method visit_alternate_name :

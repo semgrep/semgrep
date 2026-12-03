@@ -2423,6 +2423,8 @@ and m_generic_type_vs_type_t lang tok a b =
       m_generic_type_vs_type_t lang tok tret1 tret2
   | G.TyPointer (_tok, t1), Type.Pointer t2 ->
       m_generic_type_vs_type_t lang tok t1 t2
+  | G.TyTuple (_, ts1, _), Type.Tuple ts2 ->
+      m_list (m_generic_type_vs_type_t lang tok) ts1 ts2
   | G.TyExpr { e = G.N name1; _ }, _ ->
       m_generic_type_vs_type_t lang tok (G.TyN name1 |> G.t) b
   (* In some languages (e.g. Python), a qualified name in type position
@@ -2440,6 +2442,7 @@ and m_generic_type_vs_type_t lang tok a b =
   | _, Type.Record _
   | _, Type.Function _
   | _, Type.Pointer _
+  | _, Type.Tuple _
   | _, Type.NoType
   | _, Type.Todo _
   | _, Type.Superclass _ ->
@@ -3988,7 +3991,13 @@ and m_directive_basic a b =
       m_tok a0 b0 >>= fun () -> m_dotted_name a1 b1
   | G.PackageEnd a1, B.PackageEnd b1 -> m_tok a1 b1
   | G.Pragma (a1, a2), B.Pragma (b1, b2) ->
-      m_ident a1 b1 >>= fun () -> (m_list m_any) a2 b2
+      m_ident a1 b1 >>= fun () ->
+      (* `...` among the arguments (e.g. C# `#:package $P` in a pattern,
+         which also matches a versioned `#:package Name@1.0`). *)
+      (m_list_with_dots ~less_is_ok:false m_any (function
+        | G.E { e = G.Ellipsis _; _ } -> true
+        | _ -> false))
+        a2 b2
   | G.OtherDirective (a1, a2), B.OtherDirective (b1, b2) ->
       m_todo_kind a1 b1 >>= fun () -> (m_list m_any) a2 b2
   | G.ImportFrom _, _
