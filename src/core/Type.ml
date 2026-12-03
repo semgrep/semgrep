@@ -88,6 +88,7 @@ and 'resolved t =
    * in SAST.ml? *)
   (* int option for the cases where we know the size of the array *)
   | Array of (Parsed_int.t[@name "parsed_int"]) option * 'resolved t
+  | Tuple of 'resolved t list
   | Record of 'resolved record
   | Function of 'resolved function_type
   | Pointer of 'resolved t
@@ -338,10 +339,20 @@ let rec to_ast_generic_type_ ?tok lang
   | Pointer ty ->
       let* ty = to_ast_generic_type_ lang f ty in
       Some (G.TyPointer (make_tok "Pointer", ty) |> G.t)
+  | Tuple tys ->
+      let* tys = tuple_elements lang f tys in
+      Some (G.TyTuple (Tok.unsafe_fake_bracket tys) |> G.t)
   | Superclass _ (* TODO do better *)
   | NoType
   | Todo _ ->
       None
+
+and tuple_elements lang f = function
+  | [] -> Some []
+  | t :: ts ->
+      let* t = to_ast_generic_type_ lang f t in
+      let* ts = tuple_elements lang f ts in
+      Some (t :: ts)
 
 and type_arguments lang f make_tok (xs : 'a type_argument list) :
     G.type_argument list option =
