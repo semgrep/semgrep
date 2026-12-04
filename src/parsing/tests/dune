@@ -4,6 +4,7 @@
  (wrapped false)
  (libraries
    commons
+   lib_parsing_tree_sitter
    semgrep.core
    semgrep.parsing
    semgrep.targeting ; for Test_parsing.ml

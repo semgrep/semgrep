@@ -40,35 +40,60 @@ type 'a env = {
 (* API *)
 (*****************************************************************************)
 
-(* coupling: mostly a copy-paste of Pos.full_charpos_to_pos_large *)
+(* O(num_lines) lookup table mapping 1-based (line, 0-based col) to byte offset.
+   Stores each line's starting byte offset in [line_starts], plus a trailing
+   [eof] sentinel at index [num_lines] so line lengths are derived without a
+   second array. Scans raw binary chunks instead of [input_line] to avoid
+   allocating per-line strings (notably large minified lines). *)
 let line_col_to_pos file =
-  let size = UFile.filesize_exn file + 2 in
-  let h = Base.Hashtbl.Poly.create ~size () in
-  UFile.with_open_in file (fun chan ->
-      let charpos = ref 0 in
-      let line = ref 0 in
-
-      let full_charpos_to_pos_aux () =
-        try
-          while true do
-            let s = input_line chan in
-            (* we are using 1-based lines *)
-            incr line;
-
-            (* '... +1 do'  cos input_line does not return the trailing \n *)
-            for i = 0 to String.length s - 1 + 1 do
-              Base.Hashtbl.set h ~key:(!line, i) ~data:(!charpos + i)
-            done;
-            charpos := !charpos + String.length s + 1
-          done
-        with
-        | End_of_file ->
-            (* We need to add this in case there is a trailing \n in the
-               end of the file *)
-            Base.Hashtbl.set h ~key:(!line + 1, 0) ~data:!charpos
-      in
-      full_charpos_to_pos_aux ());
-  Hashtbl_.Base.find h
+  let line_starts = Dynarray.create () in
+  (* <= 256 words on 64-bit so the scratch buffer stays on the minor heap *)
+  let buf = Bytes.make 2040 '\000' in
+  (* Record every line ending in [buf.[0 .. chunk_len - 1]], where [chunk_pos]
+     is the file byte offset of [buf.[0]] and [line_start] is where the current
+     unterminated line began. Returns the updated [line_start] after the chunk. *)
+  let rec scan_newlines chunk_pos i chunk_len line_start =
+    if i >= chunk_len then line_start
+    else
+      match Bytes.index_from_opt buf i '\n' with
+      | Some nl when nl < chunk_len ->
+          Dynarray.add_last line_starts line_start;
+          scan_newlines chunk_pos (nl + 1) chunk_len (chunk_pos + nl + 1)
+      (* Ignore any stale '\n' left past [chunk_len] from an earlier read *)
+      | Some _
+      | None ->
+          line_start
+  in
+  let eof =
+    UFile.with_open_in file (fun chan ->
+        let rec loop chunk_pos line_start =
+          let chunk_len = In_channel.input chan buf 0 (Bytes.length buf) in
+          if Int.equal chunk_len 0 then
+            if line_start < chunk_pos then (
+              (* Final line lacks a trailing '\n'; add +1 so the sentinel still
+                 encodes [len = next_start - start - 1]. *)
+              Dynarray.add_last line_starts line_start;
+              chunk_pos + 1)
+            else chunk_pos
+          else
+            let line_start = scan_newlines chunk_pos 0 chunk_len line_start in
+            loop (chunk_pos + chunk_len) line_start
+        in
+        loop 0 0)
+  in
+  Dynarray.add_last line_starts eof;
+  let num_lines = Dynarray.length line_starts - 1 in
+  fun (line, col) ->
+    if line >= 1 && line <= num_lines then
+      let start = Dynarray.get line_starts (line - 1) in
+      (* Subtract 1 for the '\n' (or virtual sentinel byte on the last line) *)
+      let len = Dynarray.get line_starts line - start - 1 in
+      (* [col = len] is valid: points at the line's '\n' / end-of-line *)
+      if col >= 0 && col <= len then start + col else raise Not_found
+    else if Int.equal line (num_lines + 1) && Int.equal col 0 then
+      (* EOF position after the last line (or (1, 0) -> 0 for an empty file) *)
+      eof
+    else raise Not_found
 
 (* Patterns are given as a one line string with '\n' characters (huh?)
    TODO: Explain the desired behavior *)

@@ -427,9 +427,56 @@ let typescript_namespaces () =
       if names parsed.ast <> [ "Outer"; "Inner"; "Context" ] then
         failwith "namespace declaration scopes were dropped or flattened")
 
+let test_line_col_to_pos () =
+  let check_not_found conv (line, col) =
+    Alcotest.check_raises (Printf.sprintf "(%d,%d)" line col) Not_found
+      (fun () -> ignore (conv (line, col)))
+  in
+  UTmp.with_temp_file ~contents:"ab\n\ncde\n" ~suffix:".txt" (fun file ->
+      let conv = Parse_tree_sitter_helpers.line_col_to_pos file in
+      Alcotest.(check int) "(1,0)" 0 (conv (1, 0));
+      Alcotest.(check int) "(1,2)" 2 (conv (1, 2));
+      Alcotest.(check int) "(2,0)" 3 (conv (2, 0));
+      Alcotest.(check int) "(3,0)" 4 (conv (3, 0));
+      Alcotest.(check int) "(3,3)" 7 (conv (3, 3));
+      Alcotest.(check int) "(4,0) EOF" 8 (conv (4, 0));
+      check_not_found conv (0, 0);
+      check_not_found conv (1, -1);
+      check_not_found conv (1, 3);
+      check_not_found conv (2, 1);
+      check_not_found conv (4, 1);
+      check_not_found conv (5, 0));
+  UTmp.with_temp_file ~contents:"" ~suffix:".txt" (fun file ->
+      let conv = Parse_tree_sitter_helpers.line_col_to_pos file in
+      Alcotest.(check int) "empty EOF (1,0)" 0 (conv (1, 0));
+      check_not_found conv (1, 1);
+      check_not_found conv (2, 0));
+  UTmp.with_temp_file ~contents:"ab" ~suffix:".txt" (fun file ->
+      let conv = Parse_tree_sitter_helpers.line_col_to_pos file in
+      Alcotest.(check int) "no-nl (1,0)" 0 (conv (1, 0));
+      Alcotest.(check int) "no-nl (1,2)" 2 (conv (1, 2));
+      Alcotest.(check int) "no-nl EOF (2,0)" 3 (conv (2, 0));
+      check_not_found conv (1, 3);
+      check_not_found conv (2, 1));
+  let long_line = String.make 5000 'a' in
+  let tail_line = String.make 3000 'b' in
+  UTmp.with_temp_file
+    ~contents:(long_line ^ "\n" ^ tail_line)
+    ~suffix:".txt"
+    (fun file ->
+      let conv = Parse_tree_sitter_helpers.line_col_to_pos file in
+      Alcotest.(check int) "long (1,0)" 0 (conv (1, 0));
+      Alcotest.(check int) "long (1,5000)" 5000 (conv (1, 5000));
+      Alcotest.(check int) "long (2,0)" 5001 (conv (2, 0));
+      Alcotest.(check int) "long (2,3000)" 8001 (conv (2, 3000));
+      Alcotest.(check int) "long EOF (3,0)" 8002 (conv (3, 0));
+      check_not_found conv (1, 5001);
+      check_not_found conv (2, 3001))
+
 let tests () =
   make_tests langs_with_error_tolerance
   @ [
+      t "Parse_tree_sitter_helpers.line_col_to_pos" test_line_col_to_pos;
       t "TypeScript interface properties retain their annotations"
         typescript_interface_properties;
       t "TypeScript namespaces retain declaration scopes" typescript_namespaces;
