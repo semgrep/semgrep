@@ -39,3 +39,111 @@ Metavariable in match
                   (string_start)
                   (string_content)
                   (string_end))))))))))
+
+====================================
+Async pattern with metavariables and constants
+====================================
+
+async def $FN():
+    nonlocal $VAR
+    await $OBJ. ... .$METHOD(True, False, None, ...)
+---
+
+(module
+  (function_definition
+    name: (identifier)
+    parameters: (parameters)
+    body: (block
+      (nonlocal_statement
+        (identifier))
+      (expression_statement
+        (await
+          (call
+            function: (attribute
+              object: (attribute
+                object: (identifier))
+              attribute: (identifier))
+            arguments: (argument_list
+              (true)
+              (false)
+              (none)
+              (ellipsis))))))))
+
+====================================
+A hard keyword is still reserved in an attribute pattern
+====================================
+
+$OBJ.for()
+---
+
+(module
+  (expression_statement
+    (call
+      function: (identifier)
+      (ERROR)
+      arguments: (argument_list))))
+
+====================================
+Async is reserved in an attribute
+====================================
+
+obj.async
+---
+
+(module
+  (ERROR
+    (identifier))
+  (expression_statement
+    (identifier)))
+
+====================================
+Await is reserved in an attribute
+====================================
+
+obj.await
+---
+
+(module
+  (ERROR
+    (identifier))
+  (expression_statement
+    (identifier)))
+
+====================================
+Metavariables in an exception group handler and template string
+====================================
+
+try:
+    ...
+except * $MODULE. ... .$ERROR as $ALIAS:
+    t"{$ALIAS.$ATTR(...):{$WIDTH}}"
+---
+
+(module
+  (try_statement
+    body: (block
+      (expression_statement
+        (ellipsis)))
+    (except_clause
+      value: (as_pattern
+        (attribute
+          object: (attribute
+            object: (identifier))
+          attribute: (identifier))
+        alias: (as_pattern_target
+          (identifier)))
+      (block
+        (expression_statement
+          (string
+            (string_start)
+            (interpolation
+              expression: (call
+                function: (attribute
+                  object: (identifier)
+                  attribute: (identifier))
+                arguments: (argument_list
+                  (ellipsis)))
+              format_specifier: (format_specifier
+                (format_expression
+                  expression: (identifier))))
+            (string_end)))))))

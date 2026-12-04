@@ -2,7 +2,7 @@
 
 Companion to `tests/parsing/python/LANGUAGE_FEATURE_COVERAGE.md` (parser acceptance).
 This file maps each syntactic feature to a Semgrep **pattern** test (`.sgrep` +
-annotated `.py` target). Patterns use the pfff parser and may lag tree-sitter targets.
+annotated `.py` target). Patterns try the pfff parser first, then tree-sitter.
 
 | Version | Feature | Pattern test |
 |---------|---------|--------------|
@@ -36,8 +36,10 @@ annotated `.py` target). Patterns use the pfff parser and may lag tree-sitter ta
 | 3.12 | Type parameters — `type X = …`, `class C[T]`, `def f[T]` | `type_alias_stmt`, `generic_class`, `generic_function` |
 | 3.12 | f-string nested quotes (PEP 701) | `fstring_pep701` |
 | 3.13 | Type-parameter defaults | UNSUPPORTED — `type X[T = …] = …` → `ERROR` (LANG-545) |
-| 3.14 | Unparenthesized exception type lists in `except` / `except*` (PEP 758) | `pep758_except`, `pep758_except_no_alias`, `pep758_except_dotted` |
-| 3.14 | t-strings | UNSUPPORTED — `t"…"` → `ERROR` (`parsing_todo/python/t_strings.py`, LANG-544) |
+| 3.14 | Unparenthesized exception type lists in `except` / `except*` (PEP 758) | `pep758_except`, `pep758_except_no_alias`, `pep758_except_dotted`, `pep758_except_tree_sitter` |
+| 3.14 | t-strings | `t_strings`, `dots_tstring`, `cp_tstring` |
+
+`try_body_only` tests a `try` pattern that omits both `except` and `finally`.
 
 ## Pattern-language limitations
 

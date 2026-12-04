@@ -41,12 +41,11 @@ let no_ctx = Param
 let fb = Tok.unsafe_fake_bracket
 let invalid () = raise (Tok.NoTokenLocation "Invalid program")
 
-(* The upstream tree-sitter scanner accepts broader flag combinations, but
- * Python f-strings only allow f, fr, and rf prefixes (case-insensitively).
- * Keep this check exact so invalid forms such as ff, fb, or uf do not become
- * valid simply because the scanner saw an f flag.
+(* The scanner accepts broader flag combinations, but f- and t-strings
+ * only allow the corresponding prefix, optionally combined with r on
+ * either side, case-insensitively.
  *)
-let is_f_string_start tok =
+let has_interpolated_string_prefix prefix tok =
   let s = Tok.content_of_tok tok |> String.lowercase_ascii in
   let is_quote = function
     | '\''
@@ -55,10 +54,13 @@ let is_f_string_start tok =
     | _ -> false
   in
   let len = String.length s in
-  (len >= 2 && s.[0] = 'f' && is_quote s.[1])
+  (len >= 2 && s.[0] = prefix && is_quote s.[1])
   || len >= 3
-     && ((s.[0] = 'f' && s.[1] = 'r') || (s.[0] = 'r' && s.[1] = 'f'))
+     && ((s.[0] = prefix && s.[1] = 'r') || (s.[0] = 'r' && s.[1] = prefix))
      && is_quote s.[2]
+
+let is_f_string_start = has_interpolated_string_prefix 'f'
+let is_t_string_start = has_interpolated_string_prefix 't'
 
 (* AST builders helpers
  * less: could be moved in AST_Python.ml to factorize things with
@@ -598,22 +600,16 @@ and map_f_expression (env : env) (x : CST.f_expression) : expr list =
   | `Pat_list x -> map_pattern_list_expr env x
   | `Yield x -> [ map_yield env x ]
 
-and map_format_specifier (env : env) ((v1, v2) : CST.format_specifier) :
-    expr list =
-  let _tcolon = (* ":" *) token env v1 in
-  let xs =
-    List.concat_map
-      (fun x ->
-        match x with
-        | `Tok_prec_p1_pat_a2d1fce tok ->
-            let x = (* [^{}\n]+ *) str env tok in
-            [ Literal (Str x) ]
-        | `Interp x ->
-            let _l, x, _r = map_interpolation env x in
-            x)
-      v2
+and map_template_format_specifier (env : env)
+    ((colon, parts) : CST.format_specifier) =
+  let parts =
+    List.map
+      (function
+        | `Tok_prec_p1_pat_a2d1fce tok -> Literal (Str (str env tok))
+        | `Interp x -> map_template_interpolation env x)
+      parts
   in
-  xs
+  (token env colon, parts)
 
 and map_generator_expression (env : env)
     ((v1, v2, v3, v4) : CST.generator_expression) : expr =
@@ -628,27 +624,20 @@ and map_if_clause (env : env) ((v1, v2) : CST.if_clause) : for_if =
   let e = map_expression env v2 in
   CompIf e
 
-and map_interpolation (env : env) ((v1, v2, v3, v4, v5, v6) : CST.interpolation)
-    =
-  let lb = (* "{" *) token env v1 in
-  let e = map_f_expression env v2 in
-  let () =
-    match v3 with
-    | Some _tok -> (* "=" *) ()
-    | None -> ()
+and map_template_interpolation (env : env)
+    ((left, value, debug, conversion, format, right) : CST.interpolation) =
+  let value =
+    match value with
+    | `Exp e -> map_expression env e
+    | `Yield x -> map_yield env x
+    | `Exp_list x -> Tuple (CompList (fb (map_expression_list env x)), no_ctx)
+    | `Pat_list x -> Tuple (CompList (fb (map_pattern_list_expr env x)), no_ctx)
   in
-  let _expressionconv_opt =
-    match v4 with
-    | Some tok -> Some ((* pattern ![a-z] *) str env tok)
-    | None -> None
-  in
-  let _format_opt =
-    match v5 with
-    | Some x -> Some (map_format_specifier env x)
-    | None -> None
-  in
-  let rb = (* "}" *) token env v6 in
-  (lb, e, rb)
+  let debug = Option.map (token env) debug in
+  let conversion = Option.map (str env) conversion in
+  let format = Option.map (map_template_format_specifier env) format in
+  TemplateInterpolation
+    (token env left, (value, debug, conversion, format), token env right)
 
 and map_lambda_parameters (env : env) (x : CST.lambda_parameters) =
   map_parameters_ env x
@@ -1138,7 +1127,8 @@ and map_primary_expression (env : env) (x : CST.primary_expression) : expr =
       name_of_id id
   | `Str x -> (
       let t1, s, t2 = map_string_ env x in
-      if is_f_string_start t1 then InterpolatedString (t1, s, t2)
+      if is_t_string_start t1 then TemplateString (t1, s, t2)
+      else if is_f_string_start t1 then InterpolatedString (t1, s, t2)
       else
         match s with
         | [] -> Literal (Str ("", t1))
@@ -1153,11 +1143,13 @@ and map_primary_expression (env : env) (x : CST.primary_expression) : expr =
               |> String.concat ""
             in
             Literal (Str (concatenated, t1)))
-  | `Conc_str (v1, v2) ->
-      let _, v1, _ = map_string_ env v1 in
-      let v2 = List.map (map_string_ env) v2 in
+  | `Conc_str x ->
+      let strings = map_concatenated_string env x in
       ConcatenatedString
-        (v1 @ (List.map (fun (_, x, _) -> x) v2 |> List_.flatten))
+        (List.concat_map
+           (fun ((left, parts, _) as s) ->
+             if is_t_string_start left then [ TemplateString s ] else parts)
+           strings)
   | `Int tok ->
       let s, tk = (* integer *) str env tok in
       Literal (Num (Int (Parsed_int.parse (s, tk))))
@@ -1286,16 +1278,13 @@ and map_primary_expression (env : env) (x : CST.primary_expression) : expr =
 and map_string_ (env : env) ((v1, v2, v3) : CST.string_) :
     interpolated list bracket =
   let str_start = (* string_start *) token env v1 in
+  let template = is_t_string_start str_start in
   let xs =
     List.concat_map
-      (fun x ->
-        match x with
-        | `Interp x ->
-            let _lb, e, _rb = map_interpolation env x in
-            e
-        | `Str_content x ->
-            let s = map_string_content env x in
-            s)
+      (function
+        | `Interp x when template -> [ map_template_interpolation env x ]
+        | `Interp (_, value, _, _, _, _) -> map_f_expression env value
+        | `Str_content x -> map_string_content env x)
       v2
   in
   let str_end = (* string_end *) token env v3 in
@@ -1961,28 +1950,14 @@ and map_compound_statement (env : env) (x : CST.compound_statement) : stmt =
       let body = map_suite env v4 in
       let orelse = map_or_else_as_list env v5 in
       While (twhile, cond, body, orelse)
-  | `Try_stmt (v1, v2, v3, v4) ->
+  | `Try_stmt (v1, v2, v3, v4, v5, v6) ->
       let ttry = (* "try" *) token env v1 in
       let _tcolon = (* ":" *) token env v2 in
       let body = map_suite env v3 in
-      let res =
-        match v4 with
-        | `Rep1_except_clause_opt_else_clause_opt_fina_clause (v1, v2, v3) ->
-            let excepts = List.map (map_except_clause env) v1 in
-            let else_opt = Option.map (map_try_else_clause env) v2 in
-            let finally_opt = Option.map (map_finally_clause env) v3 in
-            TryExcept (ttry, body, excepts, else_opt, finally_opt)
-        | `Rep1_except_group_clause_opt_else_clause_opt_fina_clause (v1, v2, v3)
-          ->
-            let excepts = List.map (map_except_group_clause env) v1 in
-            let else_opt = Option.map (map_try_else_clause env) v2 in
-            let finally_opt = Option.map (map_finally_clause env) v3 in
-            TryExcept (ttry, body, excepts, else_opt, finally_opt)
-        | `Fina_clause x ->
-            let finally_opt = Some (map_finally_clause env x) in
-            TryExcept (ttry, body, [], None, finally_opt)
-      in
-      res
+      let excepts = List.map (map_except_clause env) v4 in
+      let else_opt = Option.map (map_try_else_clause env) v5 in
+      let finally_opt = Option.map (map_finally_clause env) v6 in
+      TryExcept (ttry, body, excepts, else_opt, finally_opt)
   | `With_stmt (v1, v2, v3, v4, v5) -> (
       let _asyncTODO = map_async_opt env v1 in
       let twith = (* "with" *) token env v2 in
@@ -2051,87 +2026,48 @@ and id_opt_of_expr e =
   | Name (id, _) -> Some id
   | _ -> None
 
-and map_except_clause (env : env) ((v1, v2, v3, v4) : CST.except_clause) :
-    excepthandler =
-  let texpect = (* "except" *) token env v1 in
-  let eopt, nameopt =
-    match v2 with
-    | Some (v1, v2) -> (
-        let v1, aspat =
-          match v1 with
-          | `As_pat_ (v1, v2, v3) ->
-              (* This site should be guarded, so it shouldn't be reached ideally.
-                 As-patterns are not truly expressions, but they can occur in the context of a `with` or
-                 `except`.
-              *)
-              let v1 = map_expression env v1 in
-              let v2 = (* "as" *) token env v2 in
-              let v3 = map_expression env v3 in
-              (Some v1, id_opt_of_expr v3)
-          | e -> (Some (map_expression env e), None)
-        in
-        match (v2, aspat) with
-        | Some (t, v2), None -> (
-            let e2 = map_expression env v2 in
-            match t with
-            | `As tok ->
-                let _t = (* "as" *) token env tok in
-                (v1, id_opt_of_expr e2)
-            (* PEP 758 (Python 3.14): 'except A, B:' is 'except (A, B):', a
-               tuple of types with no name bound (Python 2 read it as 'as').
-               coupling: the excepthandler rule in Parser_python.mly.
-               TODO: the vendored grammar accepts a single comma, so
-               'except A, B, C:' still fails here (upstream uses commaSep1).
-            *)
-            | `COMMA tok ->
-                let _t = (* "," *) token env tok in
-                let ty =
-                  match v1 with
-                  | Some e1 -> Some (Tuple (CompList (fb [ e1; e2 ]), no_ctx))
-                  | None -> Some e2
-                in
-                (ty, None))
-        (* It would be really weird for there to be this `as` after the other `as`.
-           Let's just ignore one.
-        *)
-        | Some _, Some aspat -> (v1, Some aspat)
-        | None, _ -> (v1, aspat))
+and map_except_clause (env : env)
+    ((keyword, star, value, colon, body) : CST.except_clause) : excepthandler =
+  let texcept = (* "except" *) token env keyword in
+  let texcept =
+    match star with
+    | None -> texcept
+    | Some star ->
+        let star = token env star in
+        (* Keep the full handler keyword span, including in `except *`. *)
+        Option.value
+          (Tok.combine_sparse_toks texcept [ star ])
+          ~default:(Tok.combine_toks texcept [ star ])
+  in
+  let map_single_exception value alias =
+    (* The CST can group `as` inside the value expression instead of emitting
+       a separate alias. Both forms bind the name in the handler body. *)
+    let value, alias =
+      match value with
+      | `As_pat_ (value, as_tok, alias) -> (value, Some (as_tok, alias))
+      | value -> (value, alias)
+    in
+    ( Some (map_expression env value),
+      Option.bind alias (fun (_, alias) ->
+          id_opt_of_expr (map_expression env alias)) )
+  in
+  let exception_type, alias =
+    match value with
     | None -> (None, None)
+    | Some (`Exp_opt_as_exp (value, alias)) -> map_single_exception value alias
+    | Some (`Exp_rep_COMMA_exp (value, [])) -> map_single_exception value None
+    | Some (`Exp_rep_COMMA_exp (first, rest)) ->
+        (* PEP 758: an unparenthesized list is equivalent to a tuple of
+           exception types, not the Python 2 comma-alias syntax. *)
+        let first = map_expression env first in
+        let rest = List.map (fun (_, value) -> map_expression env value) rest in
+        (Some (single_or_tuple first rest), None)
   in
-  let _tcolon = (* ":" *) token env v3 in
-  let body = map_suite env v4 in
-  ExceptHandler (texpect, eopt, nameopt, body)
+  let _tcolon = (* ":" *) token env colon in
+  let body = map_suite env body in
+  ExceptHandler (texcept, exception_type, alias, body)
 
-and map_except_group_clause (env : env)
-    ((v1, v2, v3, v4, v5) : CST.except_group_clause) =
-  let texcept = (* "except*" *) token env v1 in
-  let v1, aspat =
-    match v2 with
-    | `As_pat_ (v1, v2, v3) ->
-        (* This site should be guarded, so it shouldn't be reached ideally.
-            As-patterns are not truly expressions, but they can occur in the context of a `with` or
-            `except`.
-        *)
-        let v1 = map_expression env v1 in
-        let v2 = (* "as" *) token env v2 in
-        let v3 = map_expression env v3 in
-        (Some v1, id_opt_of_expr v3)
-    | e -> (Some (map_expression env e), None)
-  in
-  let aspat =
-    match (aspat, v3) with
-    | Some _, _ -> aspat
-    | None, Some (v1, v2) ->
-        let v1 = (* "as" *) token env v1 in
-        let v2 = map_expression env v2 in
-        id_opt_of_expr v2
-    | _ -> None
-  in
-  let v4 = (* ":" *) token env v4 in
-  let body = map_suite env v5 in
-  ExceptHandler (texcept, v1, aspat, body)
-
-and map_try_else_clause (env : env) ((v1, v2, v3) : CST.finally_clause) =
+and map_try_else_clause (env : env) ((v1, v2, v3) : CST.else_clause) =
   let telse = (* "else" *) token env v1 in
   let _tcolon = (* ":" *) token env v2 in
   let body = map_suite env v3 in
