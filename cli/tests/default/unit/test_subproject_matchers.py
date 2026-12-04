@@ -27,6 +27,7 @@ from semdep.matchers.pip_requirements import PipRequirementsMatcher
 from semdep.matchers.sbt import SbtMatcher
 from semdep.subproject_matchers import filter_dependency_source_files
 from semdep.subproject_matchers import MATCHERS
+from semgrep.subproject import get_all_source_files
 from semgrep.types import fake_targets_of_paths
 from semgrep.types import fpaths_of_targets
 
@@ -745,6 +746,101 @@ class TestRequirementsLockfileMatcher:
 
         assert len(subprojects) == len(expected_subprojects)
         assert subprojects.sort() == expected_subprojects.sort()
+
+    @pytest.mark.quick
+    @pytest.mark.parametrize(
+        ["source_files", "expected"],
+        [
+            # a manifest alone
+            ([Path("requirements.in")], [(".", ["requirements.in"])]),
+            (
+                [Path("a/b/requirements-prod.in")],
+                [("a/b", ["a/b/requirements-prod.in"])],
+            ),
+            # in a requirements folder, the root is the folder's parent
+            ([Path("a/requirements/prod.in")], [("a", ["a/requirements/prod.in"])]),
+            # each lone manifest is its own subproject
+            (
+                [Path("requirements/dev.in"), Path("requirements/prod.in")],
+                [
+                    (".", ["requirements/dev.in"]),
+                    (".", ["requirements/prod.in"]),
+                ],
+            ),
+            # sorted by string, as in OCaml: '-' sorts before '/'
+            (
+                [Path("requirements/dev.in"), Path("requirements-dev.in")],
+                [
+                    (".", ["requirements-dev.in"]),
+                    (".", ["requirements/dev.in"]),
+                ],
+            ),
+            # a paired manifest is not also a manifest-only subproject
+            (
+                [Path("requirements.in"), Path("requirements.txt")],
+                [(".", ["requirements.in", "requirements.txt"])],
+            ),
+            # the default manifest is paired with a file in the folder
+            (
+                [Path("requirements.in"), Path("requirements/dev.txt")],
+                [(".", ["requirements.in", "requirements/dev.txt"])],
+            ),
+            # paired and lone manifests side by side: the lone one comes last
+            (
+                [
+                    Path("requirements-dev.in"),
+                    Path("requirements.in"),
+                    Path("requirements.txt"),
+                ],
+                [
+                    (".", ["requirements.in", "requirements.txt"]),
+                    (".", ["requirements-dev.in"]),
+                ],
+            ),
+            # a lone manifest in another directory
+            (
+                [Path("requirements.txt"), Path("docs/requirements.in")],
+                [
+                    (".", ["requirements.txt"]),
+                    ("docs", ["docs/requirements.in"]),
+                ],
+            ),
+        ],
+    )
+    def test_lone_manifests(
+        self, source_files: List[Path], expected: List[Tuple[str, List[str]]]
+    ):
+        """A manifest that no requirements file is paired with is a subproject."""
+        matcher = PipRequirementsMatcher(
+            base_file_pattern="*requirement*",
+            requirements_file_extensions=["txt", "pip"],
+            manifest_file_extension="in",
+            default_manifest_file_base="requirements",
+        )
+
+        subprojects, used_files = matcher.make_subprojects(
+            fake_targets_of_paths(frozenset(source_files))
+        )
+
+        assert used_files == frozenset(source_files)
+        assert [
+            (
+                s.root_dir.value,
+                sorted(str(path) for path in get_all_source_files(s.dependency_source)),
+            )
+            for s in subprojects
+        ] == expected
+        for subproject, (_, files) in zip(subprojects, expected):
+            if len(files) == 1 and files[0].endswith(".in"):
+                assert subproject.dependency_source == out.DependencySource(
+                    out.ManifestOnly(
+                        out.Manifest(
+                            out.ManifestKind(out.RequirementsIn()),
+                            out.Fpath(files[0]),
+                        )
+                    )
+                )
+                assert subproject.ecosystem == out.Ecosystem(out.Pypi())
 
 
 class TestGradleMatcher:

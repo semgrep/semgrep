@@ -32,6 +32,7 @@ from semdep.subproject_matchers import MATCHERS
 from semdep.subproject_matchers import SubprojectMatcher
 from semgrep import telemetry
 from semgrep.console import console
+from semgrep.resolve_dependency_source import manifest_only_is_resolved
 from semgrep.resolve_dependency_source import resolve_dependency_source
 from semgrep.rpc import RpcSession
 from semgrep.rule import Rule
@@ -122,7 +123,85 @@ def match_subprojects(
             if target.fpath not in new_used_files
         )
         unresolved_subprojects.extend(new_subprojects)
-    return unresolved_subprojects
+    return drop_shadowed_lone_python_manifests(unresolved_subprojects)
+
+
+def _lone_python_manifest_kind(subproject: out.Subproject) -> Optional[str]:
+    """Return "pipfile" for a Pipfile with no Pipfile.lock, "in" for a
+    requirements.in with no compiled requirements file, else None. Both are
+    resolved from scratch against today's index."""
+    source = subproject.dependency_source.value
+    if not isinstance(source, out.ManifestOnly):
+        return None
+    kind = source.value.kind.value
+    if isinstance(kind, out.Pipfile):
+        return "pipfile"
+    if isinstance(kind, out.RequirementsIn):
+        return "in"
+    return None
+
+
+def _is_unresolved_lone_python_manifest(
+    subproject: out.Subproject, config: Optional[DependencyResolutionConfig]
+) -> bool:
+    """A lone Pipfile or requirements.in that this scan will not resolve
+    (no local builds, or no dependency paths): it is listed as Disabled or
+    Unsupported.
+
+    Two cases count as resolved, so that the subproject dump and the scan that
+    uses its results pick the same closest subprojects:
+    - no config: the subproject dump (--x-dump-subprojects-and-exit), whose
+      plan is for an outside resolver that builds every subproject it lists;
+    - precomputed dependencies (--x-computed-dependencies-dir): the scan that
+      reads that resolver's SBOMs, which need no local build."""
+    if config is None or config.precomputed_dependencies_dir is not None:
+        return False
+    source = subproject.dependency_source.value
+    return (
+        _lone_python_manifest_kind(subproject) is not None
+        and isinstance(source, out.ManifestOnly)
+        and not manifest_only_is_resolved(source.value.kind, config)
+    )
+
+
+def drop_shadowed_lone_python_manifests(
+    subprojects: List[out.Subproject],
+) -> List[out.Subproject]:
+    """
+    One Python project per root. A lone Pipfile or requirements.in is kept only
+    when no other Python subproject has the same root: that other subproject (a
+    requirements.txt, a setup.py, a lock) already lists the project's packages,
+    and resolving the lone manifest too would report every package a second
+    time, maybe at other versions.
+
+    A lone Pipfile and a lone requirements.in in the same root: the
+    requirements.in is kept. pip resolves it with the pkg_resources retry and
+    reports each package at its line; pipenv does neither. Several lone
+    requirements.in files in one root are all kept: they are different files.
+
+    coupling: the OCaml subproject matching applies the same rule; change
+    both together.
+    """
+    pypi = out.Ecosystem(out.Pypi())
+    # roots that hide a lone requirements.in: any non-lone Python subproject
+    roots_hiding_in = {
+        s.root_dir
+        for s in subprojects
+        if s.ecosystem == pypi and _lone_python_manifest_kind(s) is None
+    }
+    # roots that hide a lone Pipfile: those, plus a lone requirements.in
+    roots_hiding_pipfile = roots_hiding_in | {
+        s.root_dir for s in subprojects if _lone_python_manifest_kind(s) == "in"
+    }
+    kept = []
+    for s in subprojects:
+        kind = _lone_python_manifest_kind(s)
+        if kind == "in" and s.root_dir in roots_hiding_in:
+            continue
+        if kind == "pipfile" and s.root_dir in roots_hiding_pipfile:
+            continue
+        kept.append(s)
+    return kept
 
 
 @simple_profiling
@@ -186,6 +265,7 @@ def find_subprojects(
     target_manager: TargetManager,
     resolve_untargeted_subprojects: bool,
     dependency_aware_rules: list[Rule],
+    config: Optional[DependencyResolutionConfig] = None,
 ) -> tuple[list[out.Subproject], list[out.UnresolvedSubproject]]:
     # First, find all subprojects. We ignore the baseline handler because we want
     # to _identify_, but not necessarily resolve, even unchanged subprojects.
@@ -229,7 +309,7 @@ def find_subprojects(
         irrelevant_subprojects: List[out.UnresolvedSubproject] = []
     else:
         relevant_subprojects, irrelevant_subprojects = filter_changed_subprojects(
-            target_manager, dependency_aware_rules, found_subprojects
+            target_manager, dependency_aware_rules, found_subprojects, config
         )
 
     return relevant_subprojects, irrelevant_subprojects
@@ -350,6 +430,7 @@ def filter_changed_subprojects(
     target_manager: TargetManager,
     dependency_aware_rules: List[Rule],
     subprojects: List[out.Subproject],
+    config: Optional[DependencyResolutionConfig] = None,
 ) -> Tuple[List[out.Subproject], List[out.UnresolvedSubproject]]:
     """
     Partition subprojects into those that are relevant for the targets in
@@ -357,6 +438,12 @@ def filter_changed_subprojects(
     This allows skipping resolution of unchanged subprojects in diff scans.
 
     Marks irrelevant subprojects' unresolved reason as "skipped".
+
+    A lone Pipfile or requirements.in that will not be resolved under
+    `config` (see `_is_unresolved_lone_python_manifest`) is never the closest
+    subproject of a code file, so a changed file next to it keeps the
+    enclosing project relevant. It is still relevant when one of its own
+    files changed. `config` is None for the subproject dump.
 
     Note that the logic used here to determine changed subprojects must be
     consistent with the logic used at finding-generation time in
@@ -400,7 +487,9 @@ def filter_changed_subprojects(
                 if ecosystem not in ecosystems_by_language[language]:
                     ecosystems_by_language[language].append(ecosystem)
 
-    closest_subproject_finder = ClosestSubprojectFinder(subprojects)
+    closest_subproject_finder = ClosestSubprojectFinder(
+        [s for s in subprojects if not _is_unresolved_lone_python_manifest(s, config)]
+    )
 
     # note that this logic re-implements the logic in `dependency_aware_rule.py`
     for language, ecosystems in ecosystems_by_language.items():
@@ -494,7 +583,10 @@ def resolve_subprojects(
         4. Dependency source paths that were used in the resolution process
     """
     relevant_subprojects, irrelevant_subprojects = find_subprojects(
-        target_manager, config.resolve_untargeted_subprojects, dependency_aware_rules
+        target_manager,
+        config.resolve_untargeted_subprojects,
+        dependency_aware_rules,
+        config,
     )
 
     # attach precomputed SBOMs to relevant subprojects
@@ -607,8 +699,11 @@ def dump_subprojects_and_exit(
 ) -> None:
     dependency_aware_rules: List[Rule] = [r for r in rules if r.project_depends_on]
 
+    # No config: the plan is for an outside resolver, so a lone Pipfile or
+    # requirements.in counts as resolved, as in the scan that later reads the
+    # resolver's results with --x-computed-dependencies-dir.
     relevant_subprojects, irrelevant_subprojects = find_subprojects(
-        target_manager, resolve_untargeted_subprojects, dependency_aware_rules
+        target_manager, resolve_untargeted_subprojects, dependency_aware_rules, None
     )
 
     # Note that, unlike resolve_subprojects, this plan does not model precomputed
