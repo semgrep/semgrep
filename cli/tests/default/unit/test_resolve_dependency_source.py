@@ -191,3 +191,115 @@ def test_gradle_module_attribution_rpc_transport(mocker, enabled, persistent):
     params = call.call_args.args[0].value.value
     assert params.to_json().get("gradle_module_attribution", False) is bool(enabled)
     assert params.dependency_sources == [out.DependencySource(source)]
+
+
+REQUIREMENTS_TXT_SOURCE = out.LockfileOnly(
+    out.Lockfile(
+        out.LockfileKind(out.PipRequirementsTxt()),
+        out.Fpath("requirements.txt"),
+    )
+)
+
+PIPFILE_SOURCE = out.ManifestLockfile(
+    (
+        out.Manifest(out.ManifestKind(out.Pipfile()), out.Fpath("Pipfile")),
+        out.Lockfile(out.LockfileKind(out.PipfileLock()), out.Fpath("Pipfile.lock")),
+    )
+)
+
+
+def _config(*, allow_local_builds: bool, ptt_enabled: bool):
+    return DependencyResolutionConfig(
+        allow_local_builds=allow_local_builds,
+        ptt_enabled=ptt_enabled,
+        resolve_untargeted_subprojects=False,
+        download_dependency_source_code=False,
+    )
+
+
+def _static_parser(mocker):
+    """A Python parser stub, so we can tell when the static parse ran."""
+    parser = mocker.Mock(return_value=([], []))
+    mocker.patch.dict(
+        "semgrep.resolve_dependency_source.PARSERS_BY_LOCKFILE_KIND",
+        {
+            out.LockfileKind(out.PipRequirementsTxt()): parser,
+            out.LockfileKind(out.PipfileLock()): parser,
+        },
+    )
+    return parser
+
+
+# How the CLI handles the resolver RPC's result for requirements.txt and
+# Pipfile sources (--allow-local-builds and dependency paths on). The RPC is
+# mocked: the CLI uses the RPC result on success and falls back to the static
+# parser on error.
+BUILD_FAILED = out.ResolutionErrorKind(
+    out.ResolutionCmdFailed_(
+        out.ResolutionCmdFailed(
+            command="pip install -r requirements.txt",
+            message="ModuleNotFoundError: No module named 'pkg_resources'",
+        )
+    )
+)
+
+CHAINER = out.FoundDependency(
+    package="chainer",
+    version="7.8.1",
+    ecosystem=out.Ecosystem(out.Pypi()),
+    allowed_hashes={},
+    transitivity=out.DependencyKind(out.Direct()),
+    lockfile_path=out.Fpath("requirements.txt"),
+)
+
+RPC_SOURCES = [
+    pytest.param(REQUIREMENTS_TXT_SOURCE, id="requirements.txt"),
+    pytest.param(PIPFILE_SOURCE, id="pipfile"),
+]
+
+
+@pytest.mark.quick
+@pytest.mark.parametrize("source", RPC_SOURCES)
+def test_resolver_rpc_result_is_used(mocker, source) -> None:
+    parser = _static_parser(mocker)
+    rpc = mocker.patch("semgrep.resolve_dependency_source.resolve_dependencies")
+    resolved = out.ResolvedDependency((CHAINER, None))
+    rpc.return_value = [
+        (
+            out.DependencySource(source),
+            out.ResolutionResult(out.ResolutionOk(([resolved], []))),
+        )
+    ]
+
+    result = _handle_lockfile_source(
+        source, _config(allow_local_builds=True, ptt_enabled=True)
+    )
+
+    parser.assert_not_called()
+    assert result.deps == (out.ResolutionMethod(out.DynamicResolution()), [resolved])
+    assert result.errors == []
+
+
+@pytest.mark.quick
+@pytest.mark.parametrize("source", RPC_SOURCES)
+def test_resolver_rpc_error_falls_back_to_parse(mocker, source) -> None:
+    parser = _static_parser(mocker)
+    parser.return_value = ([CHAINER], [])
+    rpc = mocker.patch("semgrep.resolve_dependency_source.resolve_dependencies")
+    rpc.return_value = [
+        (
+            out.DependencySource(source),
+            out.ResolutionResult(out.ResolutionError([BUILD_FAILED])),
+        )
+    ]
+
+    result = _handle_lockfile_source(
+        source, _config(allow_local_builds=True, ptt_enabled=True)
+    )
+
+    rpc.assert_called_once()
+    parser.assert_called_once()
+    assert result.deps == (
+        out.ResolutionMethod(out.LockfileParsing()),
+        [out.ResolvedDependency((CHAINER, None))],
+    )
