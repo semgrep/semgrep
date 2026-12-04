@@ -14,6 +14,7 @@ import subprocess
 from pathlib import Path
 from typing import Dict
 from typing import List
+from typing import Optional
 
 import pytest
 
@@ -21,6 +22,7 @@ import semgrep.semgrep_interfaces.semgrep_output_v1 as out
 from semgrep.git import BaselineHandler
 from semgrep.resolve_subprojects import filter_changed_subprojects
 from semgrep.rule import Rule
+from semgrep.subproject import DependencyResolutionConfig
 from semgrep.subproject import get_all_source_files
 from semgrep.target_manager import TargetManager
 
@@ -368,3 +370,109 @@ def test_with_baseline__changed_source_files(
     assert len(relevant) == len(expected_subprojects)
     assert set(relevant) == set(expected_subprojects)
     assert len(relevant) + len(irrelevant) == len(baseline_subprojects)
+
+
+def _lone_manifest(path: Path, kind: out.ManifestKind) -> out.Subproject:
+    return out.Subproject(
+        root_dir=out.Fpath(str(path.parent)),
+        dependency_source=out.DependencySource(
+            out.ManifestOnly(out.Manifest(kind, out.Fpath(str(path))))
+        ),
+        ecosystem=out.Ecosystem(out.Pypi()),
+    )
+
+
+def _config(mode: str, tmp_path: Path) -> Optional[DependencyResolutionConfig]:
+    """The config of a scan in this mode; None for the subproject dump."""
+    if mode == "dump":
+        return None
+    return DependencyResolutionConfig(
+        allow_local_builds=mode == "lockfileless",
+        ptt_enabled=True,
+        resolve_untargeted_subprojects=False,
+        download_dependency_source_code=False,
+        precomputed_dependencies_dir=(
+            tmp_path / "computed" if mode == "computed" else None
+        ),
+    )
+
+
+@pytest.mark.kinda_slow
+@pytest.mark.parametrize(
+    ["lone_path", "lone_kind"],
+    [
+        (Path("app/Pipfile"), out.ManifestKind(out.Pipfile())),
+        (Path("app/requirements.in"), out.ManifestKind(out.RequirementsIn())),
+    ],
+)
+@pytest.mark.parametrize(
+    ["mode", "changed", "expected"],
+    [
+        # a regular diff scan does not resolve the lone manifest: the code next
+        # to it keeps the root project relevant
+        ("regular", Path("app/x.py"), "root"),
+        # a lockfileless scan resolves it, so it is the closest project
+        ("lockfileless", Path("app/x.py"), "lone"),
+        # the subproject dump plans it for an outside resolver, and the scan
+        # that reads that resolver's results (no local builds) agrees
+        ("dump", Path("app/x.py"), "lone"),
+        ("computed", Path("app/x.py"), "lone"),
+        # its own file changed: relevant either way
+        ("regular", "lone", "lone"),
+    ],
+)
+def test_unresolved_lone_manifest_does_not_hide_root(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    lone_path: Path,
+    lone_kind: out.ManifestKind,
+    mode: str,
+    changed: object,
+    expected: str,
+):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    monkeypatch.chdir(repo)
+    subprocess.check_call(["git", "init"])
+    subprocess.check_call(["git", "config", "user.email", "baselinetest@semgrep.com"])
+    subprocess.check_call(["git", "config", "user.name", "Baseline Test"])
+    subprocess.check_call(["git", "checkout", "-B", "main"])
+
+    root = out.Subproject(
+        root_dir=out.Fpath("."),
+        dependency_source=out.DependencySource(
+            out.LockfileOnly(
+                out.Lockfile(
+                    out.LockfileKind(out.PipRequirementsTxt()),
+                    out.Fpath("requirements.txt"),
+                )
+            )
+        ),
+        ecosystem=out.Ecosystem(out.Pypi()),
+    )
+    lone = _lone_manifest(lone_path, lone_kind)
+    lone_path.parent.mkdir(parents=True)
+    lone_path.write_text("six\n")
+    Path("requirements.txt").write_text("six==1.16.0\n")
+    subprocess.check_call(["git", "add", "."])
+    subprocess.check_call(["git", "commit", "-m", "first"])
+    base_commit = subprocess.check_output(
+        ["git", "rev-parse", "HEAD"], encoding="utf-8"
+    ).strip()
+
+    changed_path = lone_path if changed == "lone" else changed
+    assert isinstance(changed_path, Path)
+    with changed_path.open("a") as f:
+        f.write("# changed\n")
+    subprocess.check_call(["git", "add", "."])
+
+    target_manager = TargetManager(
+        scanning_root_strings=frozenset([Path(".")]),
+        baseline_handler=BaselineHandler(base_commit, True),
+    )
+    relevant, irrelevant = filter_changed_subprojects(
+        target_manager, EXAMPLE_RULES, [root, lone], _config(mode, tmp_path)
+    )
+
+    assert relevant == [root if expected == "root" else lone]
+    assert [u.info for u in irrelevant] == [lone if expected == "root" else root]

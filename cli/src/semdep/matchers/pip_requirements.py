@@ -37,6 +37,9 @@ class PipRequirementsMatcher(SubprojectMatcher):
     root.
 
     Also supports multiple lockfiles in a single root directory.
+
+    A manifest (e.g. requirements.in) that no requirements file is paired with
+    becomes a manifest-only subproject.
     """
 
     ECOSYSTEM = out.Ecosystem(out.Pypi())
@@ -232,10 +235,26 @@ class PipRequirementsMatcher(SubprojectMatcher):
                 )
             )
 
-        # TODO: (bk) handle lone manifests.
-        # there could be lone manifests remaining (manifests - paired_manifests)
-        # and this code currently does not handle them. For lockfileless and for
-        # ecosystem reporting, we will need to create ManifestOnlys
-        # from these.
+        # A manifest with no requirements file is a subproject of its own. It
+        # pins nothing, so it can only be resolved by running pip. These come
+        # after the subprojects above so that, in a directory that has both,
+        # the one with a requirements file stays the closest subproject.
+        # Sorted by string, as the OCaml matcher does (Fpath.compare), so both
+        # sides list lone manifests in the same order.
+        for manifest_path in sorted(manifests - paired_manifests, key=str):
+            subprojects.append(
+                out.Subproject(
+                    root_dir=out.Fpath(str(self._get_requirements_root(manifest_path))),
+                    dependency_source=out.DependencySource(
+                        out.ManifestOnly(
+                            out.Manifest(
+                                kind=self.manifest_kind,
+                                path=out.Fpath(str(manifest_path)),
+                            )
+                        )
+                    ),
+                    ecosystem=self.ECOSYSTEM,
+                )
+            )
 
         return subprojects, frozenset(manifests | requirements_files)
