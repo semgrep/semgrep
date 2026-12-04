@@ -136,7 +136,16 @@ and expr =
   (* python3: f-strings
    * reference: https://www.python.org/dev/peps/pep-0498/ *)
   | InterpolatedString of tok * interpolated list * tok
-  | ConcatenatedString of interpolated list (* always Str *)
+  (* PEP 750 templates retain interpolation values and formatting metadata
+     instead of applying the formatting immediately. *)
+  | TemplateString of interpolated list bracket
+  | TemplateInterpolation of
+      (expr
+      * tok option (* debug '=' *)
+      * string wrap option (* conversion *)
+      * (tok * interpolated list) option (* format specifier *))
+      bracket
+  | ConcatenatedString of interpolated list
   | BoolOp of boolop wrap (* op *) * expr list (* values *)
   | BinOp of expr (* left *) * operator wrap (* op *) * expr (* right *)
   | UnaryOp of unaryop wrap (* op *) * expr (* operand *)
@@ -206,8 +215,7 @@ and unaryop = Invert | Not | UAdd | USub
 and cmpop = Eq | NotEq | Lt | LtE | Gt | GtE | Is | IsNot | In | NotIn
 
 (* usually a Str or a simple expr.
- * TODO: should also handle format specifier, they are skipped for now
- * during parsing.
+ * TODO: preserve format specifiers in f-strings as in t-strings.
  * TODO: do like in AST_generic.ml, represent correctly interpolated
  * constructs.
  *)

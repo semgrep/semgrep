@@ -175,6 +175,40 @@ let rec expr env (x : expr) =
                 G.Arg x),
             v3 ) )
       |> G.e
+  | TemplateString (left, parts, right) ->
+      G.Call
+        ( G.Special (G.ConcatString (G.FString "t"), unsafe_fake "concat") |> G.e,
+          ( left,
+            parts
+            |> List.map (fun x ->
+                let x = expr env x in
+                G.Arg x),
+            right ) )
+      |> G.e
+  | TemplateInterpolation (_, (value, None, None, None), _) -> expr env value
+  | TemplateInterpolation (left, (value, debug, conversion, format), right) ->
+      let debug = Option.map (fun tok -> G.Tk tok) debug in
+      let conversion =
+        Option.map
+          (fun text -> G.E (G.L (G.String (fb text)) |> G.e))
+          conversion
+      in
+      let format =
+        Option.map
+          (fun (colon, parts) ->
+            G.E
+              (G.OtherExpr
+                 ( ("TemplateFormatSpecifier", colon),
+                   List.map (fun x -> G.E (expr env x)) parts )
+              |> G.e))
+          format
+      in
+      G.OtherExpr
+        ( ("TemplateInterpolation", left),
+          (G.E (expr env value) :: Option.to_list debug)
+          @ Option.to_list conversion @ Option.to_list format @ [ G.Tk right ]
+        )
+      |> G.e
   | ConcatenatedString xs ->
       G.Call
         ( G.Special (G.ConcatString G.SequenceConcat, unsafe_fake "concat")

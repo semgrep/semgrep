@@ -429,6 +429,9 @@ and eval_special env (special, _) (args : arguments) =
   (* strings *)
   | ConcatString (FString "f"), _ when is_lang env Lang.Python ->
       eval_python_fstring env args
+  | ConcatString (FString "t"), _ when is_lang env Lang.Python ->
+      (* PEP 750 t-strings evaluate to a Template object, not a str. *)
+      None
   | ConcatString _, _ ->
       (* ConcatString can have N parts (template literals, implicit concat); fold all *)
       begin match args with

@@ -269,7 +269,7 @@
     "url": "https://github.com/mitchellh/tree-sitter-proto.git"
   },
   "python": {
-    "commit": "c5fca1a186e8e528115196178c28eefa8d86b0b0",
+    "commit": "293fdc02038ee2bf0e2e206711b69c90ac0d413f",
     "regen": [
       "python"
     ],

@@ -1,0 +1,11 @@
+rules:
+  - id: test
+    languages:
+      - python
+    message: sink called with string "hello"
+    patterns:
+      - pattern: sink($X)
+      - metavariable-comparison:
+          metavariable: $X
+          comparison: $X == "hello"
+    severity: WARNING

@@ -397,8 +397,28 @@ let rec transfer_node ~lang ~(fun_cfg : Fun_CFG.t) (node : F.node)
               { c = CallSpecial ((special, _), args); corig } ) ->
             let args = List.map IL_helpers.exp_of_arg args in
             let cexp =
-              (* We try to evaluate the special function, if we know how. *)
-              if special =*= Concat then
+              (* We try to evaluate the special function, if we know how.
+               * PEP 750 t-strings produce Template objects, not strings. *)
+              if
+                special =*= Concat
+                && not
+                     (match corig with
+                     | IL.SameAs
+                         {
+                           e =
+                             G.Call
+                               ( {
+                                   e =
+                                     G.Special
+                                       (G.ConcatString (G.FString "t"), _);
+                                   _;
+                                 },
+                                 _ );
+                           _;
+                         } ->
+                         lang =*= Lang.Python
+                     | _ -> false)
+              then
                 (* var = concat(args) *)
                 Eval.eval_concat eval_env args
               else G.NotCst
