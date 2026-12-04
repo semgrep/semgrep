@@ -598,6 +598,31 @@ def _handle_auxillary_sbom_source(
     )
 
 
+def _manifest_only_is_dynamic(
+    kind: out.ManifestKind, config: DependencyResolutionConfig
+) -> bool:
+    """Whether a manifest-only source of this kind goes to a resolver (when
+    local builds are allowed) rather than being reported Unsupported."""
+    return (
+        (kind, None) in ALWAYS_DYNAMIC_RESOLUTION_SUBPROJECT_KINDS
+        or (
+            config.ptt_enabled
+            and (kind, None) in PTT_DYNAMIC_RESOLUTION_SUBPROJECT_KINDS
+        )
+        # if we are downloading dependency source code, we always need to use ocaml
+        or config.download_dependency_source_code
+    )
+
+
+def manifest_only_is_resolved(
+    kind: out.ManifestKind, config: DependencyResolutionConfig
+) -> bool:
+    """Whether resolve_dependency_source runs a resolver for a manifest-only
+    source of this kind under this config, rather than reporting it Disabled
+    or Unsupported."""
+    return config.allow_local_builds and _manifest_only_is_dynamic(kind, config)
+
+
 @simple_profiling
 @telemetry.trace(telemetry.TraceOwner.SSC)
 def resolve_dependency_source(
@@ -631,15 +656,8 @@ def resolve_dependency_source(
             config,
             rpc_session=rpc_session,
         )
-    elif isinstance(dep_source_, out.ManifestOnly) and (
-        (dep_source_.value.kind, None) in ALWAYS_DYNAMIC_RESOLUTION_SUBPROJECT_KINDS
-        or (
-            config.ptt_enabled
-            and (dep_source_.value.kind, None)
-            in PTT_DYNAMIC_RESOLUTION_SUBPROJECT_KINDS
-        )
-        # if we are downloading dependency source code, we always need to use ocaml
-        or config.download_dependency_source_code
+    elif isinstance(dep_source_, out.ManifestOnly) and _manifest_only_is_dynamic(
+        dep_source_.value.kind, config
     ):
         if config.allow_local_builds:
             return _handle_manifest_only_source(
