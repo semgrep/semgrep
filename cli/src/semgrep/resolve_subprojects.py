@@ -10,7 +10,10 @@
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the file
 # LICENSE for more details.
 #
+import dataclasses
 import sys
+import tempfile
+from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict
@@ -27,11 +30,15 @@ from rich.progress import SpinnerColumn
 from rich.progress import TextColumn
 
 import semgrep.semgrep_interfaces.semgrep_output_v1 as out
+from semdep.package_restrictions import dependencies_range_match_any
+from semdep.package_restrictions import dependency_match_key
 from semdep.subproject_matchers import get_all_subproject_identifying_glob_filters
 from semdep.subproject_matchers import MATCHERS
 from semdep.subproject_matchers import SubprojectMatcher
 from semgrep import telemetry
 from semgrep.console import console
+from semgrep.dependency_aware_rule import parse_depends_on_yaml
+from semgrep.git import BaselineHandler
 from semgrep.resolve_dependency_source import manifest_only_is_resolved
 from semgrep.resolve_dependency_source import resolve_dependency_source
 from semgrep.rpc import RpcSession
@@ -45,11 +52,13 @@ from semgrep.subproject import DependencyResolutionConfig
 from semgrep.subproject import from_resolved_dependencies
 from semgrep.subproject import generate_dependency_source_id
 from semgrep.subproject import get_all_source_files
+from semgrep.subproject import iter_found_dependencies
 from semgrep.subproject import subproject_to_plan_output
 from semgrep.target_manager import SCA_PRODUCT
 from semgrep.target_manager import TargetManager
 from semgrep.types import fpaths_of_targets
 from semgrep.types import Target
+from semgrep.util import unit_str
 from semgrep.verbose_logging import getLogger
 
 logger = getLogger(__name__)
@@ -258,6 +267,325 @@ def filter_subprojects_by_rule_ecosystems(
                 )
             )
     return relevant, irrelevant
+
+
+def _is_read_from_lockfiles(dep_source: out.DependencySource) -> bool:
+    """
+    Whether the dependencies of DEP_SOURCE are read from lockfiles, rather
+    than resolved by a build or taken from an SBOM.
+    """
+    ds = dep_source.value
+    if isinstance(ds, (out.LockfileOnly, out.ManifestLockfile)):
+        return True
+    if isinstance(ds, out.MultiLockfile):
+        return all(_is_read_from_lockfiles(s) for s in ds.value)
+    return False
+
+
+def _dependency_source_at_base(
+    dep_source: out.DependencySource,
+    baseline_handler: BaselineHandler,
+    tmp_root: Path,
+) -> Optional[out.DependencySource]:
+    """
+    A copy of DEP_SOURCE whose files are their versions in the diff scan's
+    base commit, written under TMP_ROOT. None for sources that only a build
+    or an SBOM can resolve. Raises when a file does not exist at base.
+    """
+
+    def at_base(path: out.Fpath) -> out.Fpath:
+        copy = tmp_root.joinpath(*Path(path.value).resolve().parts[1:])
+        copy.parent.mkdir(parents=True, exist_ok=True)
+        copy.write_text(baseline_handler.read_file_at_base(Path(path.value)))
+        return out.Fpath(str(copy))
+
+    ds = dep_source.value
+    if isinstance(ds, out.LockfileOnly):
+        lockfile = ds.value
+        return out.DependencySource(
+            out.LockfileOnly(dataclasses.replace(lockfile, path=at_base(lockfile.path)))
+        )
+    if isinstance(ds, out.ManifestLockfile):
+        manifest, lockfile = ds.value
+        return out.DependencySource(
+            out.ManifestLockfile(
+                (
+                    dataclasses.replace(manifest, path=at_base(manifest.path)),
+                    dataclasses.replace(lockfile, path=at_base(lockfile.path)),
+                )
+            )
+        )
+    if isinstance(ds, out.MultiLockfile):
+        sources = [
+            _dependency_source_at_base(s, baseline_handler, tmp_root) for s in ds.value
+        ]
+        if any(s is None for s in sources):
+            return None
+        return out.DependencySource(out.MultiLockfile([s for s in sources if s]))
+    return None
+
+
+def _dependencies_at_base(
+    subproject: out.ResolvedSubproject,
+    baseline_handler: BaselineHandler,
+    config: DependencyResolutionConfig,
+    rpc_session: Optional[RpcSession],
+) -> Optional[List[out.FoundDependency]]:
+    """
+    The dependencies of SUBPROJECT in the diff scan's base commit, read from
+    its lockfiles, or None when they cannot be read (a lockfile added by the
+    diff, or any failure).
+
+    Parse errors are tolerated: dependencies missing at base can only make
+    more rules run, never fewer.
+    """
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            source = _dependency_source_at_base(
+                subproject.info.dependency_source, baseline_handler, Path(tmp)
+            )
+            if source is None:
+                return None
+            result = resolve_dependency_source(source, config, rpc_session=rpc_session)
+    except Exception as e:
+        logger.debug(
+            "Diff scan: could not read the base dependencies of"
+            f" {subproject.info.root_dir.value}: {e}"
+        )
+        return None
+    if isinstance(result.deps, out.UnresolvedReason):
+        return None
+    _, deps = result.deps
+    return [dep.value[0] for dep in deps]
+
+
+DependencyIndex = Dict[Tuple[out.Ecosystem, str], List[out.FoundDependency]]
+
+
+def _index_dependencies(dependencies: List[out.FoundDependency]) -> DependencyIndex:
+    """Dependencies by ecosystem and the package key that rules match on."""
+    index: DependencyIndex = defaultdict(list)
+    for dep in dependencies:
+        key = dependency_match_key(dep.ecosystem, dep.package)
+        index[(dep.ecosystem, key)].append(dep)
+    return index
+
+
+def _matched_dependencies(
+    depends_on: List[out.ScaPattern], dependencies: DependencyIndex
+) -> FrozenSet[Tuple[str, str]]:
+    # Matching against the rule's packages only, rather than against every
+    # dependency, keeps this fast on lockfiles with thousands of entries.
+    keys = {
+        (p.ecosystem, dependency_match_key(p.ecosystem, p.package)) for p in depends_on
+    }
+    candidates = [dep for key in keys for dep in dependencies.get(key, ())]
+    return frozenset(
+        (dep.package, dep.version)
+        for _, dep in dependencies_range_match_any(depends_on, candidates)
+    )
+
+
+@simple_profiling
+@telemetry.trace(owner=telemetry.TraceOwner.SSC)
+def compute_sca_reachability_targets(
+    target_manager: TargetManager,
+    dependency_aware_rules: List[Rule],
+    all_subprojects: List[Union[out.ResolvedSubproject, out.UnresolvedSubproject]],
+    dependency_resolution_config: DependencyResolutionConfig,
+    rpc_session: Optional[RpcSession] = None,
+) -> Dict[Tuple[str, Language], FrozenSet[Target]]:
+    """
+    On a diff scan, return the code files that each supply chain rule must
+    also scan, by rule id and language: the unchanged code of the subprojects
+    whose dependency sources changed, for the rules whose matching
+    dependencies changed there.
+
+    Without them, a dependency introduced by the diff is checked for
+    reachability only against the changed code files, and a call in an
+    unchanged file is missed, so the finding is wrongly reported as
+    unreachable.
+
+    A rule is left out for a subproject when the dependencies it matches
+    there (package and version) are the same at base as at head: its
+    findings in unchanged code exist at base too, and the baseline scan would
+    only discard them. An upgrade to a fixed version adds no rule at all.
+    When a lockfile cannot be read at base (it was added by the diff, or any
+    failure), every rule matching the subproject's dependencies is kept.
+
+    Subprojects without a lockfile (resolved by a build, or from an SBOM) are
+    left out, and judged against the changed files only, as before this check
+    existed. Their base dependencies cannot be read without a build, so every
+    rule matching their dependencies would have to be kept on each manifest
+    change, which costs about as much as a full scan of the subproject.
+
+    Files are attributed to subprojects with the same closest-subproject rule
+    used by `filter_changed_subprojects` and at finding generation, among all
+    found subprojects (resolved or not), so code belonging to a nested,
+    unchanged subproject is never added. As there, a lone Pipfile or
+    requirements.in that this scan does not resolve is never the closest
+    subproject, so the code next to it belongs to the enclosing project.
+
+    Returns an empty mapping on full scans.
+    """
+    baseline_handler = target_manager.baseline_handler
+    if baseline_handler is None:
+        return {}
+
+    changed_dependency_sources = fpaths_of_targets(
+        target_manager.get_all_dependency_source_files(ignore_baseline_handler=False)
+    )
+    if not changed_dependency_sources:
+        return {}
+
+    # HashableSubproject compares root and ecosystem only, so one key can
+    # stand for several resolved subprojects.
+    changed: Dict[HashableSubproject, List[out.ResolvedSubproject]] = defaultdict(list)
+    for s in all_subprojects:
+        if isinstance(
+            s, out.ResolvedSubproject
+        ) and not changed_dependency_sources.isdisjoint(
+            get_all_source_files(s.info.dependency_source)
+        ):
+            changed[HashableSubproject(s.info)].append(s)
+    if not changed:
+        return {}
+
+    without_lockfile = [
+        key
+        for key, subprojects in changed.items()
+        if not all(
+            _is_read_from_lockfiles(s.info.dependency_source) for s in subprojects
+        )
+    ]
+    span = telemetry.get_current_span()
+    span.set_attribute("sca_reachability.changed_subprojects", len(changed))
+    span.set_attribute(
+        "sca_reachability.subprojects_without_lockfile", len(without_lockfile)
+    )
+    if without_lockfile:
+        for key in without_lockfile:
+            del changed[key]
+        logger.verbose(
+            f"Not checking reachability in the unchanged code of"
+            f" {unit_str(len(without_lockfile), 'subproject')} without a lockfile,"
+            " so findings for dependencies changed by this diff may be reported"
+            " as unreachable there."
+        )
+        if not changed:
+            return {}
+
+    # Read the base lockfiles without building anything.
+    base_config = dataclasses.replace(
+        dependency_resolution_config,
+        allow_local_builds=False,
+        download_dependency_source_code=False,
+        is_baseline_scan=True,
+    )
+    head_deps: Dict[HashableSubproject, DependencyIndex] = {}
+    base_deps: Dict[HashableSubproject, Optional[DependencyIndex]] = {}
+    for key, subprojects in changed.items():
+        head_deps[key] = _index_dependencies(
+            [
+                dep
+                for s in subprojects
+                for dep in iter_found_dependencies(s.resolved_dependencies)
+            ]
+        )
+        at_base: Optional[List[out.FoundDependency]] = []
+        for s in subprojects:
+            deps = _dependencies_at_base(s, baseline_handler, base_config, rpc_session)
+            if deps is None or at_base is None:
+                at_base = None
+            else:
+                at_base.extend(deps)
+        base_deps[key] = None if at_base is None else _index_dependencies(at_base)
+
+    span.set_attribute(
+        "sca_reachability.subprojects_without_base_dependencies",
+        sum(1 for deps in base_deps.values() if deps is None),
+    )
+    span.set_attribute("sca_reachability.candidate_rules", len(dependency_aware_rules))
+
+    def needs_unchanged_code(
+        key: HashableSubproject, rule: Rule, depends_on: List[out.ScaPattern]
+    ) -> bool:
+        if key.subproject.ecosystem not in rule.ecosystems:
+            return False
+        at_head = _matched_dependencies(depends_on, head_deps[key])
+        if not at_head:
+            return False
+        at_base = base_deps[key]
+        return at_base is None or _matched_dependencies(depends_on, at_base) != at_head
+
+    subprojects_by_rule: List[Tuple[Rule, FrozenSet[HashableSubproject]]] = []
+    for rule in dependency_aware_rules:
+        depends_on = list(parse_depends_on_yaml(rule.project_depends_on))
+        keys = frozenset(
+            k for k in changed if needs_unchanged_code(k, rule, depends_on)
+        )
+        if keys:
+            subprojects_by_rule.append((rule, keys))
+    span.set_attribute("sca_reachability.selected_rules", len(subprojects_by_rule))
+    if not subprojects_by_rule:
+        logger.debug(
+            f"Diff scan: {len(changed)} subprojects with changed dependency sources;"
+            " no supply chain rule's matching dependencies changed"
+        )
+        return {}
+
+    # The code files of each needed (subproject, language).
+    needed: Dict[Language, Set[HashableSubproject]] = defaultdict(set)
+    for rule, keys in subprojects_by_rule:
+        for language in rule.languages:
+            needed[language].update(keys)
+    finder = ClosestSubprojectFinder(
+        [
+            s.info
+            for s in all_subprojects
+            if not _is_unresolved_lone_python_manifest(
+                s.info, dependency_resolution_config
+            )
+        ]
+    )
+    files: Dict[Tuple[HashableSubproject, Language], Set[Target]] = defaultdict(set)
+    for language, language_keys in needed.items():
+        ecosystems = {k.subproject.ecosystem for k in language_keys}
+        # The changed files are scanned by the main run already.
+        code_files = (
+            target_manager.get_files_for_language(
+                lang=language, product=SCA_PRODUCT, ignore_baseline_handler=True
+            ).kept
+            - target_manager.get_files_for_language(
+                lang=language, product=SCA_PRODUCT
+            ).kept
+        )
+        for code_file in code_files:
+            for ecosystem in ecosystems:
+                if ecosystem is None:
+                    continue
+                closest = finder.find_closest_subproject(code_file, ecosystem)
+                if closest is not None and HashableSubproject(closest) in language_keys:
+                    files[(HashableSubproject(closest), language)].add(code_file)
+
+    targets: Dict[Tuple[str, Language], FrozenSet[Target]] = {}
+    shared: Dict[Tuple[Language, FrozenSet[HashableSubproject]], FrozenSet[Target]] = {}
+    for rule, keys in subprojects_by_rule:
+        for language in rule.languages:
+            if (language, keys) not in shared:
+                shared[(language, keys)] = frozenset(
+                    f for k in keys for f in files.get((k, language), ())
+                )
+            if shared[(language, keys)]:
+                targets[(rule.id, language)] = shared[(language, keys)]
+    num_files = len(frozenset().union(*targets.values()))
+    span.set_attribute("sca_reachability.files", num_files)
+    logger.debug(
+        f"Diff scan: {len(changed)} subprojects with changed dependency sources;"
+        f" {len(subprojects_by_rule)} of {len(dependency_aware_rules)} supply chain"
+        f" rules also scan {num_files} unchanged code files for reachability"
+    )
+    return targets
 
 
 @telemetry.trace(telemetry.TraceOwner.SSC)
