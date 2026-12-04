@@ -60,6 +60,33 @@ module.exports = {
     // `using` remains a contextual keyword in expressions and bindings.
     _reserved_identifier: ($, previous) => choice(previous, 'using'),
 
+    // `as` and `satisfies` are contextual keywords (type assertion
+    // operators). After `let`, which is itself a valid identifier, the
+    // lexer produces the keyword token, so a variable named `as` or
+    // `satisfies` could never be declared with an initializer (`let as = -1`
+    // was read as `let as -1`, an `as` expression, and `=` was unexpected).
+    // Accept the keyword token as the declarator name, mirroring how
+    // tree-sitter-javascript accepts `of` as an identifier.
+    variable_declarator: ($, previous) => choice(
+      previous,
+      seq(
+        field('name', choice(
+          alias('as', $.identifier),
+          alias('satisfies', $.identifier),
+        )),
+        field('type', optional($.type_annotation)),
+        optional($._initializer),
+      ),
+      prec('declaration', seq(
+        field('name', choice(
+          alias('as', $.identifier),
+          alias('satisfies', $.identifier),
+        )),
+        '!',
+        field('type', $.type_annotation),
+      )),
+    ),
+
     // JSX and module names are IdentifierNames, including reserved words.
     _jsx_identifier: ($, previous) => reserved('properties', previous),
     nested_identifier: ($, previous) => reserved('properties', previous),

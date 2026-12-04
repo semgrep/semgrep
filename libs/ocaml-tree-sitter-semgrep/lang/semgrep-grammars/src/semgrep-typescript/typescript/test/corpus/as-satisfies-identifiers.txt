@@ -1,0 +1,47 @@
+==================================
+`as` and `satisfies` as variable names
+==================================
+
+let as = -1;
+as = 1;
+let satisfies = 1;
+
+---
+
+(program
+  (lexical_declaration
+    (variable_declarator
+      name: (identifier)
+      value: (unary_expression
+        argument: (number))))
+  (expression_statement
+    (assignment_expression
+      left: (identifier)
+      right: (number)))
+  (lexical_declaration
+    (variable_declarator
+      name: (identifier)
+      value: (number))))
+
+==================================
+`using as` is a declaration, `using as T` is an expression
+==================================
+
+using as = foo();
+let x = using as T;
+
+---
+
+(program
+  (using_declaration
+    (variable_declarator
+      name: (identifier)
+      value: (call_expression
+        function: (identifier)
+        arguments: (arguments))))
+  (lexical_declaration
+    (variable_declarator
+      name: (identifier)
+      value: (as_expression
+        (identifier)
+        (type_identifier)))))

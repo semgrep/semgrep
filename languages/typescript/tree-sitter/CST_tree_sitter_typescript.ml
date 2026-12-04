@@ -163,6 +163,11 @@ type unescaped_double_string_fragment = Token.t (* pattern "[^\"\\\\]+" *)
 
 type unescaped_single_string_fragment = Token.t (* pattern "[^'\\\\]+" *)
 
+type anon_choice_as_815919f = [
+    `As of Token.t (* "as" *)
+  | `Satiss of Token.t (* "satisfies" *)
+]
+
 type identifier = Token.t
 
 type meta_property = [
@@ -1868,13 +1873,23 @@ and variable_declaration = (
 )
 
 and variable_declarator = [
-    `Choice_id_opt_type_anno_opt_init of (
-        anon_choice_type_id_940079a
+    `Choice_choice_id_opt_type_anno_opt_init of [
+        `Choice_id_opt_type_anno_opt_init of (
+            anon_choice_type_id_940079a
+          * type_annotation option
+          * initializer_ option
+        )
+      | `Id_BANG_type_anno of (
+            identifier (*tok*) * Token.t (* "!" *) * type_annotation
+        )
+    ]
+  | `Choice_as_opt_type_anno_opt_init of (
+        anon_choice_as_815919f
       * type_annotation option
       * initializer_ option
     )
-  | `Id_BANG_type_anno of (
-        identifier (*tok*) * Token.t (* "!" *) * type_annotation
+  | `Choice_as_BANG_type_anno of (
+        anon_choice_as_815919f * Token.t (* "!" *) * type_annotation
     )
 ]
 

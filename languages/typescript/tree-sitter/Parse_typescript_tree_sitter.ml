@@ -510,6 +510,14 @@ let using_kind (env : env) (x : CST.anon_choice_using_33bdb0e) =
   | `Await_using (await, using) ->
       (AwaitUsing, Tok.combine_toks (token env await) [ token env using ])
 
+(* `as` and `satisfies` are contextual keywords; as declarator names they
+   are ordinary identifiers (semgrep/semgrep#12075). *)
+let anon_choice_as_815919f (env : env) (x : CST.anon_choice_as_815919f) :
+    a_ident =
+  match x with
+  | `As tok -> identifier env tok
+  | `Satiss tok -> identifier env tok
+
 let anon_choice_COMMA_5194cb4 (env : env) (x : CST.anon_choice_COMMA_5194cb4) =
   match x with
   | `COMMA tok -> token env tok (* "," *)
@@ -1424,8 +1432,29 @@ and generator_function_declaration (env : env)
 
 and variable_declarator (env : env) (x : CST.variable_declarator) =
   match x with
-  | `Choice_id_opt_type_anno_opt_init (v1, v2, v3) ->
-      let id_or_pat = id_or_destructuring_pattern env v1 in
+  | `Choice_choice_id_opt_type_anno_opt_init x -> (
+      match x with
+      | `Choice_id_opt_type_anno_opt_init (v1, v2, v3) ->
+          let id_or_pat = id_or_destructuring_pattern env v1 in
+          let type_ =
+            match v2 with
+            | Some x -> Some (type_annotation env x |> snd)
+            | None -> None
+          in
+          let default = initializer_opt env v3 in
+          (id_or_pat, type_, default)
+      | `Id_BANG_type_anno (v1, v2, v3) ->
+          let id_or_pat = Left (identifier env v1 (* identifier *)) in
+          (* definite assignment assertion
+             TODO: add to AST? *)
+          let _v2 =
+            token env v2
+            (* "!" *)
+          in
+          let type_ = type_annotation env v3 |> snd in
+          (id_or_pat, Some type_, None))
+  | `Choice_as_opt_type_anno_opt_init (v1, v2, v3) ->
+      let id_or_pat = Left (anon_choice_as_815919f env v1) in
       let type_ =
         match v2 with
         | Some x -> Some (type_annotation env x |> snd)
@@ -1433,8 +1462,8 @@ and variable_declarator (env : env) (x : CST.variable_declarator) =
       in
       let default = initializer_opt env v3 in
       (id_or_pat, type_, default)
-  | `Id_BANG_type_anno (v1, v2, v3) ->
-      let id_or_pat = Left (identifier env v1 (* identifier *)) in
+  | `Choice_as_BANG_type_anno (v1, v2, v3) ->
+      let id_or_pat = Left (anon_choice_as_815919f env v1) in
       (* definite assignment assertion
          TODO: add to AST? *)
       let _v2 =
