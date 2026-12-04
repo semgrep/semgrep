@@ -349,11 +349,12 @@ let rec eval env code =
       | _ -> raise (NotHandled e))
   | _ -> raise (NotHandled code)
 
-and eval_concat_string_op env code _op args =
-  (* The op appears to not be important. We can just concatenate all the
-     arguments.
-  *)
-  args |> List.map (eval_concat_string_element env code) |> String.concat ""
+and eval_concat_string_op env code op args =
+  match op with
+  (* PEP 750 t-strings evaluate to Template objects, not str. *)
+  | G.FString "t" -> raise (NotHandled code)
+  | _ ->
+      args |> List.map (eval_concat_string_element env code) |> String.concat ""
 
 and eval_concat_string_element env code arg =
   match arg with
