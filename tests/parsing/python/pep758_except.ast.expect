@@ -1,128 +1,32 @@
 [{ s =
-   (Try (_,
-      { s =
-        (Block
-           (_, [{ s = (OtherStmt (OS_Pass, [(Tk _)])); s_range = None }], _));
-        s_range = None },
-      [(_,
-        (CatchParam
-           { pname = None;
-             ptype =
-             (Some { t =
-                     (TyExpr
-                        { e =
-                          (Container (Tuple,
-                             (_,
-                              [{ e =
-                                 (N
-                                    (Id (("ValueError", _),
-                                       { id_resolved = ref (None);
-                                         id_resolved_alternatives = ref ([]);
-                                         id_type = ref (None);
-                                         id_svalue = ref (Unknown);
-                                         id_flags = ref (0); id_info_id = _ }
-                                       )));
-                                 e_id = 0; e_range = None;
-                                 is_implicit_return = false; facts = <opaque>
-                                 };
-                                { e =
-                                  (N
-                                     (Id (("TypeError", _),
-                                        { id_resolved = ref (None);
-                                          id_resolved_alternatives = ref ([]);
-                                          id_type = ref (None);
-                                          id_svalue = ref (Unknown);
-                                          id_flags = ref (0); id_info_id = _
-                                          }
-                                        )));
-                                  e_id = 0; e_range = None;
-                                  is_implicit_return = false;
-                                  facts = <opaque> }
-                                ],
-                              _)
-                             ));
-                          e_id = 0; e_range = None;
-                          is_implicit_return = false; facts = <opaque> });
-                     t_attrs = [] });
-             pdefault = None; pattrs = [];
-             pinfo =
-             { id_resolved = ref ((Some (Parameter, _)));
-               id_resolved_alternatives = ref ([]); id_type = ref (None);
-               id_svalue = ref (Unknown); id_flags = ref (0); id_info_id = _
-               }
-             }),
-        { s =
-          (Block
-             (_, [{ s = (OtherStmt (OS_Pass, [(Tk _)])); s_range = None }], _));
-          s_range = None });
-        (_,
-         (CatchParam
-            { pname = None;
-              ptype =
-              (Some { t =
-                      (TyExpr
-                         { e =
-                           (Container (Tuple,
-                              (_,
-                               [{ e =
-                                  (N
-                                     (Id (("KeyError", _),
-                                        { id_resolved = ref (None);
-                                          id_resolved_alternatives = ref ([]);
-                                          id_type = ref (None);
-                                          id_svalue = ref (Unknown);
-                                          id_flags = ref (0); id_info_id = _
-                                          }
-                                        )));
-                                  e_id = 0; e_range = None;
-                                  is_implicit_return = false;
-                                  facts = <opaque> };
-                                 { e =
-                                   (N
-                                      (Id (("IndexError", _),
-                                         { id_resolved = ref (None);
-                                           id_resolved_alternatives =
-                                           ref ([]); id_type = ref (None);
-                                           id_svalue = ref (Unknown);
-                                           id_flags = ref (0); id_info_id = _
-                                           }
-                                         )));
-                                   e_id = 0; e_range = None;
-                                   is_implicit_return = false;
-                                   facts = <opaque> };
-                                 { e =
-                                   (N
-                                      (Id (("OSError", _),
-                                         { id_resolved = ref (None);
-                                           id_resolved_alternatives =
-                                           ref ([]); id_type = ref (None);
-                                           id_svalue = ref (Unknown);
-                                           id_flags = ref (0); id_info_id = _
-                                           }
-                                         )));
-                                   e_id = 0; e_range = None;
-                                   is_implicit_return = false;
-                                   facts = <opaque> }
-                                 ],
-                               _)
-                              ));
-                           e_id = 0; e_range = None;
-                           is_implicit_return = false; facts = <opaque> });
-                      t_attrs = [] });
-              pdefault = None; pattrs = [];
-              pinfo =
-              { id_resolved = ref ((Some (Parameter, _)));
-                id_resolved_alternatives = ref ([]); id_type = ref (None);
-                id_svalue = ref (Unknown); id_flags = ref (0); id_info_id = _
-                }
-              }),
-         { s =
-           (Block
-              (_, [{ s = (OtherStmt (OS_Pass, [(Tk _)])); s_range = None }],
-               _));
-           s_range = None })
-        ],
-      None, None));
+   (DefStmt
+      ({ name =
+         (EN
+            (Id (("ErrorAlias", _),
+               { id_resolved = ref (None);
+                 id_resolved_alternatives = ref ([]); id_type = ref (None);
+                 id_svalue = ref (Unknown); id_flags = ref (0);
+                 id_info_id = _ }
+               )));
+         attrs = []; tparams = None },
+       (TypeDef
+          { tbody =
+            (AliasType
+               { t =
+                 (TyExpr
+                    { e =
+                      (N
+                         (Id (("OSError", _),
+                            { id_resolved = ref (None);
+                              id_resolved_alternatives = ref ([]);
+                              id_type = ref (None);
+                              id_svalue = ref (Unknown); id_flags = ref (0);
+                              id_info_id = _ }
+                            )));
+                      e_id = 0; e_range = None; is_implicit_return = false;
+                      facts = <opaque> });
+                 t_attrs = [] })
+            })));
    s_range = None };
   { s =
     (Try (_,
@@ -185,6 +89,174 @@
            s_range = None });
          (_,
           (CatchParam
+             { pname = None;
+               ptype =
+               (Some { t =
+                       (TyExpr
+                          { e =
+                            (Container (Tuple,
+                               (_,
+                                [{ e =
+                                   (N
+                                      (Id (("KeyError", _),
+                                         { id_resolved = ref (None);
+                                           id_resolved_alternatives =
+                                           ref ([]); id_type = ref (None);
+                                           id_svalue = ref (Unknown);
+                                           id_flags = ref (0); id_info_id = _
+                                           }
+                                         )));
+                                   e_id = 0; e_range = None;
+                                   is_implicit_return = false;
+                                   facts = <opaque> };
+                                  { e =
+                                    (N
+                                       (Id (("IndexError", _),
+                                          { id_resolved = ref (None);
+                                            id_resolved_alternatives =
+                                            ref ([]); id_type = ref (None);
+                                            id_svalue = ref (Unknown);
+                                            id_flags = ref (0);
+                                            id_info_id = _ }
+                                          )));
+                                    e_id = 0; e_range = None;
+                                    is_implicit_return = false;
+                                    facts = <opaque> };
+                                  { e =
+                                    (N
+                                       (Id (("ErrorAlias", _),
+                                          { id_resolved = ref (None);
+                                            id_resolved_alternatives =
+                                            ref ([]); id_type = ref (None);
+                                            id_svalue = ref (Unknown);
+                                            id_flags = ref (0);
+                                            id_info_id = _ }
+                                          )));
+                                    e_id = 0; e_range = None;
+                                    is_implicit_return = false;
+                                    facts = <opaque> }
+                                  ],
+                                _)
+                               ));
+                            e_id = 0; e_range = None;
+                            is_implicit_return = false; facts = <opaque> });
+                       t_attrs = [] });
+               pdefault = None; pattrs = [];
+               pinfo =
+               { id_resolved = ref ((Some (Parameter, _)));
+                 id_resolved_alternatives = ref ([]); id_type = ref (None);
+                 id_svalue = ref (Unknown); id_flags = ref (0);
+                 id_info_id = _ }
+               }),
+          { s =
+            (Block
+               (_, [{ s = (OtherStmt (OS_Pass, [(Tk _)])); s_range = None }],
+                _));
+            s_range = None });
+         (_, (CatchPattern (PatWildcard _)),
+          { s =
+            (Block
+               (_,
+                [{ s =
+                   (ExprStmt (
+                      { e =
+                        (Call (
+                           { e =
+                             (N
+                                (Id (("recover", _),
+                                   { id_resolved = ref (None);
+                                     id_resolved_alternatives = ref ([]);
+                                     id_type = ref (None);
+                                     id_svalue = ref (Unknown);
+                                     id_flags = ref (0); id_info_id = _ }
+                                   )));
+                             e_id = 0; e_range = None;
+                             is_implicit_return = false; facts = <opaque> },
+                           (_, [], _)));
+                        e_id = 0; e_range = None; is_implicit_return = false;
+                        facts = <opaque> },
+                      _));
+                   s_range = None }
+                  ],
+                _));
+            s_range = None })
+         ],
+       None, None));
+    s_range = None };
+  { s =
+    (Try (_,
+       { s =
+         (Block
+            (_, [{ s = (OtherStmt (OS_Pass, [(Tk _)])); s_range = None }], _));
+         s_range = None },
+       [(_,
+         (CatchParam
+            { pname = None;
+              ptype =
+              (Some { t =
+                      (TyExpr
+                         { e =
+                           (Container (Tuple,
+                              (_,
+                               [{ e =
+                                  (N
+                                     (Id (("ValueError", _),
+                                        { id_resolved = ref (None);
+                                          id_resolved_alternatives = ref ([]);
+                                          id_type = ref (None);
+                                          id_svalue = ref (Unknown);
+                                          id_flags = ref (0); id_info_id = _
+                                          }
+                                        )));
+                                  e_id = 0; e_range = None;
+                                  is_implicit_return = false;
+                                  facts = <opaque> };
+                                 { e =
+                                   (N
+                                      (Id (("TypeError", _),
+                                         { id_resolved = ref (None);
+                                           id_resolved_alternatives =
+                                           ref ([]); id_type = ref (None);
+                                           id_svalue = ref (Unknown);
+                                           id_flags = ref (0); id_info_id = _
+                                           }
+                                         )));
+                                   e_id = 0; e_range = None;
+                                   is_implicit_return = false;
+                                   facts = <opaque> };
+                                 { e =
+                                   (N
+                                      (Id (("RuntimeError", _),
+                                         { id_resolved = ref (None);
+                                           id_resolved_alternatives =
+                                           ref ([]); id_type = ref (None);
+                                           id_svalue = ref (Unknown);
+                                           id_flags = ref (0); id_info_id = _
+                                           }
+                                         )));
+                                   e_id = 0; e_range = None;
+                                   is_implicit_return = false;
+                                   facts = <opaque> }
+                                 ],
+                               _)
+                              ));
+                           e_id = 0; e_range = None;
+                           is_implicit_return = false; facts = <opaque> });
+                      t_attrs = [] });
+              pdefault = None; pattrs = [];
+              pinfo =
+              { id_resolved = ref ((Some (Parameter, _)));
+                id_resolved_alternatives = ref ([]); id_type = ref (None);
+                id_svalue = ref (Unknown); id_flags = ref (0); id_info_id = _
+                }
+              }),
+         { s =
+           (Block
+              (_, [{ s = (OtherStmt (OS_Pass, [(Tk _)])); s_range = None }],
+               _));
+           s_range = None });
+         (_,
+          (CatchParam
              { pname = (Some ("e", _));
                ptype =
                (Some { t =
@@ -210,10 +282,164 @@
                }),
           { s =
             (Block
-               (_, [{ s = (OtherStmt (OS_Pass, [(Tk _)])); s_range = None }],
+               (_,
+                [{ s =
+                   (ExprStmt (
+                      { e =
+                        (Call (
+                           { e =
+                             (N
+                                (Id (("recover", _),
+                                   { id_resolved = ref (None);
+                                     id_resolved_alternatives = ref ([]);
+                                     id_type = ref (None);
+                                     id_svalue = ref (Unknown);
+                                     id_flags = ref (0); id_info_id = _ }
+                                   )));
+                             e_id = 0; e_range = None;
+                             is_implicit_return = false; facts = <opaque> },
+                           (_,
+                            [(Arg
+                                { e =
+                                  (N
+                                     (Id (("e", _),
+                                        { id_resolved =
+                                          ref ((Some (Global, _)));
+                                          id_resolved_alternatives = ref ([]);
+                                          id_type = ref (None);
+                                          id_svalue = ref (Unknown);
+                                          id_flags = ref (0); id_info_id = _
+                                          }
+                                        )));
+                                  e_id = 0; e_range = None;
+                                  is_implicit_return = false;
+                                  facts = <opaque> })
+                              ],
+                            _)
+                           ));
+                        e_id = 0; e_range = None; is_implicit_return = false;
+                        facts = <opaque> },
+                      _));
+                   s_range = None }
+                  ],
                 _));
             s_range = None })
          ],
-       None, None));
+       (Some (_,
+              { s =
+                (Block
+                   (_,
+                    [{ s =
+                       (ExprStmt (
+                          { e =
+                            (Call (
+                               { e =
+                                 (N
+                                    (Id (("finish", _),
+                                       { id_resolved = ref (None);
+                                         id_resolved_alternatives = ref ([]);
+                                         id_type = ref (None);
+                                         id_svalue = ref (Unknown);
+                                         id_flags = ref (0); id_info_id = _ }
+                                       )));
+                                 e_id = 0; e_range = None;
+                                 is_implicit_return = false; facts = <opaque>
+                                 },
+                               (_, [], _)));
+                            e_id = 0; e_range = None;
+                            is_implicit_return = false; facts = <opaque> },
+                          _));
+                       s_range = None }
+                      ],
+                    _));
+                s_range = None })),
+       (Some (_,
+              { s =
+                (Block
+                   (_,
+                    [{ s =
+                       (ExprStmt (
+                          { e =
+                            (Call (
+                               { e =
+                                 (N
+                                    (Id (("cleanup", _),
+                                       { id_resolved = ref (None);
+                                         id_resolved_alternatives = ref ([]);
+                                         id_type = ref (None);
+                                         id_svalue = ref (Unknown);
+                                         id_flags = ref (0); id_info_id = _ }
+                                       )));
+                                 e_id = 0; e_range = None;
+                                 is_implicit_return = false; facts = <opaque>
+                                 },
+                               (_, [], _)));
+                            e_id = 0; e_range = None;
+                            is_implicit_return = false; facts = <opaque> },
+                          _));
+                       s_range = None }
+                      ],
+                    _));
+                s_range = None }))
+       ));
+    s_range = None };
+  { s =
+    (Try (_,
+       { s =
+         (Block
+            (_,
+             [{ s =
+                (ExprStmt (
+                   { e =
+                     (Call (
+                        { e =
+                          (N
+                             (Id (("work", _),
+                                { id_resolved = ref (None);
+                                  id_resolved_alternatives = ref ([]);
+                                  id_type = ref (None);
+                                  id_svalue = ref (Unknown);
+                                  id_flags = ref (0); id_info_id = _ }
+                                )));
+                          e_id = 0; e_range = None;
+                          is_implicit_return = false; facts = <opaque> },
+                        (_, [], _)));
+                     e_id = 0; e_range = None; is_implicit_return = false;
+                     facts = <opaque> },
+                   _));
+                s_range = None }
+               ],
+             _));
+         s_range = None },
+       [], None,
+       (Some (_,
+              { s =
+                (Block
+                   (_,
+                    [{ s =
+                       (ExprStmt (
+                          { e =
+                            (Call (
+                               { e =
+                                 (N
+                                    (Id (("cleanup", _),
+                                       { id_resolved = ref (None);
+                                         id_resolved_alternatives = ref ([]);
+                                         id_type = ref (None);
+                                         id_svalue = ref (Unknown);
+                                         id_flags = ref (0); id_info_id = _ }
+                                       )));
+                                 e_id = 0; e_range = None;
+                                 is_implicit_return = false; facts = <opaque>
+                                 },
+                               (_, [], _)));
+                            e_id = 0; e_range = None;
+                            is_implicit_return = false; facts = <opaque> },
+                          _));
+                       s_range = None }
+                      ],
+                    _));
+                s_range = None }))
+       ));
     s_range = None }
   ]
