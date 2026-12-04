@@ -174,7 +174,9 @@ MATCHERS: List[SubprojectMatcher] = [
         lockfile_kind=out.LockfileKind(out.PipfileLock()),
         manifest_kind=out.ManifestKind(out.Pipfile()),
         ecosystem=out.Ecosystem(out.Pypi()),
-        make_manifest_only_subprojects=False,
+        # A Pipfile with no Pipfile.lock is a subproject too; only pipenv can
+        # resolve it.
+        make_manifest_only_subprojects=True,
     ),
     # Poetry
     ExactLockfileManifestMatcher(

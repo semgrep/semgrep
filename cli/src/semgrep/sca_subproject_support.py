@@ -59,6 +59,13 @@ PTT_DYNAMIC_RESOLUTION_SUBPROJECT_KINDS: List[SubprojectKind] = [
         out.ManifestKind(out.GoModManifest()),
         out.LockfileKind(out.GoModLock()),
     ),
+    # A requirements.in with no compiled requirements file. It is in pip's
+    # requirements format, so pip resolves it under the same gate as a
+    # requirements.txt.
+    (out.ManifestKind(out.RequirementsIn()), None),
+    # A Pipfile with no Pipfile.lock. pipenv locks it in a temporary copy, so
+    # it is resolved under the same gate as a Pipfile with its lock.
+    (out.ManifestKind(out.Pipfile()), None),
 ]
 
 # Subproject kinds that we use ocaml parsers for only when transitive reachability is
