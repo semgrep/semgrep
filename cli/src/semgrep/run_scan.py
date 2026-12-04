@@ -87,6 +87,7 @@ from semgrep.output import OutputHandler
 from semgrep.output import OutputSettings
 from semgrep.output_extra import OutputExtra
 from semgrep.profile_manager import ProfileManager
+from semgrep.resolve_subprojects import compute_sca_reachability_targets
 from semgrep.resolve_subprojects import dump_subprojects_and_exit
 from semgrep.resolve_subprojects import resolve_subprojects
 from semgrep.rpc import RpcSession
@@ -104,6 +105,7 @@ from semgrep.semgrep_interfaces.semgrep_metrics import SupplyChainConfig
 from semgrep.semgrep_interfaces.semgrep_output_v1 import Ecosystem
 from semgrep.semgrep_interfaces.semgrep_output_v1 import Product
 from semgrep.semgrep_types import JOIN_MODE
+from semgrep.semgrep_types import Language
 from semgrep.simple_profiling import profiling
 from semgrep.simple_profiling import simple_profiling
 from semgrep.state import get_state
@@ -124,6 +126,7 @@ from semgrep.target_manager import TargetManager
 from semgrep.target_mode import TargetModeConfig
 from semgrep.types import FilteredMatches
 from semgrep.types import fpaths_of_targets
+from semgrep.types import Target
 from semgrep.types import TargetAccumulator
 from semgrep.types import TargetInfo
 from semgrep.util import flatten
@@ -522,6 +525,9 @@ def baseline_run(
     fips_mode: bool,
     x_parmap: bool,
     dependency_resolution_config: DependencyResolutionConfig,
+    sca_reachability_targets: Optional[
+        Dict[Tuple[str, Language], FrozenSet[Target]]
+    ] = None,
 ) -> RuleMatchMap:
     """
     Run baseline scan and return the updated rule_matches_by_rule with baseline matches removed.
@@ -647,6 +653,11 @@ def baseline_run(
                     allow_unknown_extensions=not skip_unknown_extensions,
                     respect_semgrepignore=respect_semgrepignore,
                     semgrepignore_filename=semgrepignore_filename,
+                )
+                # Judge the head's unchanged files with the rules they were
+                # scanned with at head (see run_rules).
+                baseline_target_manager.sca_reachability_targets = (
+                    sca_reachability_targets or {}
                 )
 
                 base_dependency_resolution_config = dataclasses.replace(
@@ -1081,6 +1092,140 @@ def build_dependencies_by_lockfile(
 ##############################################################################
 
 
+def drop_unselected_sca_reachability_matches(
+    rule_matches_by_rule: RuleMatchMap,
+    sca_reachability_targets: Dict[Tuple[str, Language], FrozenSet[Target]],
+) -> None:
+    """
+    Diff scans only: drop the matches of supply chain rules in the unchanged
+    files of `sca_reachability_targets` that the rule was not selected for.
+
+    semgrep-core runs every supply chain rule it is given on every file it is
+    given, and the baseline scan rescans a file with every rule that matched
+    anywhere at head. Applying this on both the head and the baseline runs
+    makes them agree on which rules saw which unchanged files, so that, for
+    instance, the lockfile finding of a rule that was not selected at head is
+    matched by the same lockfile finding at base.
+    """
+    if not sca_reachability_targets:
+        return
+    unchanged = fpaths_of_targets(
+        target for targets in sca_reachability_targets.values() for target in targets
+    )
+    selected: Dict[str, Set[Path]] = {}
+    for (rule_id, _), targets in sca_reachability_targets.items():
+        selected.setdefault(rule_id, set()).update(fpaths_of_targets(targets))
+    for rule, matches in rule_matches_by_rule.items():
+        if not rule.project_depends_on:
+            continue
+        allowed = selected.get(rule.id, set())
+        rule_matches_by_rule[rule] = [
+            match
+            for match in matches
+            if match.path not in unchanged or match.path in allowed
+        ]
+
+
+@telemetry.trace(telemetry.TraceOwner.SSC)
+def run_sca_reachability_scan(
+    dependency_aware_rules: List[Rule],
+    target_manager: TargetManager,
+    core_runner: CoreRunner,
+    engine_type: EngineType,
+    strict: bool,
+    disable_secrets_validation: bool,
+    target_mode_config: TargetModeConfig,
+    all_subprojects: List[Union[out.ResolvedSubproject, out.UnresolvedSubproject]],
+    x_parmap: bool,
+    rule_matches_by_rule: RuleMatchMap,
+    output_extra: OutputExtra,
+) -> None:
+    """
+    Diff scans only: run each supply chain rule that needs it on the unchanged
+    code of the subprojects whose dependencies changed
+    (`TargetManager.sca_reachability_targets`), and merge the results into
+    those of the main semgrep-core run.
+
+    This is a separate semgrep-core run because semgrep-core runs every rule
+    of a product on every target it is given, so adding these files to the
+    main run would scan them with every supply chain rule.
+    """
+    rule_ids = {rule_id for rule_id, _ in target_manager.sca_reachability_targets}
+    rules = [rule for rule in dependency_aware_rules if rule.id in rule_ids]
+    span = telemetry.get_current_span()
+    span.set_attribute("sca_reachability.rules", len(rules))
+    if not rules:
+        return
+    # Reachability patterns match within a file; interfile analysis would
+    # analyze the whole project.
+    engine = (
+        EngineType.PRO_INTRAFILE
+        if engine_type is EngineType.PRO_INTERFILE
+        else engine_type
+    )
+    logger.verbose(
+        f"Checking reachability of {unit_str(len(rules), 'supply chain rule')}"
+        " in unchanged code"
+    )
+    target_manager.sca_reachability_only = True
+    try:
+        (
+            reachability_matches_by_rule,
+            reachability_errors,
+            reachability_output_extra,
+        ) = core_runner.invoke_semgrep_core(
+            target_manager,
+            rules,
+            False,  # dump_command_for_core
+            False,  # time_flag
+            False,  # matching_explanations
+            engine,
+            strict,
+            False,  # run_secrets
+            disable_secrets_validation,
+            target_mode_config,
+            all_subprojects,
+            x_parmap,
+        )
+    finally:
+        target_manager.sca_reachability_only = False
+
+    # These errors are about files the diff did not change, such as parse
+    # errors that full scans report already, so they are only counted. Errors
+    # about the rules themselves come from the main run too.
+    span.set_attribute("sca_reachability.errors", len(reachability_errors))
+    if reachability_errors:
+        logger.verbose(
+            f"{unit_str(len(reachability_errors), 'error')} while checking"
+            " reachability in unchanged code"
+        )
+    for rule, matches in reachability_matches_by_rule.items():
+        rule_matches_by_rule.setdefault(rule, []).extend(matches)
+    output_extra.all_targets.targets.update(
+        reachability_output_extra.all_targets.targets
+    )
+
+
+def _skip_sca_reachability_in_unchanged_code(
+    target_manager: TargetManager, step: str, error: Exception
+) -> None:
+    """
+    Fail open: on any error while checking reachability in unchanged code,
+    go on as diff scans did before that check existed, rather than fail the
+    scan. Clearing the targets also leaves the matches alone in
+    `drop_unselected_sca_reachability_matches`, at head and at base.
+    """
+    target_manager.sca_reachability_targets = {}
+    span = telemetry.get_current_span()
+    span.set_attribute("sca_reachability.failed_step", step)
+    span.set_attribute("sca_reachability.error_type", type(error).__name__)
+    logger.warning(
+        "Could not check supply chain reachability in unchanged code, so findings"
+        " for dependencies changed by this diff may be reported as unreachable."
+    )
+    logger.debug(f"Reachability check in unchanged code failed while {step}: {error}")
+
+
 # This runs semgrep-core (and also handles SCA and join rules)
 @telemetry.trace()
 @simple_profiling
@@ -1152,6 +1297,24 @@ def run_rules(
         if isinstance(e.value.value, out.DependencyParserError)
     ]
 
+    # On a diff scan, supply chain rules must also see the unchanged code of
+    # subprojects whose dependencies changed, to judge reachability honestly.
+    # They do in `run_sca_reachability_scan`, after the main semgrep-core run.
+    # The baseline run sets them itself, from the head run.
+    if target_manager.baseline_handler is not None:
+        try:
+            target_manager.sca_reachability_targets = compute_sca_reachability_targets(
+                target_manager,
+                filtered_dependency_aware_rules,
+                all_subprojects,
+                dependency_resolution_config,
+                rpc_session=rpc_session,
+            )
+        except Exception as e:
+            _skip_sca_reachability_in_unchanged_code(
+                target_manager, "selecting rules and files", e
+            )
+
     # compute a set first to avoid O(n^2) complexity
     dependency_aware_rule_ids = set(r.id for r in dependency_aware_rules)
     rest_of_the_rules = [
@@ -1205,6 +1368,31 @@ def run_rules(
         target_mode_config,
         all_subprojects,
         x_parmap,
+    )
+    if (
+        target_manager.baseline_handler is not None
+        and target_manager.sca_reachability_targets
+    ):
+        try:
+            run_sca_reachability_scan(
+                filtered_dependency_aware_rules,
+                target_manager,
+                core_runner,
+                engine_type,
+                strict,
+                disable_secrets_validation,
+                target_mode_config,
+                all_subprojects,
+                x_parmap,
+                rule_matches_by_rule,
+                output_extra,
+            )
+        except Exception as e:
+            _skip_sca_reachability_in_unchanged_code(
+                target_manager, "scanning unchanged code", e
+            )
+    drop_unselected_sca_reachability_matches(
+        rule_matches_by_rule, target_manager.sca_reachability_targets
     )
 
     # ---------------------------------------
@@ -1762,6 +1950,7 @@ def run_scan(
                 fips_mode=fips_mode,
                 x_parmap=x_parmap,
                 dependency_resolution_config=dependency_resolution_config,
+                sca_reachability_targets=target_manager.sca_reachability_targets,
             )
 
     # ---------------------------------
