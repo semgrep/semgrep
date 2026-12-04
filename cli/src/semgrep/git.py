@@ -283,6 +283,17 @@ class BaselineHandler:
     def base_commit(self) -> str:
         return self._base_commit
 
+    def read_file_at_base(self, path: Path) -> str:
+        """
+        The contents of PATH (absolute, or relative to the current directory)
+        in the commit that baseline_context checks out, without checking it
+        out. Raises when PATH does not exist there.
+        """
+        repo_path = path.resolve().relative_to(get_git_root_path())
+        spec = f"{self._get_git_merge_base()}:{repo_path.as_posix()}"
+        # git_check_output strips the output; restore the final newline.
+        return git_check_output(["git", "show", spec]) + "\n"
+
     def _is_repo_clean(self) -> bool:
         """
         Returns true when the repo does not have

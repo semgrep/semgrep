@@ -867,6 +867,20 @@ class TargetManager:
     targeting_conf: Mapping[out.Product, out.TargetingConf] = field(init=False)
 
     _filtered_targets: Dict[Language, FilteredFiles] = field(factory=dict)
+    # Diff scans only: unchanged code files, by supply chain rule id and
+    # language, that belong to subprojects whose dependency sources changed, so
+    # that a dependency introduced by the diff is checked against all code that
+    # could reach it, not just the changed files. On the head run they are
+    # scanned in a separate semgrep-core run, during which
+    # `sca_reachability_only` is set and rules select only these files. On both
+    # the head and baseline runs, supply chain matches in these files are kept
+    # only for the rules selected for them.
+    # See `resolve_subprojects.compute_sca_reachability_targets` and
+    # `run_scan.drop_unselected_sca_reachability_matches`.
+    sca_reachability_targets: Dict[Tuple[str, Language], FrozenSet[Target]] = field(
+        factory=dict
+    )
+    sca_reachability_only: bool = False
 
     def _respect_semgrepignore_by_product(self, product: out.Product) -> bool:
         # The default `.semgrepignore` as well as typical `.semgrepignore` files
@@ -1282,7 +1296,13 @@ class TargetManager:
         in SCANNING_ROOT will bypass this global INCLUDE/EXCLUDE filter. The local INCLUDE/EXCLUDE
         filter is then applied.
         """
-        paths = self.get_files_for_language(lang=lang, product=rule_product)
+        if self.sca_reachability_only:
+            paths = FilteredFiles(
+                self.sca_reachability_targets.get((rule_id, lang), frozenset()),
+                frozenset(),
+            )
+        else:
+            paths = self.get_files_for_language(lang=lang, product=rule_product)
 
         if self.respect_rule_paths:
             paths = self.filter_includes(
