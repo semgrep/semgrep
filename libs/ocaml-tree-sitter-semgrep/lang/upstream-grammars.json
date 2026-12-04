@@ -14,7 +14,7 @@
     "url": "https://github.com/tree-sitter/tree-sitter-c.git"
   },
   "c-sharp": {
-    "commit": "e1384e2f132936019b43aaaae154cd780fb497ce",
+    "commit": "d4bbe18103c3380c6454085e589d2610938da142",
     "regen": [
       "c-sharp"
     ],
@@ -22,7 +22,7 @@
     "url": "https://github.com/tree-sitter/tree-sitter-c-sharp.git"
   },
   "c-sharp-pro": {
-    "commit": "362a8a41b265056592a0c3771664a21d23a71392",
+    "commit": "d4bbe18103c3380c6454085e589d2610938da142",
     "regen": [
       "c-sharp-pro"
     ],
