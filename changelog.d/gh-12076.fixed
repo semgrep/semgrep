@@ -1,0 +1,1 @@
+Fixed `pip install semgrep` on Windows with Python 3.15: the `pywin32` requirement is now `>=311` instead of `==311`, because pywin32 311 publishes no Python 3.15 wheels and pywin32 312 does.
