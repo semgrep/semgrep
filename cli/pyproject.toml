@@ -82,7 +82,7 @@ dependencies = [
   "typing-extensions~=4.2",
   "urllib3~=2.0",
   "wcmatch~=8.3",
-  "pywin32==311; sys_platform == 'win32'",
+  "pywin32>=311; sys_platform == 'win32'",
 ]
 
 [dependency-groups]
