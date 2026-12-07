@@ -1,0 +1,1 @@
+The `semgrep test` command now runs on hosts that reject BLAKE2, such as FIPS-enforcing systems.
