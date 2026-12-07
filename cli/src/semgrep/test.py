@@ -496,6 +496,8 @@ def generate_test_results(
     respect_rule_paths = False
     no_git_ignore = True
     no_rewrite_rule_ids = True
+    # --test never uploads match ids, so SHA-256 is safe where BLAKE2 is rejected.
+    fips_mode = True
     # COUPLING: the arguments are the same as the second semgrep-core
     # invocation later in this file (except for one)!
     invoke_semgrep_fn = functools.partial(
@@ -506,6 +508,7 @@ def generate_test_results(
         no_rewrite_rule_ids=no_rewrite_rule_ids,
         strict=strict,
         optimizations=optimizations,
+        fips_mode=fips_mode,
     )
     with multiprocessing.Pool(multiprocessing.cpu_count()) as pool:
         results = pool.starmap(invoke_semgrep_fn, config_with_tests)
@@ -600,6 +603,7 @@ def generate_test_results(
         no_rewrite_rule_ids=no_rewrite_rule_ids,
         strict=strict,
         optimizations=optimizations,
+        fips_mode=fips_mode,
         # only option that differs from the earlier call to semgrep-core:
         autofix=AutofixBehavior.APPLY,
     )
