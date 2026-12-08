@@ -173,13 +173,25 @@ def _is_unresolved_lone_python_manifest(
     )
 
 
+def _is_pip_requirements(source: out.DependencySource) -> bool:
+    value = source.value
+    if isinstance(value, out.MultiLockfile):
+        return any(_is_pip_requirements(x) for x in value.value)
+    if isinstance(value, out.LockfileOnly):
+        return isinstance(value.value.kind.value, out.PipRequirementsTxt)
+    if isinstance(value, out.ManifestLockfile):
+        return isinstance(value.value[1].kind.value, out.PipRequirementsTxt)
+    return False
+
+
 def drop_shadowed_lone_python_manifests(
     subprojects: List[out.Subproject],
 ) -> List[out.Subproject]:
     """
     One Python project per root. A lone Pipfile or requirements.in is kept only
     when no other Python subproject has the same root: that other subproject (a
-    requirements.txt, a setup.py, a lock) already lists the project's packages,
+    setup.py, a lock) already lists the project's packages (for a requirements
+    file, the pip matcher decides),
     and resolving the lone manifest too would report every package a second
     time, maybe at other versions.
 
@@ -192,14 +204,20 @@ def drop_shadowed_lone_python_manifests(
     both together.
     """
     pypi = out.Ecosystem(out.Pypi())
-    # roots that hide a lone requirements.in: any non-lone Python subproject
-    roots_hiding_in = {
-        s.root_dir
+    non_lone = [
+        s
         for s in subprojects
         if s.ecosystem == pypi and _lone_python_manifest_kind(s) is None
+    ]
+    # roots that hide a lone requirements.in: any non-lone Python subproject
+    # but a pip requirements file (the pip matcher keeps a requirements.in on
+    # its own only when no requirements file there is compiled from it)
+    roots_hiding_in = {
+        s.root_dir for s in non_lone if not _is_pip_requirements(s.dependency_source)
     }
-    # roots that hide a lone Pipfile: those, plus a lone requirements.in
-    roots_hiding_pipfile = roots_hiding_in | {
+    # roots that hide a lone Pipfile: any non-lone Python subproject, plus a
+    # lone requirements.in
+    roots_hiding_pipfile = {s.root_dir for s in non_lone} | {
         s.root_dir for s in subprojects if _lone_python_manifest_kind(s) == "in"
     }
     kept = []
