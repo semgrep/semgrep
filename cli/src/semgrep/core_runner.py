@@ -198,22 +198,37 @@ def setrlimits_preexec_fn() -> None:
 
     # Have candidates in case os unable to set certain limit
     potential_soft_limits = [
-        int(
-            hard_limit / 3
-        ),  # Larger fractions cause "current limit exceeds maximum limit" for unknown reason
-        int(hard_limit / 4),
-        old_soft_limit * 100,
-        old_soft_limit * 10,
-        old_soft_limit * 5,
         1000000000,
         512000000,
         51200000,
         5120000,  # Magic numbers that seems to work for most cases
-        old_soft_limit,
     ]
+    # An unlimited limit is RLIM_INFINITY, which is -1 before Python 3.15 and
+    # 2**64 - 1 from 3.15 on. Scaling it doesn't give a real limit: from 3.15 on,
+    # an unlimited hard limit / 3 is a ~6 EiB stack, and semgrep-core crashes
+    # because it can't start threads under it. So scale only finite limits.
+    unlimited = resource.RLIM_INFINITY
+    if hard_limit != unlimited:
+        potential_soft_limits += [
+            int(
+                hard_limit / 3
+            ),  # Larger fractions cause "current limit exceeds maximum limit" for unknown reason
+            int(hard_limit / 4),
+        ]
+    if old_soft_limit != unlimited:
+        potential_soft_limits += [
+            old_soft_limit * 100,
+            old_soft_limit * 10,
+            old_soft_limit * 5,
+            old_soft_limit,
+        ]
 
     # Reverse sort so maximum possible soft limit is set
     potential_soft_limits.sort(reverse=True)
+    if old_soft_limit == unlimited:
+        # Keep an unlimited soft limit only as a last resort, as before Python
+        # 3.15, where -1 sorted last.
+        potential_soft_limits.append(old_soft_limit)
     for soft_limit in potential_soft_limits:
         try:
             core_logger.info(f"Trying to set soft limit to {soft_limit}")
