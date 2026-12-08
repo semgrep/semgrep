@@ -363,6 +363,36 @@ def _resolution_error_label(error: out.ScaError) -> str:
     return _RESOLUTION_ERROR_LABELS.get(type(kind), type(kind).__name__.rstrip("_"))
 
 
+# Lockfile kinds (pip, pipenv) whose failed dynamic resolution falls back to
+# parsing the lockfile, keeping the resolver's error on the subproject. See
+# resolve_dependency_source.py.
+FALLBACK_LOCKFILE_KINDS = (out.PipRequirementsTxt, out.PipfileLock)
+
+
+def _only_fallback_lockfiles(source: out.DependencySource) -> bool:
+    """Whether every lockfile of the source (there is at least one) is of a
+    kind whose failed dynamic resolution falls back to the lockfile."""
+    kinds: List[object] = []
+
+    def collect(src: out.DependencySource) -> bool:
+        value = src.value
+        if isinstance(value, out.MultiLockfile):
+            return all(collect(x) for x in value.value)
+        if isinstance(value, out.LockfileOnly):
+            kinds.append(value.value.kind.value)
+            return True
+        if isinstance(value, out.ManifestLockfile):
+            kinds.append(value.value[1].kind.value)
+            return True
+        return False
+
+    return (
+        collect(source)
+        and bool(kinds)
+        and all(isinstance(k, FALLBACK_LOCKFILE_KINDS) for k in kinds)
+    )
+
+
 def find_resolution_failures(
     subprojects: Iterable[Union[out.ResolvedSubproject, out.UnresolvedSubproject]],
 ) -> List[ResolutionFailure]:
@@ -376,7 +406,13 @@ def find_resolution_failures(
       not something the user can fix.
     - A resolved subproject counts if it carries a build-side error (see
       `_BUILD_SIDE_RESOLUTION_ERRORS`). Lockfile parse errors on a resolved
-      subproject (some dependencies were found) do not count.
+      subproject (some dependencies were found) do not count, and neither
+      does a subproject resolved by parsing its lockfile, or one whose
+      lockfiles are all pip requirements files or Pipfile.lock files (also
+      several, some resolved dynamically): their build-side errors say why
+      dynamic resolution of a lockfile failed before the CLI fell back to
+      parsing it in full (see `FALLBACK_LOCKFILE_KINDS`). A resolved
+      pip or pipenv lockfile reports no build-side error otherwise.
     - Subprojects that were never attempted (`skipped`, `unsupported`,
       `disabled`) never count.
     """
@@ -390,6 +426,10 @@ def find_resolution_failures(
                 continue
             reported = sub.errors
         else:
+            if isinstance(
+                sub.resolution_method.value, out.LockfileParsing
+            ) or _only_fallback_lockfiles(sub.info.dependency_source):
+                continue
             reported = [
                 e
                 for e in sub.errors

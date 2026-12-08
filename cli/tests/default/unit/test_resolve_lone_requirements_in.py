@@ -160,3 +160,17 @@ def test_lone_requirements_in_alone_is_kept() -> None:
     )
 
     assert [s.dependency_source for s in subprojects] == [LONE_REQUIREMENTS_IN]
+
+
+@pytest.mark.quick
+def test_requirements_in_paired_only_by_name_is_kept() -> None:
+    """requirements-dev.txt does not say it was compiled from requirements.in,
+    so the .in is also resolved on its own: a pip requirements subproject in
+    the same root does not hide it."""
+    subprojects = match_subprojects(
+        fake_targets_of_paths([Path("requirements.in"), Path("requirements-dev.txt")]),
+        MATCHERS,
+    )
+
+    assert LONE_REQUIREMENTS_IN in [s.dependency_source for s in subprojects]
+    assert len(subprojects) == 2
