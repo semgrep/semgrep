@@ -1578,6 +1578,45 @@ class TestPipToolsLayouts:
         ) == ["requirements-dev.in"]
 
     @pytest.mark.quick
+    def test_include_outside_the_scanned_folders_is_ignored(
+        self, tmp_path, monkeypatch
+    ) -> None:
+        from semdep.matchers.pip_requirements import _included_files
+
+        outside = tmp_path / "outside"
+        outside.mkdir()
+        (outside / "secret.in").write_text("six\n")
+        project = tmp_path / "project"
+        (project / "sub").mkdir(parents=True)
+        (project / "sub" / "base.in").write_text("six\n")
+        (project / "link").symlink_to(outside)
+        manifest = project / "sub" / "requirements.in"
+        manifest.write_text(
+            "-r ../../outside/secret.in\n"
+            f"-r {outside / 'secret.in'}\n"
+            "-r /etc/passwd\n"
+            "-r ../link/secret.in\n"
+            "-r base.in\n"
+        )
+        monkeypatch.chdir(project)
+        included = _included_files(Path("sub/requirements.in"), project)
+        # only the include inside the scanned folders is kept
+        assert included == [Path("sub/base.in")]
+
+    @pytest.mark.quick
+    def test_include_climbing_to_a_sibling_inside_the_scan_is_kept(
+        self, tmp_path, monkeypatch
+    ) -> None:
+        monkeypatch.chdir(tmp_path)
+        assert self._sources(
+            tmp_path,
+            {
+                "requirements.in": "six\n",
+                "requirements/dev.in": "-r ../requirements.in\npytest\n",
+            },
+        ) == ["requirements/dev.in"]
+
+    @pytest.mark.quick
     def test_constraints_only(self, tmp_path, monkeypatch) -> None:
         monkeypatch.chdir(tmp_path)
         assert self._sources(

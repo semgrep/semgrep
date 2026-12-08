@@ -18,6 +18,8 @@ from dataclasses import dataclass
 from dataclasses import field
 from fnmatch import fnmatch
 from pathlib import Path
+from pathlib import PurePosixPath
+from pathlib import PureWindowsPath
 from typing import Dict
 from typing import FrozenSet
 from typing import List
@@ -29,6 +31,9 @@ from typing import Union
 import semgrep.semgrep_interfaces.semgrep_output_v1 as out
 from semdep.matchers.base import SubprojectMatcher
 from semgrep.types import Target
+from semgrep.verbose_logging import getLogger
+
+logger = getLogger(__name__)
 
 
 def _read_lines(path: Path) -> List[str]:
@@ -63,18 +68,51 @@ def _norm(path: Path) -> Path:
     return Path(os.path.normpath(path))
 
 
-def _included_files(manifest: Path) -> List[Path]:
+def _is_within(path: Path, root: Path) -> bool:
+    """Whether path, with symbolic links resolved, is root or inside it."""
+    try:
+        real = os.path.realpath(path)
+        real_root = os.path.realpath(root)
+        return os.path.commonpath([real, real_root]) == real_root
+    except ValueError:  # different drives on Windows
+        return False
+
+
+def _included_files(manifest: Path, root: Optional[Path] = None) -> List[Path]:
     """The files that the manifest includes with -r or --requirement, relative
     to its folder. A -c or --constraint line only constrains versions: pip
-    installs nothing from that file, so it is not an include."""
+    installs nothing from that file, so it is not an include.
+
+    Only scanned manifests are looked up in the result, so an include that
+    could not name one is dropped: an absolute path, and (when root, the
+    folder holding all the scanned manifests, is given) a path that leaves
+    root with ".." or through a symbolic link. Such includes are never read."""
     included: List[Path] = []
+    skipped = 0
     for line in _read_lines(manifest):
         m = _INCLUDE_LINE.match(line)
-        if m is None or os.path.isabs(m.group(3)):
+        if m is None:
             continue
-        path = _norm(manifest.parent / m.group(3))
+        target = m.group(3)
+        if (
+            os.path.isabs(target)
+            or PurePosixPath(target).is_absolute()
+            or PureWindowsPath(target).is_absolute()
+            or target.startswith(("/", "\\"))
+        ):
+            skipped += 1
+            continue
+        path = _norm(manifest.parent / target)
+        if root is not None and not _is_within(path, root):
+            skipped += 1
+            continue
         if path != _norm(manifest):
             included.append(path)
+    if skipped:
+        # a fixed message: nothing from the manifest is echoed
+        logger.debug(
+            "Ignored %d requirements include(s) outside the scanned folders", skipped
+        )
     return included
 
 
@@ -86,7 +124,15 @@ def _lone_manifests(paired: Set[Path], manifests: Set[Path]) -> Set[Path]:
     manifest includes; when only manifests that include each other remain,
     the first of them (by string) is kept."""
     all_manifests = sorted({_norm(m) for m in manifests}, key=str)
-    includes = {m: _included_files(m) for m in all_manifests}
+    try:
+        root: Optional[Path] = (
+            Path(os.path.commonpath([os.path.abspath(m.parent) for m in all_manifests]))
+            if all_manifests
+            else None
+        )
+    except ValueError:  # manifests on different drives on Windows
+        root = None
+    includes = {m: _included_files(m, root) for m in all_manifests}
     paired_norm = {_norm(m) for m in paired}
 
     def cover(covered: Set[Path], roots: List[Path]) -> Set[Path]:
