@@ -86,6 +86,7 @@ from semgrep.output import DEFAULT_SHOWN_SEVERITIES
 from semgrep.output import OutputHandler
 from semgrep.output import OutputSettings
 from semgrep.output_extra import OutputExtra
+from semgrep.parsing_data import ParsingData
 from semgrep.profile_manager import ProfileManager
 from semgrep.resolve_subprojects import compute_sca_reachability_targets
 from semgrep.resolve_subprojects import dump_subprojects_and_exit
@@ -129,6 +130,7 @@ from semgrep.types import fpaths_of_targets
 from semgrep.types import Target
 from semgrep.types import TargetAccumulator
 from semgrep.types import TargetInfo
+from semgrep.types import TargetInfoAccumulator
 from semgrep.util import flatten
 from semgrep.util import unit_str
 from semgrep.verbose_logging import getLogger
@@ -1351,6 +1353,29 @@ def run_rules(
     # Step4: Dispatching to semgrep-core!
     # ---------------------------------------
 
+    if target_mode_config.is_historical_scan and not rest_of_the_rules:
+        logger.debug("Skipping historical core scan because no secrets rules remain")
+        return (
+            {},
+            [],
+            OutputExtra(
+                core=out.CoreOutput(
+                    version=out.Version(__VERSION__),
+                    results=[],
+                    errors=[],
+                    paths=out.ScannedAndSkipped(scanned=[], skipped=[]),
+                    engine_requested=engine_type.to_engine_kind(),
+                ),
+                all_targets=TargetInfoAccumulator(),
+                parsing_data=ParsingData(),
+            ),
+            {},
+            [],
+            executed_rule_count,
+            [],
+            None,
+        )
+
     (
         rule_matches_by_rule,
         semgrep_errors,
@@ -1579,6 +1604,9 @@ def run_scan(
     # Internal scans (such as join-rule scans) must not replace the outer
     # invocation's product attributes with their temporary rule selection.
     record_scan_product_attrs: bool = True,
+    # Secondary passes (such as historical Secrets in `ci`) must not overwrite
+    # the outer invocation's metrics payload.
+    record_metrics: bool = True,
     # True when only a restricted set of rules is being run
     # (see --x-partial-scan-rule-id): dependency resolution is then limited to
     # the ecosystems those rules evaluate.
@@ -1603,7 +1631,10 @@ def run_scan(
     logger.debug(f"semgrep version {__VERSION__}")
 
     adjust_python_recursion_limit()
-    project_url = get_project_url()
+    need_project_url = record_metrics or (
+        not pattern and rules_string is None and config_strs is not None
+    )
+    project_url = get_project_url() if need_project_url else None
     profiler = ProfileManager()
 
     # ----------------------------
@@ -1679,17 +1710,18 @@ def run_scan(
     # Must happen after configs are resolved because it is determined
     # then whether metrics are sent or not
     metrics = state.metrics
-    add_metrics_part1(
-        metrics,
-        project_url,
-        engine_type,
-        config_strs or [],
-        configs_obj,
-        baseline_commit,
-        run_secrets,
-        allow_untrusted_validators,
-        disable_secrets_validation,
-    )
+    if record_metrics:
+        add_metrics_part1(
+            metrics,
+            project_url,
+            engine_type,
+            config_strs or [],
+            configs_obj,
+            baseline_commit,
+            run_secrets,
+            allow_untrusted_validators,
+            disable_secrets_validation,
+        )
 
     # ----------------------------
     # Step1 bis: adjust the rules
@@ -1709,6 +1741,13 @@ def run_scan(
             rule for rule in all_rules if rule.severity in shown_severities
         ]
     filtered_rules = filter_exclude_rule(filtered_rules, exclude_rule)
+
+    if historical_secrets:
+        filtered_rules = [
+            rule
+            for rule in filtered_rules
+            if isinstance(rule.product.value, out.Secrets)
+        ]
 
     if dump_rule_partitions_params:
         dump_partitions_and_exit(filtered_rules, dump_rule_partitions_params)
@@ -1778,6 +1817,7 @@ def run_scan(
 
     if x_dump_symbol_analysis:
         dump_symbol_analysis_and_exit(target_manager)
+    restrict_resolution_to_rule_ecosystems = is_partial_scan and not historical_secrets
     if x_dump_subprojects_and_exit:
         # note: rules are currently required here in order to determine the subprojects that
         # are relevant to changed code files
@@ -1786,7 +1826,7 @@ def run_scan(
             filtered_rules,
             x_dump_subprojects_and_exit,
             resolve_untargeted_subprojects=resolve_all_deps_in_diff_scan,
-            restrict_resolution_to_rule_ecosystems=is_partial_scan,
+            restrict_resolution_to_rule_ecosystems=restrict_resolution_to_rule_ecosystems,
         )
 
     # Set up supply chain settings
@@ -1819,8 +1859,10 @@ def run_scan(
         is_baseline_scan=False,
         use_experimental_ocaml_parsers=False,
         # a partial scan cannot produce a finding outside the ecosystems its
-        # restricted rule set evaluates
-        restrict_resolution_to_rule_ecosystems=is_partial_scan,
+        # restricted rule set evaluates; in historical mode dependency-aware
+        # rules are filtered out and subprojects are unused, so keep this False
+        # to let resolve_dependencies skip subproject discovery
+        restrict_resolution_to_rule_ecosystems=restrict_resolution_to_rule_ecosystems,
     )
 
     # ----------------------------
@@ -1969,15 +2011,16 @@ def run_scan(
     profiler.save("total_time", rule_start_time)
 
     # Metrics send part 2: send results
-    add_metrics_part2(
-        metrics,
-        filtered_rules,
-        output_extra,
-        filtered_matches_by_rule,
-        semgrep_errors,
-        profiler,
-        engine_type,
-    )
+    if record_metrics:
+        add_metrics_part2(
+            metrics,
+            filtered_rules,
+            output_extra,
+            filtered_matches_by_rule,
+            semgrep_errors,
+            profiler,
+            engine_type,
+        )
 
     # ---------------------------------
     # Step5: Autofix
