@@ -1,0 +1,1 @@
+Fix historical Secrets scans running Supply Chain and Code rules, which inflated Supply Chain finding counts and produced duplicate findings.

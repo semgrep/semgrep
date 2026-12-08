@@ -1287,6 +1287,19 @@ def ci(
             logger.info(
                 f"Historical scanning was enabled, but is not yet supported on diff scans."
             )
+        elif run_historical_secrets_scan and not any(
+            isinstance(rule.product.value, out.Secrets) for rule in filtered_rules
+        ):
+            log.info(
+                "skipping historical secrets scan because no secrets rules remain",
+                **{
+                    "scan.phase": "historical",
+                    "scan.skip.reason": "no.secrets.rules",
+                },
+            )
+            logger.info(
+                "Historical scanning was enabled, but no Secrets rules are configured."
+            )
         elif run_historical_secrets_scan:
             with bound_contextvars(**{"scan.phase": "historical"}):
                 try:
@@ -1322,13 +1335,20 @@ def ci(
                     ) = semgrep.run_scan.run_scan(
                         **run_scan_args,  # type: ignore
                         historical_secrets=True,
+                        record_scan_product_attrs=False,
+                        record_metrics=False,
                     )
 
                     for key, value in historical_filtered_matches_by_rule.kept.items():
                         filtered_matches_by_rule.kept[key].extend(value)
 
                     semgrep_errors.extend(historical_semgrep_errors)
-                    filtered_rules.extend(historical_filtered_rules)
+                    existing_rule_ids = {rule.id for rule in filtered_rules}
+                    filtered_rules.extend(
+                        rule
+                        for rule in historical_filtered_rules
+                        if rule.id not in existing_rule_ids
+                    )
 
                 except SemgrepError as e:
                     # We know the non-historical scan completed successfully (since
