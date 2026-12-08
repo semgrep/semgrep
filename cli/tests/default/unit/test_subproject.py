@@ -14,6 +14,7 @@ import hashlib
 from pathlib import Path
 from pathlib import PurePosixPath
 from typing import List
+from typing import Optional
 
 import pytest
 
@@ -831,10 +832,15 @@ class TestFindResolutionFailures:
         )
 
     @classmethod
-    def _resolved(cls, errors=(), path: str = "build.gradle"):
+    def _resolved(
+        cls,
+        errors=(),
+        path: str = "build.gradle",
+        method: Optional[out.ResolutionMethod] = None,
+    ):
         return out.ResolvedSubproject(
             info=cls._subproject(path),
-            resolution_method=out.ResolutionMethod(out.DynamicResolution()),
+            resolution_method=method or out.ResolutionMethod(out.DynamicResolution()),
             ecosystem=Ecosystem(Maven()),
             resolved_dependencies=from_resolved_dependencies([]),
             errors=list(errors),
@@ -1006,3 +1012,15 @@ class TestFindResolutionFailures:
     @pytest.mark.quick
     def test_no_subprojects(self):
         assert find_resolution_failures([]) == []
+
+    # A failed dynamic resolution that fell back to parsing the lockfile keeps
+    # its error on the subproject, but the lockfile was read in full: not a
+    # failure, so the exit code does not change.
+    @pytest.mark.quick
+    def test_resolved_by_lockfile_fallback_is_not_a_failure(self):
+        sub = self._resolved(
+            [self._cmd_failed()],
+            path="requirements.txt",
+            method=out.ResolutionMethod(out.LockfileParsing()),
+        )
+        assert find_resolution_failures([sub]) == []

@@ -21,7 +21,10 @@ from semdep.parsers.util import DependencyParser
 from semdep.parsers.util import LockfileParseFailure
 from semgrep.resolve_dependency_source import _handle_lockfile_source
 from semgrep.resolve_dependency_source import _handle_manifest_only_source
+from semgrep.resolve_dependency_source import resolve_dependency_source
 from semgrep.subproject import DependencyResolutionConfig
+from semgrep.subproject import find_resolution_failures
+from semgrep.subproject import from_resolved_dependencies
 
 
 @pytest.mark.quick
@@ -252,6 +255,13 @@ CHAINER = out.FoundDependency(
     lockfile_path=out.Fpath("requirements.txt"),
 )
 
+
+def _manifest_path(source) -> str:
+    if isinstance(source, out.ManifestLockfile):
+        return str(source.value[0].path.value)
+    return str(source.value.path.value)
+
+
 RPC_SOURCES = [
     pytest.param(REQUIREMENTS_TXT_SOURCE, id="requirements.txt"),
     pytest.param(PIPFILE_SOURCE, id="pipfile"),
@@ -303,3 +313,98 @@ def test_resolver_rpc_error_falls_back_to_parse(mocker, source) -> None:
         out.ResolutionMethod(out.LockfileParsing()),
         [out.ResolvedDependency((CHAINER, None))],
     )
+    # the resolver's error stays on the subproject, so the scan says why
+    # dynamic resolution was not used
+    assert result.errors == [
+        out.ScaResolutionError(
+            type_=BUILD_FAILED, dependency_source_file=out.Fpath(_manifest_path(source))
+        )
+    ]
+
+
+@pytest.mark.quick
+@pytest.mark.parametrize("source", RPC_SOURCES)
+def test_resolver_rpc_error_with_empty_parse_stays_resolved(mocker, source) -> None:
+    # A lockfile with no plain requirement parses to nothing; the resolver's
+    # error is reported, but the subproject is not marked failed for it.
+    _static_parser(mocker)
+    rpc = mocker.patch("semgrep.resolve_dependency_source.resolve_dependencies")
+    rpc.return_value = [
+        (
+            out.DependencySource(source),
+            out.ResolutionResult(out.ResolutionError([BUILD_FAILED])),
+        )
+    ]
+
+    result = _handle_lockfile_source(
+        source, _config(allow_local_builds=True, ptt_enabled=True)
+    )
+
+    assert result.deps == (out.ResolutionMethod(out.LockfileParsing()), [])
+    assert result.errors == [
+        out.ScaResolutionError(
+            type_=BUILD_FAILED, dependency_source_file=out.Fpath(_manifest_path(source))
+        )
+    ]
+
+
+@pytest.mark.quick
+def test_multi_lockfile_fallback_does_not_fail_the_scan(mocker) -> None:
+    """requirements.txt resolves, requirements-dev.txt falls back to the
+    lockfile: the subproject is resolved dynamically and keeps the fallback's
+    error, but it is not a resolution failure (the exit code is unchanged)."""
+    parser = _static_parser(mocker)
+    parser.return_value = ([CHAINER], [])
+    dev = out.Lockfile(
+        out.LockfileKind(out.PipRequirementsTxt()), out.Fpath("requirements-dev.txt")
+    )
+    multi = out.MultiLockfile(
+        [
+            out.DependencySource(REQUIREMENTS_TXT_SOURCE),
+            out.DependencySource(out.LockfileOnly(dev)),
+        ]
+    )
+    resolved = out.ResolvedDependency((CHAINER, None))
+
+    def rpc_result(sources, *args, **kwargs):
+        (source,) = sources
+        if source.value == REQUIREMENTS_TXT_SOURCE:
+            result = out.ResolutionResult(out.ResolutionOk(([resolved], [])))
+        else:
+            result = out.ResolutionResult(out.ResolutionError([BUILD_FAILED]))
+        return [(source, result)]
+
+    mocker.patch(
+        "semgrep.resolve_dependency_source.resolve_dependencies",
+        side_effect=rpc_result,
+    )
+
+    result = resolve_dependency_source(
+        out.DependencySource(multi),
+        _config(allow_local_builds=True, ptt_enabled=True),
+    )
+
+    assert not isinstance(result.deps, out.UnresolvedReason)
+    method, deps = result.deps
+    assert method == out.ResolutionMethod(out.DynamicResolution())
+    assert result.errors == [
+        out.ScaResolutionError(
+            type_=BUILD_FAILED, dependency_source_file=out.Fpath("requirements-dev.txt")
+        )
+    ]
+    subproject = out.ResolvedSubproject(
+        info=out.Subproject(
+            root_dir=out.Fpath("."),
+            dependency_source=out.DependencySource(multi),
+            ecosystem=out.Ecosystem(out.Pypi()),
+        ),
+        resolution_method=method,
+        ecosystem=out.Ecosystem(out.Pypi()),
+        resolved_dependencies=from_resolved_dependencies(deps),
+        errors=[
+            out.ScaError(out.SCAResol(e))
+            for e in result.errors
+            if isinstance(e, out.ScaResolutionError)
+        ],
+    )
+    assert find_resolution_failures([subproject]) == []

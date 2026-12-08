@@ -11,6 +11,7 @@
 # LICENSE for more details.
 #
 from pathlib import Path
+from typing import Dict
 from typing import FrozenSet
 from typing import List
 from typing import Tuple
@@ -436,6 +437,19 @@ class TestRequirementsLockfileMatcher:
                         ),
                         ecosystem=out.Ecosystem(value=out.Pypi()),
                     ),
+                    # paired only by name: also a subproject of its own
+                    out.Subproject(
+                        root_dir=out.Fpath("a/b/c"),
+                        dependency_source=out.DependencySource(
+                            out.ManifestOnly(
+                                out.Manifest(
+                                    out.ManifestKind(out.RequirementsIn()),
+                                    out.Fpath("a/b/c/requirements.in"),
+                                )
+                            )
+                        ),
+                        ecosystem=out.Ecosystem(value=out.Pypi()),
+                    ),
                 ],
             ),
             (
@@ -490,7 +504,20 @@ class TestRequirementsLockfileMatcher:
                             )
                         ),
                         ecosystem=out.Ecosystem(value=out.Pypi()),
-                    )
+                    ),
+                    # paired only by name: also a subproject of its own
+                    out.Subproject(
+                        root_dir=out.Fpath("."),
+                        dependency_source=out.DependencySource(
+                            out.ManifestOnly(
+                                out.Manifest(
+                                    out.ManifestKind(out.RequirementsIn()),
+                                    out.Fpath("requirements.in"),
+                                )
+                            )
+                        ),
+                        ecosystem=out.Ecosystem(value=out.Pypi()),
+                    ),
                 ],
             ),
             (
@@ -545,7 +572,20 @@ class TestRequirementsLockfileMatcher:
                             )
                         ),
                         ecosystem=out.Ecosystem(value=out.Pypi()),
-                    )
+                    ),
+                    # paired only by name: also a subproject of its own
+                    out.Subproject(
+                        root_dir=out.Fpath("."),
+                        dependency_source=out.DependencySource(
+                            out.ManifestOnly(
+                                out.Manifest(
+                                    out.ManifestKind(out.RequirementsIn()),
+                                    out.Fpath("requirements.in"),
+                                )
+                            )
+                        ),
+                        ecosystem=out.Ecosystem(value=out.Pypi()),
+                    ),
                 ],
             ),
             (
@@ -568,7 +608,20 @@ class TestRequirementsLockfileMatcher:
                             ),
                         ),
                         ecosystem=out.Ecosystem(value=out.Pypi()),
-                    )
+                    ),
+                    # paired only by name: also a subproject of its own
+                    out.Subproject(
+                        root_dir=out.Fpath("."),
+                        dependency_source=out.DependencySource(
+                            out.ManifestOnly(
+                                out.Manifest(
+                                    out.ManifestKind(out.RequirementsIn()),
+                                    out.Fpath("requirements.in"),
+                                )
+                            )
+                        ),
+                        ecosystem=out.Ecosystem(value=out.Pypi()),
+                    ),
                 ],
             ),
             (
@@ -623,7 +676,7 @@ class TestRequirementsLockfileMatcher:
                             )
                         ),
                         ecosystem=out.Ecosystem(value=out.Pypi()),
-                    )
+                    ),
                 ],
             ),
             (
@@ -679,7 +732,7 @@ class TestRequirementsLockfileMatcher:
                             )
                         ),
                         ecosystem=out.Ecosystem(value=out.Pypi()),
-                    )
+                    ),
                 ],
             ),
             (
@@ -745,7 +798,10 @@ class TestRequirementsLockfileMatcher:
         assert used_files == source_files_set
 
         assert len(subprojects) == len(expected_subprojects)
-        assert subprojects.sort() == expected_subprojects.sort()
+        # compared as JSON: subprojects do not sort
+        assert sorted(s.to_json_string() for s in subprojects) == sorted(
+            s.to_json_string() for s in expected_subprojects
+        )
 
     @pytest.mark.quick
     @pytest.mark.parametrize(
@@ -780,7 +836,9 @@ class TestRequirementsLockfileMatcher:
                 [Path("requirements.in"), Path("requirements.txt")],
                 [(".", ["requirements.in", "requirements.txt"])],
             ),
-            # the default manifest is paired with a file in the folder
+            # the default manifest is paired with a file in the requirements/
+            # folder below it: the layout the default rule is for, so it is
+            # not also a subproject of its own
             (
                 [Path("requirements.in"), Path("requirements/dev.txt")],
                 [(".", ["requirements.in", "requirements/dev.txt"])],
@@ -1446,3 +1504,146 @@ def test_filter_dependency_source_files():
     filtered_paths = filter_dependency_source_files(candidates)
 
     assert filtered_paths == valid_paths
+
+
+class TestPipToolsLayouts:
+    """A requirements.in next to requirements files, read from disk.
+
+    coupling: the same layouts in the OCaml matcher tests."""
+
+    @staticmethod
+    def _sources(tmp_path: Path, files: Dict[str, str]) -> List[str]:
+        matcher = PipRequirementsMatcher(
+            base_file_pattern="*requirement*",
+            requirements_file_extensions=["txt", "pip"],
+            manifest_file_extension="in",
+            default_manifest_file_base="requirements",
+        )
+        for rel, text in files.items():
+            (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+            (tmp_path / rel).write_text(text)
+        subprojects, _ = matcher.make_subprojects(
+            fake_targets_of_paths(frozenset(Path(rel) for rel in files))
+        )
+        return sorted(
+            " ".join(
+                sorted({str(p) for p in get_all_source_files(s.dependency_source)})
+            )
+            for s in subprojects
+        )
+
+    @pytest.mark.quick
+    def test_paired_only_by_name(self, tmp_path, monkeypatch) -> None:
+        monkeypatch.chdir(tmp_path)
+        assert self._sources(
+            tmp_path,
+            {"requirements.in": "six\n", "requirements-dev.txt": "pytest==8.0.0\n"},
+        ) == ["requirements-dev.txt requirements.in", "requirements.in"]
+
+    @pytest.mark.quick
+    def test_requirements_folder_below(self, tmp_path, monkeypatch) -> None:
+        monkeypatch.chdir(tmp_path)
+        assert self._sources(
+            tmp_path,
+            {
+                "requirements.in": "six\n",
+                "requirements/prod.txt": "six==1.16.0\n",
+                "requirements/stage.txt": "six==1.16.0\n",
+            },
+        ) == ["requirements.in requirements/prod.txt requirements/stage.txt"]
+
+    @pytest.mark.quick
+    def test_compiled_into_another_file(self, tmp_path, monkeypatch) -> None:
+        monkeypatch.chdir(tmp_path)
+        assert self._sources(
+            tmp_path,
+            {
+                "requirements.in": "six\n",
+                "requirements-prod.txt": (
+                    "#    pip-compile --output-file=requirements-prod.txt"
+                    " requirements.in\nsix==1.16.0\n    # via -r requirements.in\n"
+                ),
+            },
+        ) == ["requirements-prod.txt requirements.in"]
+
+    @pytest.mark.quick
+    def test_included_by_another_manifest(self, tmp_path, monkeypatch) -> None:
+        monkeypatch.chdir(tmp_path)
+        assert self._sources(
+            tmp_path,
+            {
+                "requirements.in": "six\n",
+                "requirements-dev.in": "-r requirements.in\npytest\n",
+            },
+        ) == ["requirements-dev.in"]
+
+    @pytest.mark.quick
+    def test_constraints_only(self, tmp_path, monkeypatch) -> None:
+        monkeypatch.chdir(tmp_path)
+        assert self._sources(
+            tmp_path,
+            {
+                "requirements.in": "six\n",
+                "requirements-dev.in": "-c requirements.in\npytest\n",
+                "requirements-test.in": "--constraint=requirements.in\nmock\n",
+            },
+        ) == ["requirements-dev.in", "requirements-test.in", "requirements.in"]
+
+    @pytest.mark.quick
+    def test_form_feed_does_not_split_a_line(self, tmp_path, monkeypatch) -> None:
+        monkeypatch.chdir(tmp_path)
+        # "-r" is not at the start of a line, so it is not an include
+        assert self._sources(
+            tmp_path,
+            {
+                "requirements-a.in": "six\x0c-r requirements-b.in\n",
+                "requirements-b.in": "mock\n",
+            },
+        ) == ["requirements-a.in", "requirements-b.in"]
+
+    @pytest.mark.quick
+    def test_include_each_other(self, tmp_path, monkeypatch) -> None:
+        monkeypatch.chdir(tmp_path)
+        assert self._sources(
+            tmp_path,
+            {
+                "requirements-a.in": "-r requirements-b.in\nsix\n",
+                "requirements-b.in": "-r requirements-a.in\npytest\n",
+            },
+        ) == ["requirements-a.in"]
+
+    @pytest.mark.quick
+    def test_cycle_included_by_another(self, tmp_path, monkeypatch) -> None:
+        monkeypatch.chdir(tmp_path)
+        assert self._sources(
+            tmp_path,
+            {
+                "requirements-a.in": "-r requirements-b.in\nsix\n",
+                "requirements-b.in": "-r requirements-a.in\npytest\n",
+                "requirements-top.in": "-r requirements-b.in\nmock\n",
+            },
+        ) == ["requirements-top.in"]
+
+    @pytest.mark.quick
+    def test_chain_of_includes(self, tmp_path, monkeypatch) -> None:
+        monkeypatch.chdir(tmp_path)
+        assert self._sources(
+            tmp_path,
+            {
+                "requirements-a.in": "-r requirements-b.in\nsix\n",
+                "requirements-b.in": "-r requirements-c.in\npytest\n",
+                "requirements-c.in": "mock\n",
+            },
+        ) == ["requirements-a.in"]
+
+    @pytest.mark.quick
+    def test_included_by_a_compiled_manifest(self, tmp_path, monkeypatch) -> None:
+        monkeypatch.chdir(tmp_path)
+        assert self._sources(
+            tmp_path,
+            {
+                "requirements.in": "six\n",
+                "requirements-dev.in": "--requirement=requirements.in\npytest\n",
+                "requirements-dev.txt": "pytest==8.0.0\nsix==1.16.0\n",
+            },
+        ) == ["requirements-dev.in requirements-dev.txt"]
