@@ -17,6 +17,7 @@ The end-to-end behaviour is covered by e2e/test_sca_diff_scan_reachability.py;
 subprojects without a lockfile need a build to resolve, so they are covered
 here with hand-built subprojects.
 """
+import logging
 import subprocess
 from collections import defaultdict
 from pathlib import Path
@@ -33,6 +34,7 @@ from semgrep.subproject import DependencyResolutionConfig
 from semgrep.subproject import from_resolved_dependencies
 from semgrep.target_manager import TargetManager
 from semgrep.types import fpaths_of_targets
+from semgrep.verbose_logging import VerboseLogging
 
 RULE = Rule(
     {
@@ -41,6 +43,20 @@ RULE = Rule(
             "namespace": "pypi",
             "package": "requests",
             "version": "< 2.32.0",
+        },
+        "languages": ["python"],
+        "patterns": ["pattern"],
+    }
+)
+
+# Matches no version the tests use.
+OLD_REQUESTS_RULE = Rule(
+    {
+        "id": "vulnerable-old-requests-get",
+        "r2c-internal-project-depends-on": {
+            "namespace": "pypi",
+            "package": "requests",
+            "version": "< 2.0.0",
         },
         "languages": ["python"],
         "patterns": ["pattern"],
@@ -116,18 +132,23 @@ def _subproject_with_requests(
 
 @pytest.mark.kinda_slow
 @pytest.mark.parametrize(
-    "dependency_source,expected",
+    "dependency_source,rule,expected,skipped_with_matching_rule",
     [
-        (LOCKFILE, {Path("caller.py")}),
-        (MANIFEST_ONLY, set()),
-        (SBOM, set()),
+        (LOCKFILE, RULE, {Path("caller.py")}, False),
+        (MANIFEST_ONLY, RULE, set(), True),
+        (SBOM, RULE, set(), True),
+        # Nothing vulnerable, so nothing would have been checked.
+        (MANIFEST_ONLY, OLD_REQUESTS_RULE, set(), False),
     ],
-    ids=["lockfile", "manifest-only", "sbom"],
+    ids=["lockfile", "manifest-only", "sbom", "manifest-only-not-vulnerable"],
 )
 def test_only_subprojects_with_a_lockfile_check_unchanged_code(
     git_tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
     dependency_source: out.DependencySource,
+    rule: Rule,
     expected: Set[Path],
+    skipped_with_matching_rule: bool,
 ):
     # The diff adds a vulnerable requests to every dependency source and
     # leaves the caller alone. With a lockfile, the base dependencies are read
@@ -154,22 +175,37 @@ def test_only_subprojects_with_a_lockfile_check_unchanged_code(
         baseline_handler=BaselineHandler(base_commit, True),
     )
 
-    targets = compute_sca_reachability_targets(
-        target_manager,
-        [RULE],
-        [_subproject_with_requests(dependency_source)],
-        DependencyResolutionConfig(
-            allow_local_builds=True,
-            ptt_enabled=False,
-            resolve_untargeted_subprojects=False,
-            download_dependency_source_code=False,
-        ),
-    )
+    with caplog.at_level(
+        VerboseLogging.VERBOSE_LOG_LEVEL, logger="semgrep.resolve_subprojects"
+    ):
+        targets = compute_sca_reachability_targets(
+            target_manager,
+            [rule],
+            [_subproject_with_requests(dependency_source)],
+            DependencyResolutionConfig(
+                allow_local_builds=True,
+                ptt_enabled=False,
+                resolve_untargeted_subprojects=False,
+                download_dependency_source_code=False,
+            ),
+        )
 
     assert (
         fpaths_of_targets(target for files in targets.values() for target in files)
         == expected
     )
+    # Having no lockfile is a property of the project, so skipping one is
+    # never a warning: it would repeat on most diffs that change a manifest.
+    # Those with vulnerable dependencies are reported at verbose level.
+    assert [
+        r.getMessage() for r in caplog.records if r.levelno >= logging.WARNING
+    ] == []
+    skipped = [
+        r.getMessage()
+        for r in caplog.records
+        if "with vulnerable dependencies but no lockfile" in r.getMessage()
+    ]
+    assert len(skipped) == (1 if skipped_with_matching_rule else 0), caplog.text
 
 
 @pytest.mark.kinda_slow
