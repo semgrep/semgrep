@@ -136,6 +136,7 @@ jobs:
           - "3.12"
           - "3.13"
           - "3.14"
+          - "3.15"
   test-osemgrep:
     container: alpine:3.23
     env:
