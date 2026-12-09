@@ -85,7 +85,7 @@ if WHEEL_CMD in sys.argv:
             # and a few workflows as show for example in this PR:
             # https://github.com/semgrep/semgrep-proprietary/pull/2606/files
             # coupling: semgrep.libsonnet default_python_version
-            python = "cp310.cp311.cp312.cp313.cp314.py310.py311.py312.py313.py314"
+            python = "cp310.cp311.cp312.cp313.cp314.cp315.py310.py311.py312.py313.py314.py315"
 
             # We don't require a specific Python ABI
             abi = "none"
