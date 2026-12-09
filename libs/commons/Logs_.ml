@@ -341,6 +341,7 @@ let with_setup ?(highlight_setting : Console.highlight_setting option)
     ?(require_one_of_these_tags = default_tags)
     ?(read_level_from_env_vars = [ "LOG_LEVEL" ])
     ?(read_srcs_from_env_vars = [ "LOG_SRCS" ])
+    ?(read_exclude_srcs_from_env_vars = [ "LOG_SRCS_EXCLUDE" ])
     ?(read_tags_from_env_vars = [ "LOG_TAGS" ]) ?quiet_log_setup ~level func =
   if not (Domain.is_main_domain ()) then
     invalid_arg
@@ -352,14 +353,23 @@ let with_setup ?(highlight_setting : Console.highlight_setting option)
     | Some level_from_env -> level_from_env
     | None -> level
   in
-  let show_srcs : Re.re list =
-    read_comma_sep_strs_from_env_vars read_srcs_from_env_vars
-    |> List_.optlist_to_list |> List.map Re.Pcre.regexp
+  let regexps_from_env vars =
+    read_comma_sep_strs_from_env_vars vars
+    |> Option.value ~default:[]
+    |> List.filter_map (fun pattern ->
+        if pattern = "" then None else Some (Re.Pcre.regexp pattern))
+  in
+  let show_srcs : Re.re list = regexps_from_env read_srcs_from_env_vars in
+  let hide_srcs : Re.re list =
+    regexps_from_env read_exclude_srcs_from_env_vars
   in
   let is_active_src src =
     match Logs.Src.name src with
     | "application" -> true
-    | x -> show_srcs |> List.exists (fun re -> Re.execp re x)
+    | x ->
+        let included = show_srcs |> List.exists (fun re -> Re.execp re x) in
+        let excluded = hide_srcs |> List.exists (fun re -> Re.execp re x) in
+        included && not excluded
   in
   let active_source_names =
     Logs.Src.list () |> List.filter is_active_src |> List.map Logs.Src.name
