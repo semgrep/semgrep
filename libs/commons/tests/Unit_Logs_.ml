@@ -86,6 +86,85 @@ let test_change_sources () =
       Log_A.info (fun m -> m "I am A again");
       Log_B.info (fun m -> m "I am hidden B"))
 
+(* Testo restores existing values. Originally unset variables may be left
+   set to the empty string, so use dedicated test variables. *)
+let with_env = Testo.with_environment_variables
+
+let test_with_env_restores_values () =
+  let src_var = "UNIT_TEST_LOG_SRCS_RESTORE" in
+  let excl_var = "UNIT_TEST_LOG_SRCS_EXCLUDE_RESTORE" in
+  let check = Alcotest.(check (option string)) in
+  let exception Callback_failed in
+  Testutil_mock.with_setenv src_var "original" @@ fun () ->
+  Testutil_mock.with_setenv excl_var "original exclude" @@ fun () ->
+  let overrides = [ (src_var, "test_a"); (excl_var, "test_b") ] in
+  with_env overrides (fun () ->
+      check "temporary include" (Some "test_a") (Sys.getenv_opt src_var);
+      check "temporary exclude" (Some "test_b") (Sys.getenv_opt excl_var));
+  check "include after return" (Some "original") (Sys.getenv_opt src_var);
+  check "exclude after return" (Some "original exclude")
+    (Sys.getenv_opt excl_var);
+  Alcotest.check_raises "callback exception propagates" Callback_failed
+    (fun () -> with_env overrides (fun () -> raise Callback_failed));
+  check "include after exception" (Some "original") (Sys.getenv_opt src_var);
+  check "exclude after exception" (Some "original exclude")
+    (Sys.getenv_opt excl_var)
+
+let test_exclude_sources () =
+  let src_var = "UNIT_TEST_LOG_SRCS" in
+  let excl_var = "UNIT_TEST_LOG_SRCS_EXCLUDE" in
+  with_env [ (src_var, "test_a,test_b"); (excl_var, "test_b") ] @@ fun () ->
+  Logs_.with_setup ~highlight_setting:Off ~level:(Some Info)
+    ~read_srcs_from_env_vars:[ src_var ]
+    ~read_exclude_srcs_from_env_vars:[ excl_var ] ~quiet_log_setup:true
+    (fun () ->
+      Logs.info (fun m -> m "I am application");
+      Log_A.info (fun m -> m "I am A");
+      Log_B.info (fun m -> m "I am excluded B"))
+
+let test_exclude_precedence () =
+  let src_var = "UNIT_TEST_LOG_SRCS_2" in
+  let excl_var = "UNIT_TEST_LOG_SRCS_EXCLUDE_2" in
+  with_env [ (src_var, "test_a"); (excl_var, "test_a") ] @@ fun () ->
+  Logs_.with_setup ~highlight_setting:Off ~level:(Some Info)
+    ~read_srcs_from_env_vars:[ src_var ]
+    ~read_exclude_srcs_from_env_vars:[ excl_var ] ~quiet_log_setup:true
+    (fun () ->
+      Logs.info (fun m -> m "I am application");
+      Log_A.info (fun m -> m "I am excluded A"))
+
+let test_exclude_without_include () =
+  let excl_var = "UNIT_TEST_LOG_SRCS_EXCLUDE_3" in
+  with_env [ (excl_var, "test_b") ] @@ fun () ->
+  Logs_.with_setup ~highlight_setting:Off ~level:(Some Info)
+    ~read_srcs_from_env_vars:[ "UNIT_TEST_UNSET_VAR" ]
+    ~read_exclude_srcs_from_env_vars:[ excl_var ] ~quiet_log_setup:true
+    (fun () ->
+      Logs.info (fun m -> m "I am application");
+      Log_A.info (fun m -> m "I am hidden A");
+      Log_B.info (fun m -> m "I am hidden B"))
+
+let test_empty_include_does_not_match_all () =
+  let src_var = "UNIT_TEST_LOG_SRCS_5" in
+  with_env [ (src_var, "") ] @@ fun () ->
+  Logs_.with_setup ~highlight_setting:Off ~level:(Some Info)
+    ~read_srcs_from_env_vars:[ src_var ] ~quiet_log_setup:true (fun () ->
+      Logs.info (fun m -> m "I am application");
+      Log_A.info (fun m -> m "I am hidden A");
+      Log_B.info (fun m -> m "I am hidden B"))
+
+let test_exclude_never_hides_application () =
+  let src_var = "UNIT_TEST_LOG_SRCS_4" in
+  let excl_var = "UNIT_TEST_LOG_SRCS_EXCLUDE_4" in
+  with_env [ (src_var, ".*"); (excl_var, ".*") ] @@ fun () ->
+  Logs_.with_setup ~highlight_setting:Off ~level:(Some Info)
+    ~read_srcs_from_env_vars:[ src_var ]
+    ~read_exclude_srcs_from_env_vars:[ excl_var ] ~quiet_log_setup:true
+    (fun () ->
+      Logs.info (fun m -> m "I am application");
+      Log_A.info (fun m -> m "I am excluded A");
+      Log_B.info (fun m -> m "I am excluded B"))
+
 (*
    Check for the absence of the following bug:
    When switching to '~highlight_setting:Off' in some environments,
@@ -113,5 +192,15 @@ let tests =
     t "switch level" ~checked_output:(Testo.stderr ()) test_switch_level;
     t "no logs" ~checked_output:(Testo.stderr ()) test_no_logs;
     t "change sources" ~checked_output:(Testo.stderr ()) test_change_sources;
+    t "with_env restores values" test_with_env_restores_values;
+    t "exclude sources" ~checked_output:(Testo.stderr ()) test_exclude_sources;
+    t "exclude precedence" ~checked_output:(Testo.stderr ())
+      test_exclude_precedence;
+    t "exclude without include" ~checked_output:(Testo.stderr ())
+      test_exclude_without_include;
+    t "empty include does not match all" ~checked_output:(Testo.stderr ())
+      test_empty_include_does_not_match_all;
+    t "exclude never hides application" ~checked_output:(Testo.stderr ())
+      test_exclude_never_hides_application;
     t "junk output bug" test_junk_output_bug;
   ]

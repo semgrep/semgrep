@@ -57,6 +57,7 @@ val with_setup :
   ?require_one_of_these_tags:string list ->
   ?read_level_from_env_vars:string list ->
   ?read_srcs_from_env_vars:string list ->
+  ?read_exclude_srcs_from_env_vars:string list ->
   ?read_tags_from_env_vars:string list ->
   ?quiet_log_setup:bool ->
   level:Logs.level option ->
@@ -87,6 +88,16 @@ val with_setup :
    used to enable logging for third-party libraries whose src is matching
    one of the regexp.
    This variable is ["LOG_SRCS"] by default.
+
+   [read_exclude_srcs_from_env_vars]: specifies environment variables
+   from which a list of comma-separated pcre-compliant regexps will be
+   read if the variable is set. Any source whose name matches one of
+   these regexps will be excluded, even if it also matches a pattern from
+   [read_srcs_from_env_vars]. Exclude takes precedence over include.
+   The ["application"] source is never excluded. Excludes only take
+   effect when the include environment variable (e.g. [LOG_SRCS]) is
+   also set, since without it no non-application sources are active.
+   This variable is ["LOG_SRCS_EXCLUDE"] by default.
 
    [read_tags_from_env_vars]: specifies environment variables
    from which a list of comma-separated tags will be read if the variable

@@ -32,6 +32,13 @@ You can see the list of possible libraries above in this log as in
 ...
 [00.04][DEBUG](default): Skipping logs for commons.pcre
 ...
+If you want to exclude the logs of a particular library while showing
+everything else, combine SEMGREP_LOG_SRCS with SEMGREP_LOG_SRCS_EXCLUDE:
+
+  SEMGREP_LOG_SRCS=".*" SEMGREP_LOG_SRCS_EXCLUDE="semgrep.targeting" semgrep ... --debug
+
+Exclude takes precedence over include.
+
 For more information, See
 https://www.notion.so/semgrep/Logging-in-semgrep-semgrep-core-osemgrep-67c9046fa53744728d9d725a5a244f64
 |}
@@ -91,6 +98,8 @@ let with_setup ?log_to_file ?(log_to_otel = false) ?require_one_of_these_tags
     ~read_level_from_env_vars:
       [ "PYTEST_SEMGREP_LOG_LEVEL"; "SEMGREP_LOG_LEVEL" ]
     ~read_srcs_from_env_vars:[ "PYTEST_SEMGREP_LOG_SRCS"; "SEMGREP_LOG_SRCS" ]
+    ~read_exclude_srcs_from_env_vars:
+      [ "PYTEST_SEMGREP_LOG_SRCS_EXCLUDE"; "SEMGREP_LOG_SRCS_EXCLUDE" ]
     ~read_tags_from_env_vars:[ "PYTEST_SEMGREP_LOG_TAGS"; "SEMGREP_LOG_TAGS" ]
     ~quiet_log_setup ~level (fun () ->
       if not quiet_log_setup then (
