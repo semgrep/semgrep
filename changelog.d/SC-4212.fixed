@@ -1,4 +1,0 @@
-Supply Chain: lockfileless NuGet scans no longer report a project's own
-ProjectReference entries from packages.lock.json as versionless NuGet
-dependencies. Packages pulled in through a project reference are still
-reported.

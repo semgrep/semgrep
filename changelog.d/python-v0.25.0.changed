@@ -1,5 +1,0 @@
-python grammar update (v0.25.0):
-
-- Semgrep now parses Python 3.14 template strings (PEP 750) in source files and rule patterns. A t-string pattern can capture interpolated expressions and expressions in nested format specifiers, while distinguishing t-strings from f-strings and plain strings.
-- Python's tree-sitter fallback now parses unparenthesized exception type lists in `except` and `except*` (PEP 758). Semgrep can therefore scan files and match rules that combine those handlers with syntax requiring tree-sitter, such as a `type` alias.
-- Python rule patterns can now specify a `try` body without listing its handlers. The regression pattern matches both ordinary and starred handlers, but does not match a `try` with an unmatched `finally` branch.
