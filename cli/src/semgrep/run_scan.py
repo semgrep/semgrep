@@ -26,6 +26,7 @@
 import dataclasses
 import enum
 import json
+import os
 import sys
 import time
 import traceback
@@ -38,6 +39,7 @@ from typing import Any
 from typing import Collection
 from typing import Dict
 from typing import FrozenSet
+from typing import Iterable
 from typing import List
 from typing import Mapping
 from typing import Optional
@@ -1094,6 +1096,13 @@ def build_dependencies_by_lockfile(
 ##############################################################################
 
 
+# Diff scans only: the time after which no new batch of unchanged files starts
+# in the reachability check (see run_sca_reachability_scan).
+SCA_REACHABILITY_TIME_LIMIT_SECONDS = 120
+# The size of those batches, per semgrep-core job.
+SCA_REACHABILITY_BATCH_BYTES_PER_JOB = 1_000_000
+
+
 def drop_unselected_sca_reachability_matches(
     rule_matches_by_rule: RuleMatchMap,
     sca_reachability_targets: Dict[Tuple[str, Language], FrozenSet[Target]],
@@ -1151,8 +1160,14 @@ def run_sca_reachability_scan(
     This is a separate semgrep-core run because semgrep-core runs every rule
     of a product on every target it is given, so adding these files to the
     main run would scan them with every supply chain rule.
+
+    The files are scanned in batches, smallest first, and no new batch starts
+    after SCA_REACHABILITY_TIME_LIMIT_SECONDS. The files left unchecked, if
+    any, are dropped from `TargetManager.sca_reachability_targets` and judged
+    as before this check existed.
     """
-    rule_ids = {rule_id for rule_id, _ in target_manager.sca_reachability_targets}
+    all_targets = target_manager.sca_reachability_targets
+    rule_ids = {rule_id for rule_id, _ in all_targets}
     rules = [rule for rule in dependency_aware_rules if rule.id in rule_ids]
     span = telemetry.get_current_span()
     span.set_attribute("sca_reachability.rules", len(rules))
@@ -1165,32 +1180,137 @@ def run_sca_reachability_scan(
         if engine_type is EngineType.PRO_INTERFILE
         else engine_type
     )
+    # Without -j, semgrep-core picks its own number of jobs; the CPU count is
+    # close enough to size batches.
+    jobs = core_runner.jobs or os.cpu_count() or 1
+    batches = _batch_by_size(
+        (target for targets in all_targets.values() for target in targets),
+        SCA_REACHABILITY_BATCH_BYTES_PER_JOB * jobs,
+    )
+    num_files = sum(len(batch) for batch in batches)
+    span.set_attribute("sca_reachability.batches_total", len(batches))
+    span.set_attribute(
+        "sca_reachability.time_limit_seconds", SCA_REACHABILITY_TIME_LIMIT_SECONDS
+    )
     logger.verbose(
         f"Checking reachability of {unit_str(len(rules), 'supply chain rule')}"
-        " in unchanged code"
+        f" in {unit_str(num_files, 'unchanged file')}"
     )
+
+    # Smallest files first, until the time limit: large files are the slowest
+    # to scan and the least likely to call a dependency (often bundled
+    # third-party code). The limit is checked between batches only, so a
+    # batch that has started always finishes.
+    deadline = time.monotonic() + SCA_REACHABILITY_TIME_LIMIT_SECONDS
+    checked: Set[Target] = set()
+    reachability_errors: List[SemgrepError] = []
+    batches_run = 0
+    time_limit_reached = False
+    failure: Optional[Exception] = None
     target_manager.sca_reachability_only = True
     try:
-        (
-            reachability_matches_by_rule,
-            reachability_errors,
-            reachability_output_extra,
-        ) = core_runner.invoke_semgrep_core(
-            target_manager,
-            rules,
-            False,  # dump_command_for_core
-            False,  # time_flag
-            False,  # matching_explanations
-            engine,
-            strict,
-            False,  # run_secrets
-            disable_secrets_validation,
-            target_mode_config,
-            all_subprojects,
-            x_parmap,
-        )
+        for batch in batches:
+            if batches_run > 0 and time.monotonic() >= deadline:
+                time_limit_reached = True
+                break
+            batch_targets = frozenset(batch)
+            target_manager.sca_reachability_targets = {
+                key: targets & batch_targets
+                for key, targets in all_targets.items()
+                if not targets.isdisjoint(batch_targets)
+            }
+            batch_rule_ids = {
+                rule_id for rule_id, _ in target_manager.sca_reachability_targets
+            }
+            try:
+                (
+                    batch_matches_by_rule,
+                    batch_errors,
+                    batch_output_extra,
+                ) = core_runner.invoke_semgrep_core(
+                    target_manager,
+                    [rule for rule in rules if rule.id in batch_rule_ids],
+                    False,  # dump_command_for_core
+                    False,  # time_flag
+                    False,  # matching_explanations
+                    engine,
+                    strict,
+                    False,  # run_secrets
+                    disable_secrets_validation,
+                    target_mode_config,
+                    all_subprojects,
+                    x_parmap,
+                )
+            except Exception as e:
+                if batches_run == 0:
+                    # Nothing is merged yet: the caller falls back entirely.
+                    raise
+                # Keep what earlier batches found, as when the time is up.
+                failure = e
+                break
+            for rule, matches in batch_matches_by_rule.items():
+                rule_matches_by_rule.setdefault(rule, []).extend(matches)
+            output_extra.all_targets.targets.update(
+                batch_output_extra.all_targets.targets
+            )
+            reachability_errors.extend(batch_errors)
+            checked.update(batch)
+            batches_run += 1
     finally:
         target_manager.sca_reachability_only = False
+        # Files that were not checked are judged as if they had not been
+        # selected, at head (drop_unselected_sca_reachability_matches) and at
+        # base (which copies these targets), so that both agree.
+        checked_targets = frozenset(checked)
+        target_manager.sca_reachability_targets = {
+            key: targets & checked_targets
+            for key, targets in all_targets.items()
+            if not targets.isdisjoint(checked_targets)
+        }
+
+    num_unchecked = num_files - len(checked)
+    span.set_attribute("sca_reachability.batches", batches_run)
+    span.set_attribute("sca_reachability.files_checked", len(checked))
+    span.set_attribute("sca_reachability.files_unchecked", num_unchecked)
+    span.set_attribute("sca_reachability.time_limit_reached", time_limit_reached)
+    if failure is not None:
+        span.set_attribute("sca_reachability.failed_step", "scanning unchanged code")
+        span.set_attribute("sca_reachability.error_type", type(failure).__name__)
+        logger.debug(f"Reachability check in unchanged code failed: {failure}")
+    if num_unchecked:
+        reason = (
+            f"the {SCA_REACHABILITY_TIME_LIMIT_SECONDS} s time limit was reached"
+            if failure is None
+            else "of an error"
+        )
+        logger.warning(
+            f"Stopped checking supply chain reachability in unchanged code because"
+            f" {reason}: {num_unchecked} of {unit_str(num_files, 'file')} were not"
+            " checked, so findings for dependencies changed by this diff may be"
+            " reported as unreachable."
+        )
+        logger.verbose(
+            "Files not checked for reachability:\n"
+            + "\n".join(
+                f"  {target.fpath}"
+                for batch in batches
+                for target in batch
+                if target not in checked
+            )
+        )
+        log.warning(
+            "supply chain reachability check in unchanged code stopped early",
+            **{
+                "sca_reachability.stop_reason": (
+                    "time_limit" if failure is None else "error"
+                ),
+                "sca_reachability.files_checked": len(checked),
+                "sca_reachability.files_unchecked": num_unchecked,
+                "sca_reachability.time_limit_seconds": (
+                    SCA_REACHABILITY_TIME_LIMIT_SECONDS
+                ),
+            },
+        )
 
     # These errors are about files the diff did not change, such as parse
     # errors that full scans report already, so they are only counted. Errors
@@ -1201,11 +1321,74 @@ def run_sca_reachability_scan(
             f"{unit_str(len(reachability_errors), 'error')} while checking"
             " reachability in unchanged code"
         )
-    for rule, matches in reachability_matches_by_rule.items():
-        rule_matches_by_rule.setdefault(rule, []).extend(matches)
-    output_extra.all_targets.targets.update(
-        reachability_output_extra.all_targets.targets
+    # Parse errors in unchanged files are for full scans to report, but a file
+    # the check gave up on (e.g. a timeout) may hide a reachable call.
+    not_fully_checked = _files_not_fully_checked(reachability_errors)
+    span.set_attribute(
+        "sca_reachability.files_not_fully_checked", len(not_fully_checked)
     )
+    if not_fully_checked:
+        logger.warning(
+            f"Could not fully check supply chain reachability in"
+            f" {unit_str(len(not_fully_checked), 'unchanged file')} (for example"
+            " because of a timeout), so findings for dependencies changed by this"
+            " diff may be reported as unreachable."
+        )
+        logger.verbose(
+            "Files not fully checked for reachability:\n"
+            + "\n".join(f"  {path}" for path in sorted(not_fully_checked))
+        )
+        log.warning(
+            "supply chain reachability not fully checked in some unchanged files",
+            **{"sca_reachability.files_not_fully_checked": len(not_fully_checked)},
+        )
+
+
+def _batch_by_size(
+    targets: Iterable[Target], max_batch_bytes: int
+) -> List[List[Target]]:
+    """
+    TARGETS without duplicates, smallest first, in batches of at most
+    MAX_BATCH_BYTES each, except that a larger file gets a batch of its own.
+    """
+
+    def size(target: Target) -> int:
+        try:
+            return target.fpath.stat().st_size
+        except OSError:
+            # semgrep-core reports the file if it cannot read it.
+            return 0
+
+    sized = sorted(
+        ((size(target), target) for target in set(targets)),
+        key=lambda sized_target: (sized_target[0], str(sized_target[1].fpath)),
+    )
+    batches: List[List[Target]] = []
+    batch: List[Target] = []
+    batch_bytes = 0
+    for target_size, target in sized:
+        if batch and batch_bytes + target_size > max_batch_bytes:
+            batches.append(batch)
+            batch, batch_bytes = [], 0
+        batch.append(target)
+        batch_bytes += target_size
+    if batch:
+        batches.append(batch)
+    return batches
+
+
+def _files_not_fully_checked(errors: Sequence[SemgrepError]) -> Set[str]:
+    """
+    The paths of the files that semgrep-core could not fully scan (see
+    `SemgrepCoreError.is_scan_failure`), as opposed to, say, parse errors.
+    """
+    return {
+        error.core.location.path.value
+        for error in errors
+        if isinstance(error, SemgrepCoreError)
+        and error.is_scan_failure()
+        and error.core.location is not None
+    }
 
 
 def _skip_sca_reachability_in_unchanged_code(
@@ -1224,6 +1407,13 @@ def _skip_sca_reachability_in_unchanged_code(
     logger.warning(
         "Could not check supply chain reachability in unchanged code, so findings"
         " for dependencies changed by this diff may be reported as unreachable."
+    )
+    log.warning(
+        "supply chain reachability check in unchanged code failed",
+        **{
+            "sca_reachability.failed_step": step,
+            "sca_reachability.error_type": type(error).__name__,
+        },
     )
     logger.debug(f"Reachability check in unchanged code failed while {step}: {error}")
 

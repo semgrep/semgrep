@@ -31,8 +31,10 @@ from tests.conftest import skip_on_windows
 from tests.semgrep_runner import SEMGREP_BASE_SCAN_COMMAND
 from tests.semgrep_runner import SemgrepRunner
 
+import semgrep.semgrep_interfaces.semgrep_output_v1 as out
 from semgrep.cli import cli
 from semgrep.core_runner import CoreRunner
+from semgrep.error import SemgrepCoreError
 
 # The OCaml CLI (osemgrep) does not support supply chain rules yet.
 pytestmark = [pytest.mark.kinda_slow, pytest.mark.osemfail]
@@ -311,6 +313,237 @@ def test_failure_in_unchanged_code_check_falls_back_to_changed_files(
     )
     # The lockfile line of requests changed, so its finding is new.
     assert findings == [("requirements.txt", "vulnerable-requests-get", False)]
+
+
+@skip_on_windows
+def test_unchanged_file_not_fully_checked_is_warned_about(
+    git_tmp_path: Path,
+    tmp_path_factory: pytest.TempPathFactory,
+    mocker: MockerFixture,
+):
+    # A timeout in the check of unchanged code is not reported as a scan
+    # error, but it may hide a reachable call, so the user is warned.
+    invoke_semgrep_core = CoreRunner.invoke_semgrep_core
+
+    def time_out_on_unchanged_code(self, target_manager, *args, **kwargs):
+        matches, errors, output_extra = invoke_semgrep_core(
+            self, target_manager, *args, **kwargs
+        )
+        if target_manager.sca_reachability_only:
+            errors = errors + [
+                SemgrepCoreError(
+                    code=2,
+                    level=out.ErrorSeverity(out.Error_()),
+                    spans=None,
+                    core=out.CoreError(
+                        error_type=out.ErrorType(out.Timeout()),
+                        severity=out.ErrorSeverity(out.Error_()),
+                        location=out.Location(
+                            path=out.Fpath("caller.py"),
+                            start=out.Position(line=1, col=1, offset=0),
+                            end=out.Position(line=1, col=1, offset=0),
+                        ),
+                        message="injected",
+                        details=None,
+                        rule_id=out.RuleId("vulnerable-requests-get"),
+                    ),
+                )
+            ]
+        return matches, errors, output_extra
+
+    mocker.patch.object(CoreRunner, "invoke_semgrep_core", time_out_on_unchanged_code)
+    rule = tmp_path_factory.mktemp("rules") / "rule.yaml"
+    rule.write_text(RULE)
+    (git_tmp_path / "caller.py").write_text(CALLER)
+    (git_tmp_path / "requirements.txt").write_text("")
+    base_commit = _commit("base")
+    (git_tmp_path / "requirements.txt").write_text("requests==2.31.0\n")
+    _commit("add requests")
+    settings_file = tmp_path_factory.mktemp("settings") / "settings.yml"
+    settings_file.write_text("has_shown_metrics_notification: true\n")
+
+    # Forking would lose the mocks.
+    result = SemgrepRunner(
+        env={"SEMGREP_SETTINGS_FILE": str(settings_file)}, use_click_runner=True
+    ).invoke(
+        cli,
+        subcommand="scan",
+        args=[
+            "--disable-version-check",
+            "--metrics=off",
+            f"--config={rule}",
+            "--json",
+            f"--baseline-commit={base_commit}",
+        ],
+    )
+
+    # The Click runner may mix the logs into stdout.
+    logs, _, json_output = result.stdout.rpartition("\n{")
+    assert result.exit_code == 0, result.stdout + result.stderr
+    assert "Could not fully check supply chain reachability in 1 unchanged file" in (
+        logs + result.stderr
+    )
+    output = json.loads("{" + json_output)
+    # Whatever the check found before giving up is kept, and the timeout is
+    # not reported as an error of the scan.
+    assert [
+        (r["path"], r["extra"]["sca_info"]["reachable"]) for r in output["results"]
+    ] == [("caller.py", True)]
+    assert output["errors"] == []
+
+
+def _scan_small_and_big_callers(
+    git_tmp_path: Path,
+    tmp_path_factory: pytest.TempPathFactory,
+    mocker: MockerFixture,
+    base_requirements: str,
+    head_requirements: str,
+) -> Tuple[List[Tuple[str, bool]], str]:
+    """
+    Diff scan two unchanged callers of requests, small.py and big.py, with one
+    file per batch of the reachability check, in the Click runner so that the
+    caller's mocks apply. Return the (path, reachable) of each finding, and
+    the logs.
+    """
+    mocker.patch("semgrep.run_scan.SCA_REACHABILITY_BATCH_BYTES_PER_JOB", 1)
+    rule = tmp_path_factory.mktemp("rules") / "rule.yaml"
+    rule.write_text(RULE + IDNA_RULE)
+    (git_tmp_path / "small.py").write_text(CALLER)
+    (git_tmp_path / "big.py").write_text(CALLER + "# padding\n" * 100)
+    (git_tmp_path / "requirements.txt").write_text(base_requirements)
+    base_commit = _commit("base")
+    (git_tmp_path / "requirements.txt").write_text(head_requirements)
+    _commit("change requirements.txt")
+    settings_file = tmp_path_factory.mktemp("settings") / "settings.yml"
+    settings_file.write_text("has_shown_metrics_notification: true\n")
+
+    result = SemgrepRunner(
+        env={"SEMGREP_SETTINGS_FILE": str(settings_file)}, use_click_runner=True
+    ).invoke(
+        cli,
+        subcommand="scan",
+        args=[
+            "--disable-version-check",
+            "--metrics=off",
+            f"--config={rule}",
+            "--json",
+            f"--baseline-commit={base_commit}",
+        ],
+    )
+
+    # The Click runner may mix the logs into stdout.
+    logs, _, json_output = result.stdout.rpartition("\n{")
+    assert result.exit_code == 0, result.stdout + result.stderr
+    findings = sorted(
+        (
+            r["path"],
+            r["extra"]["sca_info"]["reachable"],
+        )
+        for r in json.loads("{" + json_output)["results"]
+    )
+    return findings, logs + result.stderr
+
+
+@skip_on_windows
+def test_reachability_in_unchanged_code_is_checked_in_batches(
+    git_tmp_path: Path,
+    tmp_path_factory: pytest.TempPathFactory,
+    mocker: MockerFixture,
+):
+    # Scanning one file at a time finds what a single run would: each call,
+    # once, and the lockfile finding of the dependency nobody calls, once.
+    invoke_semgrep_core = CoreRunner.invoke_semgrep_core
+    reachability_runs: List[None] = []
+
+    def count_reachability_runs(self, target_manager, *args, **kwargs):
+        if target_manager.sca_reachability_only:
+            reachability_runs.append(None)
+        return invoke_semgrep_core(self, target_manager, *args, **kwargs)
+
+    mocker.patch.object(CoreRunner, "invoke_semgrep_core", count_reachability_runs)
+
+    findings, logs = _scan_small_and_big_callers(
+        git_tmp_path,
+        tmp_path_factory,
+        mocker,
+        base_requirements="",
+        head_requirements="requests==2.31.0\nidna==3.6\n",
+    )
+
+    assert findings == [
+        ("big.py", True),
+        ("requirements.txt", False),
+        ("small.py", True),
+    ]
+    assert len(reachability_runs) == 2
+    assert "Stopped checking supply chain reachability" not in logs
+
+
+@skip_on_windows
+@pytest.mark.parametrize(
+    "base_requirements,expected",
+    [
+        # requests is new, so its call in the checked file is new.
+        ("", [("small.py", True)]),
+        # Head and base judge the same files, so nothing is new.
+        ("requests==2.30.0\n", []),
+    ],
+    ids=["dependency-added", "vulnerable-bump"],
+)
+def test_reachability_check_stops_at_the_time_limit(
+    git_tmp_path: Path,
+    tmp_path_factory: pytest.TempPathFactory,
+    mocker: MockerFixture,
+    base_requirements: str,
+    expected: List[Tuple[str, bool]],
+):
+    # With the time up after the first batch, only the smaller file is
+    # checked, and the user is told about the other.
+    mocker.patch("semgrep.run_scan.SCA_REACHABILITY_TIME_LIMIT_SECONDS", 0)
+
+    findings, logs = _scan_small_and_big_callers(
+        git_tmp_path,
+        tmp_path_factory,
+        mocker,
+        base_requirements=base_requirements,
+        head_requirements="requests==2.31.0\n",
+    )
+
+    assert findings == expected
+    assert "the 0 s time limit was reached: 1 of 2 files were not checked" in logs
+
+
+@skip_on_windows
+def test_error_after_the_first_batch_keeps_earlier_batches(
+    git_tmp_path: Path,
+    tmp_path_factory: pytest.TempPathFactory,
+    mocker: MockerFixture,
+):
+    # An error in a later batch is handled like the time limit: what earlier
+    # batches found is kept, instead of falling back entirely.
+    invoke_semgrep_core = CoreRunner.invoke_semgrep_core
+    reachability_runs: List[None] = []
+
+    def fail_on_second_batch(self, target_manager, *args, **kwargs):
+        if target_manager.sca_reachability_only:
+            reachability_runs.append(None)
+            if len(reachability_runs) == 2:
+                raise RuntimeError("injected")
+        return invoke_semgrep_core(self, target_manager, *args, **kwargs)
+
+    mocker.patch.object(CoreRunner, "invoke_semgrep_core", fail_on_second_batch)
+
+    findings, logs = _scan_small_and_big_callers(
+        git_tmp_path,
+        tmp_path_factory,
+        mocker,
+        base_requirements="",
+        head_requirements="requests==2.31.0\n",
+    )
+
+    assert findings == [("small.py", True)]
+    assert "because of an error: 1 of 2 files were not checked" in logs
+    assert "Could not check supply chain reachability" not in logs
 
 
 @skip_on_windows

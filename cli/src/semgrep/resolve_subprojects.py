@@ -47,6 +47,7 @@ from semgrep.semgrep_interfaces.semgrep_output_v1 import Ecosystem
 from semgrep.semgrep_types import Language
 from semgrep.simple_profiling import profiling
 from semgrep.simple_profiling import simple_profiling
+from semgrep.structured_logging import log
 from semgrep.subproject import ClosestSubprojectFinder
 from semgrep.subproject import DependencyResolutionConfig
 from semgrep.subproject import from_resolved_dependencies
@@ -404,6 +405,28 @@ def _matched_dependencies(
     )
 
 
+def _matches_any_rule(
+    rules: List[Rule],
+    key: HashableSubproject,
+    subprojects: List[out.ResolvedSubproject],
+) -> bool:
+    """Whether some rule matches a dependency of these subprojects at head."""
+    dependencies = _index_dependencies(
+        [
+            dep
+            for s in subprojects
+            for dep in iter_found_dependencies(s.resolved_dependencies)
+        ]
+    )
+    return any(
+        key.subproject.ecosystem in rule.ecosystems
+        and _matched_dependencies(
+            list(parse_depends_on_yaml(rule.project_depends_on)), dependencies
+        )
+        for rule in rules
+    )
+
+
 @simple_profiling
 @telemetry.trace(owner=telemetry.TraceOwner.SSC)
 def compute_sca_reachability_targets(
@@ -482,14 +505,46 @@ def compute_sca_reachability_targets(
         "sca_reachability.subprojects_without_lockfile", len(without_lockfile)
     )
     if without_lockfile:
+        # Only those with a dependency some rule matches could have needed
+        # their unchanged code checked, so only they are counted.
+        vulnerable = [
+            key
+            for key in without_lockfile
+            if _matches_any_rule(dependency_aware_rules, key, changed[key])
+        ]
         for key in without_lockfile:
             del changed[key]
-        logger.verbose(
-            f"Not checking reachability in the unchanged code of"
-            f" {unit_str(len(without_lockfile), 'subproject')} without a lockfile,"
-            " so findings for dependencies changed by this diff may be reported"
-            " as unreachable there."
+        span.set_attribute(
+            "sca_reachability.subprojects_without_lockfile_with_matching_rules",
+            len(vulnerable),
         )
+        if vulnerable:
+            # Not a terminal warning: having no lockfile is a property of the
+            # project, not of this scan, so it would repeat on most diffs
+            # that change a manifest, including those that change no
+            # vulnerable dependency. The structured event and the span
+            # attribute count these scans.
+            logger.verbose(
+                f"Not checking supply chain reachability in unchanged code for"
+                f" {unit_str(len(vulnerable), 'subproject')} with vulnerable"
+                " dependencies but no lockfile, so findings for dependencies"
+                " changed by this diff may be reported as unreachable there."
+            )
+            log.warning(
+                "supply chain reachability not checked in the unchanged code of"
+                " subprojects with vulnerable dependencies but no lockfile",
+                **{
+                    "sca_reachability.subprojects_without_lockfile_with_matching_rules": len(
+                        vulnerable
+                    )
+                },
+            )
+        else:
+            logger.verbose(
+                f"Not checking supply chain reachability in the unchanged code of"
+                f" {unit_str(len(without_lockfile), 'subproject')} without a"
+                " lockfile; no supply chain rule matches their dependencies."
+            )
         if not changed:
             return {}
 

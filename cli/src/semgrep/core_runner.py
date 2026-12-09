@@ -672,6 +672,11 @@ class CoreRunner:
         self._group_taint_rules = group_taint_rules
         self.mem_policy = mem_policy
 
+    @property
+    def jobs(self) -> Optional[int]:
+        """The number of jobs passed to semgrep-core (-j), if any."""
+        return self._jobs
+
     def _extract_core_output(
         self,
         rules: List[Rule],
