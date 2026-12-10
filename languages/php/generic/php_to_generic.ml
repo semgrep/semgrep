@@ -701,7 +701,30 @@ and class_var
   let def = { G.vtype = typ; vinit = value; vtok = G.no_sc } in
   (ent, def)
 
-and method_def v = func_def v
+and method_def v =
+  (* In PHP, a method without a visibility modifier is implicitly public.
+   * Make it explicit so that patterns like `public function ...` match it
+   * while `private`/`protected` patterns do not. See #8969. *)
+  let has_visibility =
+    v.m_modifiers
+    |> List.exists (fun (m, _) ->
+           match m with
+           | Public
+           | Private
+           | Protected ->
+               true
+           | _ -> false)
+  in
+  let v =
+    if has_visibility then v
+    else
+      {
+        v with
+        m_modifiers =
+          (Public, Tok.fake_tok (snd v.f_name) "public") :: v.m_modifiers;
+      }
+  in
+  func_def v
 
 and type_def { t_name; t_kind } =
   let id = ident t_name in

@@ -1,0 +1,1 @@
+PHP: `public`/`private`/`protected` in patterns are now honored when matching methods (methods with no modifier count as public).
