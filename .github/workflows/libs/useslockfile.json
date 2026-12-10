@@ -16,9 +16,6 @@
       "setup-python": "5fda3b95a4ea91299a34e894583c3862153e4b97",
       "upload-artifact": "043fb46d1a93c77aae656e7c1c64a875d1fc6a0a"
     },
-    "anthropics": {
-      "claude-code-action": "11ba60486e4aec9ddfeafcf4bb3f00b028ac2c16"
-    },
     "astral-sh": {
       "setup-uv": "37802adc94f370d6bfd71619e3f0bf239e1f3b78"
     },
@@ -59,7 +56,6 @@
       "gh-action-pypi-publish": "cef221092ed1bacb1cc03d23a2d87d1d172e277b"
     },
     "semgrep": {
-      "claude-taskmaster": "e65485b0defbd6ef6c59adcdc91a1c3d9893c215",
       "github-api-commit-action": "455b1aaa1455b8c1d7ef123c4cb918a1a4709a5d",
       "setup-ocaml": "a739c5405d73c42ef15a9dc995efc0f87396cc36"
     },
