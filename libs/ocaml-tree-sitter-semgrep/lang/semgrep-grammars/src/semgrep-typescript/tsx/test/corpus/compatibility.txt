@@ -164,6 +164,80 @@ const g = ok ? (<div><span>&#128203;</span></div>) : null;
         (null)))))
 
 ======================================================================
+JSX bare ampersand in attribute strings
+======================================================================
+
+const a = <a title="AT&T" />;
+const b = <a href="/search?a=1&b=2" />;
+const c = <a title='R&D &amp; more' />;
+const d = <a title="&" />;
+const e = <a title='a &' />;
+const f = <a title="a && b &#c" />;
+
+---
+
+(program
+  (lexical_declaration
+    (variable_declarator
+      (identifier)
+      (jsx_self_closing_element
+        (identifier)
+        (jsx_attribute
+          (property_identifier)
+          (string
+            (string_fragment)
+            (string_fragment))))))
+  (lexical_declaration
+    (variable_declarator
+      (identifier)
+      (jsx_self_closing_element
+        (identifier)
+        (jsx_attribute
+          (property_identifier)
+          (string
+            (string_fragment)
+            (string_fragment))))))
+  (lexical_declaration
+    (variable_declarator
+      (identifier)
+      (jsx_self_closing_element
+        (identifier)
+        (jsx_attribute
+          (property_identifier)
+          (string
+            (string_fragment)
+            (string_fragment)
+            (html_character_reference)
+            (string_fragment))))))
+  (lexical_declaration
+    (variable_declarator
+      (identifier)
+      (jsx_self_closing_element
+        (identifier)
+        (jsx_attribute
+          (property_identifier)
+          (string)))))
+  (lexical_declaration
+    (variable_declarator
+      (identifier)
+      (jsx_self_closing_element
+        (identifier)
+        (jsx_attribute
+          (property_identifier)
+          (string
+            (string_fragment))))))
+  (lexical_declaration
+    (variable_declarator
+      (identifier)
+      (jsx_self_closing_element
+        (identifier)
+        (jsx_attribute
+          (property_identifier)
+          (string
+            (string_fragment)
+            (string_fragment)))))))
+
+======================================================================
 TSX class static block and generic typeof import call
 ======================================================================
 

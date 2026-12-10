@@ -136,14 +136,14 @@ type anon_choice_PLUSPLUS_e498e28 = [
 ]
 
 type unescaped_double_jsx_string_fragment =
-  Token.t (* pattern "([^\"&]|&[^#A-Za-z])+" *)
+  Token.t (* pattern "([^\"&]|&[^#A-Za-z\"])+" *)
 
 type function_signature_automatic_semicolon = Token.t
 
 type identifier = Token.t
 
 type unescaped_single_jsx_string_fragment =
-  Token.t (* pattern "([^'&]|&[^#A-Za-z])+" *)
+  Token.t (* pattern "([^'&]|&[^#A-Za-z'])+" *)
 
 type unescaped_double_string_fragment =
   Token.t (* pattern "[^\"\\\\\\r\\n]+" *)
@@ -195,6 +195,7 @@ type jsx_string = [
             `Unes_double_jsx_str_frag of
               unescaped_double_jsx_string_fragment (*tok*)
           | `Html_char_ref of html_character_reference (*tok*)
+          | `AMP of Token.t (* "&" *)
         ]
           list (* zero or more *)
       * Token.t (* "\"" *)
@@ -205,6 +206,7 @@ type jsx_string = [
             `Unes_single_jsx_str_frag of
               unescaped_single_jsx_string_fragment (*tok*)
           | `Html_char_ref of html_character_reference (*tok*)
+          | `AMP of Token.t (* "&" *)
         ]
           list (* zero or more *)
       * Token.t (* "'" *)
