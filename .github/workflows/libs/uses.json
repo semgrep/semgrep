@@ -16,9 +16,6 @@
       "setup-python": "v7",
       "upload-artifact": "v7"
     },
-    "anthropics":{
-      "claude-code-action": "v1"
-    },
     "astral-sh": {
       "setup-uv": "v7.6"
     },
@@ -60,7 +57,6 @@
     },
     "semgrep": {
       "setup-ocaml": "latest",
-      "claude-taskmaster": "v0.1.9",
       "github-api-commit-action": "v1.1.0"
     },
     "slackapi": {
