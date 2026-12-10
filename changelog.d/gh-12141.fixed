@@ -1,0 +1,1 @@
+HTML: a `>` in the text of an element, as in `<p>a > b</p>`, no longer causes a partial parsing error.
