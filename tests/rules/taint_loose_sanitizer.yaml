@@ -1,0 +1,15 @@
+rules:
+  - id: missing
+    mode: taint
+    pattern-sources:
+      - pattern: user_input
+    pattern-sanitizers:
+      # Default is `exact: false`, so everything inside `foo.bar(...)` is
+      # sanitized too (including nested sinks).
+      - pattern: foo.bar(...)
+    pattern-sinks:
+      - pattern: qux(...)
+    message: Found unsafe potentially input thanks to taint mode!
+    languages:
+      - python
+    severity: WARNING

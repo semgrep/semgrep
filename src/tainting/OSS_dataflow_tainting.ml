@@ -1337,113 +1337,122 @@ let mk_lambda_input_env env (lcfg : Fun_CFG.t) =
          lval_env |> Lval_env.add_lval_shape (LV.lval_of_var var) taints shape)
        env.lval_env
 
-let check_tainted_call env corig e args =
-  let args_taints, all_args_taints, lval_env =
-    check_function_call_arguments env args
-  in
-  let all_args_taints =
-    all_args_taints
-    |> Taints.union (gather_all_taints_in_args_taints args_taints)
-  in
-  let e_obj, e_taints, _e_shape, lval_env =
-    check_function_call_callee { env with lval_env } e
-  in
-  (* NOTE(sink_has_focus):
-   * After we made sink specs "exact" by default, we need this trick to
-   * be backwards compatible wrt to specifications like `sink(...)`. Even
-   * if the sink is "exact", if it has NO focus, then we consider that all
-   * of the parameters of the function are sinks. So, even if
-   * `taint_assume_safe_functions: true`, if the spec is `sink(...)`, we
-   * still report `sink(tainted)`.
-   *)
-  let lval_env =
-    check_orig_if_sink { env with lval_env } corig all_args_taints Bot
-      ~filter_sinks:(fun m ->
-        not (m.spec.spec.sink_exact && m.spec.spec.sink_has_focus))
-  in
-  let call_taints, shape, lval_env =
-    let call_taints =
-      if not (propagate_through_functions env) then Taints.empty
-      else
-        (* Otherwise assume that the function will propagate
-         * the taint of its arguments. *)
-        all_args_taints
-    in
-    match
-      propagate_taint_via_java_getters_and_setters_without_definition
-        { env with lval_env } e args all_args_taints
-    with
-    | Some (getter_taints, _TODOshape, lval_env) ->
-        (* HACK: Java: If we encounter `obj.setX(arg)` we interpret it as
-         * `obj.x = arg`, if we encounter `obj.getX()` we interpret it as
-         * `obj.x`. *)
-        let call_taints = Taints.union call_taints getter_taints in
-        (call_taints, Shape.Bot, lval_env)
-    | None ->
-        (* We have no taint signature and it's neither a get/set method. *)
-        if not (propagate_through_functions env) then
-          (Taints.empty, Shape.Bot, lval_env)
-        else
-          (* If this is a method call, `o.method(...)`, then we fetch the
-           * taint of the callee object `o`. This is a conservative worst-case
-           * asumption that any taint in `o` can be tainting the call's effect. *)
-          let call_taints =
-            match e_obj with
-            | `Fun -> call_taints
-            | `Obj obj_taints -> call_taints |> Taints.union obj_taints
-          in
-          (call_taints, Shape.Bot, lval_env)
-  in
-  (* We add the taint of the function itselt (i.e., 'e_taints') too. *)
-  let all_call_taints =
-    if env.func.taint_inst.options.taint_only_propagate_through_assignments then
-      call_taints
-    else Taints.union e_taints call_taints
-  in
-  let all_call_taints =
-    check_type_and_drop_taints_if_bool_or_number env all_call_taints
-      type_of_expr e
-  in
-  (all_call_taints, shape, lval_env)
-
-(* Test whether an instruction is tainted, and if it is also a sink,
- * report the effect too (by side effect). *)
-let check_tainted_instr env instr : Taints.t * Shape.shape * Lval_env.t =
-  let check_instr = function
-    | Assign (_, e) ->
-        let taints, shape, lval_env = check_tainted_expr env e in
-        let taints =
-          check_type_and_drop_taints_if_bool_or_number env taints type_of_expr e
+let check_tainted_call env (call : IL.call) :
+    Taints.t * Shape.shape * Lval_env.t =
+  let check_call = function
+    | Call (e, args) ->
+        let args_taints, all_args_taints, lval_env =
+          check_function_call_arguments env args
         in
-        (taints, shape, lval_env)
-    | AssignCall (_, { c = Call (e, args); corig }) ->
-        check_tainted_call env corig e args
-    | AssignCall (_, { c = CallSpecial (_, args); _ }) ->
-        check_args_and_prop_their_taints env args
-    | New (_lval, _ty, _constructor, args) ->
-        check_args_and_prop_their_taints env args
-    | FixmeInstr _ -> (Taints.empty, Bot, env.lval_env)
+        let all_args_taints =
+          all_args_taints
+          |> Taints.union (gather_all_taints_in_args_taints args_taints)
+        in
+        let e_obj, e_taints, _e_shape, lval_env =
+          check_function_call_callee { env with lval_env } e
+        in
+        (* NOTE(sink_has_focus):
+         * After we made sink specs "exact" by default, we need this trick to
+         * be backwards compatible wrt to specifications like `sink(...)`. Even
+         * if the sink is "exact", if it has NO focus, then we consider that all
+         * of the parameters of the function are sinks. So, even if
+         * `taint_assume_safe_functions: true`, if the spec is `sink(...)`, we
+         * still report `sink(tainted)`.
+         *)
+        let lval_env =
+          check_orig_if_sink { env with lval_env } call.corig all_args_taints
+            Bot ~filter_sinks:(fun m ->
+              not (m.spec.spec.sink_exact && m.spec.spec.sink_has_focus))
+        in
+        let call_taints, shape, lval_env =
+          let call_taints =
+            if not (propagate_through_functions env) then Taints.empty
+            else
+              (* Otherwise assume that the function will propagate
+               * the taint of its arguments. *)
+              all_args_taints
+          in
+          match
+            propagate_taint_via_java_getters_and_setters_without_definition
+              { env with lval_env } e args all_args_taints
+          with
+          | Some (getter_taints, _TODOshape, lval_env) ->
+              (* HACK: Java: If we encounter `obj.setX(arg)` we interpret it as
+               * `obj.x = arg`, if we encounter `obj.getX()` we interpret it as
+               * `obj.x`. *)
+              let call_taints = Taints.union call_taints getter_taints in
+              (call_taints, Shape.Bot, lval_env)
+          | None ->
+              (* We have no taint signature and it's neither a get/set method. *)
+              if not (propagate_through_functions env) then
+                (Taints.empty, Shape.Bot, lval_env)
+              else
+                (* If this is a method call, `o.method(...)`, then we fetch the
+                 * taint of the callee object `o`. This is a conservative worst-case
+                 * asumption that any taint in `o` can be tainting the call's effect. *)
+                let call_taints =
+                  match e_obj with
+                  | `Fun -> call_taints
+                  | `Obj obj_taints -> call_taints |> Taints.union obj_taints
+                in
+                (call_taints, Shape.Bot, lval_env)
+        in
+        (* We add the taint of the function itselt (i.e., 'e_taints') too. *)
+        let all_call_taints =
+          if
+            env.func.taint_inst.options.taint_only_propagate_through_assignments
+          then call_taints
+          else Taints.union e_taints call_taints
+        in
+        let all_call_taints =
+          check_type_and_drop_taints_if_bool_or_number env all_call_taints
+            type_of_expr e
+        in
+        (all_call_taints, shape, lval_env)
+    | CallSpecial (_, args) -> check_args_and_prop_their_taints env args
   in
-  let sanitizer_pms = orig_is_best_sanitizer env instr.iorig in
-  match sanitizer_pms with
+  match orig_is_best_sanitizer env call.corig with
   (* See NOTE [is_sanitizer] *)
   | _ :: _ ->
       (* TODO: We should check that taint and sanitizer(s) are unifiable. *)
       (Taints.empty, Bot, env.lval_env)
   | [] ->
-      let taints_instr, rhs_shape, lval_env = check_instr instr.i in
+      let taints_call, shape, lval_env = check_call call.c in
       let taints, lval_env =
-        (* Check calls inpdendently of the LHS. *)
+        check_orig_sources_propagators_sinks { env with lval_env } call.corig
+          (`Call call) ~incoming_taints:taints_call shape
+      in
+      (taints, shape, lval_env)
+
+(* Test whether an instruction is tainted, and if it is also a sink,
+ * report the effect too (by side effect). *)
+let check_tainted_instr env instr : Taints.t * Shape.shape * Lval_env.t =
+  match orig_is_best_sanitizer env instr.iorig with
+  (* See NOTE [is_sanitizer] *)
+  | _ :: _ ->
+      (* TODO: We should check that taint and sanitizer(s) are unifiable. *)
+      (Taints.empty, Bot, env.lval_env)
+  | [] ->
+      let taints_instr, rhs_shape, lval_env =
         match instr.i with
+        | Assign (_, e) ->
+            let taints, shape, lval_env = check_tainted_expr env e in
+            let taints =
+              check_type_and_drop_taints_if_bool_or_number env taints
+                type_of_expr e
+            in
+            (taints, shape, lval_env)
         | AssignCall (_, call) ->
-            check_orig_sources_propagators_sinks { env with lval_env }
-              call.corig (`Call call) ~incoming_taints:taints_instr rhs_shape
-        | __else__ -> (taints_instr, lval_env)
+            (* Check calls independently of the LHS. *)
+            check_tainted_call env call
+        | New (_lval, _ty, _constructor, args) ->
+            check_args_and_prop_their_taints env args
+        | FixmeInstr _ -> (Taints.empty, Bot, env.lval_env)
       in
       let taints, lval_env =
         (* Check the whole instruction, for assignments this includes the LHS. *)
         check_orig_sources_propagators_sinks { env with lval_env } instr.iorig
-          (`Ins instr) ~incoming_taints:taints rhs_shape
+          (`Ins instr) ~incoming_taints:taints_instr rhs_shape
       in
       let taints =
         match LV.lval_of_instr_opt instr with
