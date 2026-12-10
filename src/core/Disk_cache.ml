@@ -172,6 +172,7 @@ module Make (V : DISK_CACHEABLE) : S with type value = V.t = struct
               Ok path
             with
             | Failure marshal_err -> Error (Serde marshal_err)
+            | Invalid_argument msg -> Error (Serde msg)
             | Sys_error reason -> Error (IO { path; reason }))
       in
       Atomic.fetch_and_add stat_writes 1 |> ignore;
