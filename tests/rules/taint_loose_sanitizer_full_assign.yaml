@@ -1,0 +1,15 @@
+rules:
+  - id: full-assign-source
+    mode: taint
+    pattern-sources:
+      # The whole assignment is a source, even though its RHS call is a
+      # sanitizer below.
+      - pattern: $X = foo.bar(...)
+    pattern-sanitizers:
+      - pattern: foo.bar(...)
+    pattern-sinks:
+      - pattern: qux(...)
+    message: Found unsafe potentially input thanks to taint mode!
+    languages:
+      - python
+    severity: WARNING
