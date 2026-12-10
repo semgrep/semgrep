@@ -47,7 +47,7 @@ let map_raw_text (env : env) (tok : CST.raw_text) =
   (* raw_text *) token env tok
 
 let map_text (env : env) (tok : CST.text) =
-  (* pattern [^<>&\s]([^<>&]*[^<>&\s])? *) token env tok
+  (* pattern [^<&\s]([^<&]*[^<&\s])? *) token env tok
 
 let map_pat_98d585a (env : env) (tok : CST.pat_98d585a) =
   (* pattern "[^\"]+" *) token env tok
@@ -240,7 +240,7 @@ and map_node (env : env) (x : CST.node) =
       (* pattern &(#([xX][0-9a-fA-F]{1,6}|[0-9]{1,5})|[A-Za-z]{1,30});? *) token env tok
     )
   | `Text tok -> R.Case ("Text",
-      (* pattern [^<>&\s]([^<>&]*[^<>&\s])? *) token env tok
+      (* pattern [^<&\s]([^<&]*[^<&\s])? *) token env tok
     )
   | `Elem x -> R.Case ("Elem",
       map_element env x
