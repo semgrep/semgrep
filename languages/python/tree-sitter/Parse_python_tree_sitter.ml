@@ -593,6 +593,16 @@ and map_async_opt env v1 =
   | Some tok -> Some ((* "async" *) token env tok)
   | None -> None
 
+(* The async keyword is an optional token of several tree-sitter rules, not a
+ * node of its own. Keep it in the AST: dropping it makes files that need the
+ * tree-sitter parser (e.g. PEP 695 generics, which the pfff parser cannot
+ * parse) silently lose async for/with/def, and patterns using them no longer
+ * match. *)
+and with_async async stmt =
+  match async with
+  | Some t -> Async (t, stmt)
+  | None -> stmt
+
 and map_f_expression (env : env) (x : CST.f_expression) : expr list =
   match x with
   | `Exp x -> [ map_expression env x ]
@@ -1934,7 +1944,7 @@ and map_compound_statement (env : env) (x : CST.compound_statement) : stmt =
       in
       If (tif, cond, then_, orelse)
   | `For_stmt (v1, v2, v3, v4, v5, v6, v7, v8) ->
-      let _asyncTODO = map_async_opt env v1 in
+      let async = map_async_opt env v1 in
       let tfor = (* "for" *) token env v2 in
       let lhs = map_left_hand_side env v3 in
       let tin = (* "in" *) token env v4 in
@@ -1942,7 +1952,7 @@ and map_compound_statement (env : env) (x : CST.compound_statement) : stmt =
       let _tcolon = (* ":" *) token env v6 in
       let body = map_suite env v7 in
       let orelse = map_or_else_as_list env v8 in
-      For (tfor, lhs, tin, rhs, body, orelse)
+      with_async async (For (tfor, lhs, tin, rhs, body, orelse))
   | `While_stmt (v1, v2, v3, v4, v5) ->
       let twhile = (* "while" *) token env v1 in
       let cond = map_expression env v2 in
@@ -1959,19 +1969,23 @@ and map_compound_statement (env : env) (x : CST.compound_statement) : stmt =
       let finally_opt = Option.map (map_finally_clause env) v6 in
       TryExcept (ttry, body, excepts, else_opt, finally_opt)
   | `With_stmt (v1, v2, v3, v4, v5) -> (
-      let _asyncTODO = map_async_opt env v1 in
+      let async = map_async_opt env v1 in
       let twith = (* "with" *) token env v2 in
       let _tcolon = (* ":" *) token env v4 in
       let body = map_suite env v5 in
-      match map_with_clause env v3 twith body with
-      (* This shouldn't be produced outside of degenerate cases like `with ():`
-         Unrealistic, but let's handle gracefully just in case.
-      *)
-      | None -> With (twith, (Tuple (CompList (fb []), no_ctx), None), body)
-      | Some s -> s)
+      let stmt =
+        match map_with_clause env v3 twith body with
+        (* This shouldn't be produced outside of degenerate cases like `with ():`
+           Unrealistic, but let's handle gracefully just in case.
+        *)
+        | None -> With (twith, (Tuple (CompList (fb []), no_ctx), None), body)
+        | Some s -> s
+      in
+      with_async async stmt)
   | `Func_defi x ->
       let def = map_function_definition env x in
-      FunctionDef def
+      let tasync, _, _, _, _, _, _, _ = x in
+      with_async (map_async_opt env tasync) (FunctionDef def)
   | `Class_defi x ->
       let def = map_class_definition env x in
       ClassDef def
@@ -1984,7 +1998,9 @@ and map_compound_statement (env : env) (x : CST.compound_statement) : stmt =
             ClassDef (a, b, c, d, e, decorators)
         | `Func_defi x ->
             let a, b, c, d, e, f, _ = map_function_definition env x in
-            FunctionDef (a, b, c, d, e, f, decorators)
+            let tasync, _, _, _, _, _, _, _ = x in
+            with_async (map_async_opt env tasync)
+              (FunctionDef (a, b, c, d, e, f, decorators))
       in
       def
   | `Match_stmt (v1, v2, v3, v4, v5, v6) ->
