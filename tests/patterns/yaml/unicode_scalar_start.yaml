@@ -1,0 +1,9 @@
+# MATCH:
+name: Émile
+name: Èmile
+name: Emile
+other: Émile
+list:
+  # MATCH:
+  - name: Émile
+  - name: Österreich
