@@ -213,6 +213,35 @@ module.exports = {
       $.semgrep_metavariable,
     ),
 
+    // A bare '&' is literal text in a JSX attribute string too, unless it
+    // starts a character reference. The upstream string fragments stop
+    // before any '&' that is followed by a letter or by '#', and they take
+    // the closing quote when it follows an '&'.
+    unescaped_double_jsx_string_fragment: _ =>
+      token.immediate(prec(1, /([^"&]|&[^#A-Za-z"])+/)),
+    unescaped_single_jsx_string_fragment: _ =>
+      token.immediate(prec(1, /([^'&]|&[^#A-Za-z'])+/)),
+    _jsx_string: $ => choice(
+      seq(
+        '"',
+        repeat(choice(
+          alias($.unescaped_double_jsx_string_fragment, $.string_fragment),
+          $.html_character_reference,
+          '&',
+        )),
+        '"',
+      ),
+      seq(
+        '\'',
+        repeat(choice(
+          alias($.unescaped_single_jsx_string_fragment, $.string_fragment),
+          $.html_character_reference,
+          '&',
+        )),
+        '\'',
+      ),
+    ),
+
     // To permit {...}, for `...` in objects.
     pair: ($, previous) => choice(
       previous,

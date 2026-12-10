@@ -251,6 +251,7 @@ let children_regexps : (string * Run.exp option) list = [
           Alt [|
             Token (Name "unescaped_double_jsx_string_fragment");
             Token (Name "html_character_reference");
+            Token (Literal "&");
           |];
         );
         Token (Literal "\"");
@@ -261,6 +262,7 @@ let children_regexps : (string * Run.exp option) list = [
           Alt [|
             Token (Name "unescaped_single_jsx_string_fragment");
             Token (Name "html_character_reference");
+            Token (Literal "&");
           |];
         );
         Token (Literal "'");
@@ -4470,6 +4472,10 @@ let trans_jsx_string ((kind, body) : mt) : CST.jsx_string =
                           `Html_char_ref (
                             trans_html_character_reference (Run.matcher_token v)
                           )
+                      | Alt (2, v) ->
+                          `AMP (
+                            Run.trans_token (Run.matcher_token v)
+                          )
                       | _ -> assert false
                       )
                     )
@@ -4496,6 +4502,10 @@ let trans_jsx_string ((kind, body) : mt) : CST.jsx_string =
                       | Alt (1, v) ->
                           `Html_char_ref (
                             trans_html_character_reference (Run.matcher_token v)
+                          )
+                      | Alt (2, v) ->
+                          `AMP (
+                            Run.trans_token (Run.matcher_token v)
                           )
                       | _ -> assert false
                       )

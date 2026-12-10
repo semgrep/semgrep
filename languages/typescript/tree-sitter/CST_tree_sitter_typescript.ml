@@ -191,13 +191,13 @@ type semicolon = [
 ]
 
 type unescaped_double_jsx_string_fragment =
-  Token.t (* pattern "([^\"&]|&[^#A-Za-z])+" *)
+  Token.t (* pattern "([^\"&]|&[^#A-Za-z\"])+" *)
 
 type html_character_reference =
   Token.t (* pattern &(#([xX][0-9a-fA-F]{1,6}|[0-9]{1,7})|[A-Za-z]{1,30}); *)
 
 type unescaped_single_jsx_string_fragment =
-  Token.t (* pattern "([^'&]|&[^#A-Za-z])+" *)
+  Token.t (* pattern "([^'&]|&[^#A-Za-z'])+" *)
 
 type jsx_string = [
     `DQUOT_rep_choice_unes_double_jsx_str_frag_DQUOT of (
@@ -206,6 +206,7 @@ type jsx_string = [
             `Unes_double_jsx_str_frag of
               unescaped_double_jsx_string_fragment (*tok*)
           | `Html_char_ref of html_character_reference (*tok*)
+          | `AMP of Token.t (* "&" *)
         ]
           list (* zero or more *)
       * Token.t (* "\"" *)
@@ -216,6 +217,7 @@ type jsx_string = [
             `Unes_single_jsx_str_frag of
               unescaped_single_jsx_string_fragment (*tok*)
           | `Html_char_ref of html_character_reference (*tok*)
+          | `AMP of Token.t (* "&" *)
         ]
           list (* zero or more *)
       * Token.t (* "'" *)
