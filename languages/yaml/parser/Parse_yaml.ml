@@ -686,29 +686,41 @@ let preprocess_yaml (str : string) : string =
   in
   String.concat "\n" (process_lines lines [] [])
 
+(* The YAML parser returns the charpos as the number of unicode (not 8-bit)
+   characters. However, the bytepos_to_pos function expects the bytepos
+   to be the number of 8-bit characters. This difference causes incorrect
+   line/col to be assigned to the end tokens of mappings after unicode
+   characters. *)
+(* Note that the YAML parser does return a correct line and col, which we
+   use everywhere else. However, it gives an exclusive end when returning
+   the token that ends a mapping/sequence/other bracket, whereas Semgrep
+   expects an inclusive end. To adjust this, we currently need the bytepos *)
+(* To make the two agree, each byte of a non-ASCII character is replaced
+   with one ASCII character before parsing. The replacements are letters,
+   digits, '+' and '/': none of them is a YAML indicator, a quote,
+   a backslash or a blank, so masking can't turn text into an anchor,
+   an alias, a tag, a directive, a comment, a quoted scalar or an escape
+   sequence. *)
+
+(* The first byte of a multibyte character (0xC0-0xFF) becomes one of these
+   letters. They occur in no boolean, null, number, metavariable or
+   ellipsis, so a scalar containing a non-ASCII character remains
+   a string. *)
+let lead_byte_masks = "hjkmqvwz"
+
+(* Each continuation byte (0x80-0xBF) gets its own character, so that
+   two characters starting with the same byte remain different. *)
+let continuation_byte_masks =
+  "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+
 let mask_unicode (str : string) : string =
-  (* The YAML parser returns the charpos as the number of unicode (not 8-bit)
-     characters. However, the bytepos_to_pos function expects the bytepos
-     to be the number of 8-bit characters. This difference causes incorrect
-     line/col to be assigned to the end tokens of mappings after unicode
-     characters. *)
-  (* Note that the YAML parser does return a correct line and col, which we
-     use everywhere else. However, it gives an exclusive end when returning
-     the token that ends a mapping/sequence/other bracket, whereas Semgrep
-     expects an inclusive end. To adjust this, we currently need the bytepos *)
-  let char_range = 128 in
-  let control_char_start_range = 32 in
-  let control_char_end_range = 1 in
-  let available_range =
-    char_range - (control_char_end_range + control_char_start_range)
-  in
-  String.of_seq
-    (Seq.map
-       (fun c ->
-         let code = Char.code c in
-         if code < char_range then c
-         else Char.chr ((code mod available_range) + control_char_start_range))
-       (String.to_seq str))
+  String.map
+    (fun c ->
+      let code = Char.code c in
+      if code < 0x80 then c
+      else if code < 0xC0 then continuation_byte_masks.[code - 0x80]
+      else lead_byte_masks.[code mod String.length lead_byte_masks])
+    str
 
 (*****************************************************************************)
 (* Entry points *)
