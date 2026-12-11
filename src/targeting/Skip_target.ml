@@ -89,8 +89,8 @@ let whitespace_stat_of_block ?block_size path =
   let s = Guess_lang.get_first_block ?block_size path in
   whitespace_stat_of_string s
 
-let is_minified (path : Fpath.t) =
-  let stat = whitespace_stat_of_block ~block_size:4096 path in
+let is_minified ?(block_size = 4096) (path : Fpath.t) =
+  let stat = whitespace_stat_of_block ~block_size path in
   (*
    A small file could contain a long URL with no whitespace without being
    minified. That's why we require a minimum file size.
