@@ -96,14 +96,28 @@ let just_parse_with_lang lang file : Parsing_result2.t =
         [ TreeSitter Parse_java_tree_sitter.parse ]
         Java_to_generic.program
   | Lang.Js ->
-      (* we start directly with tree-sitter here, because
-       * the pfff parser is slow on minified files due to its (slow) error
-       * recovery strategy.
-       *)
+      (* We start directly with tree-sitter here, because the pfff parser is
+       * slow on minified files due to its (slow) error recovery strategy.
+       * Only if tree-sitter fails or returns a partial parse, check whether
+       * the file looks minified (using a 16 KB sample to see past license
+       * banners) and cap the Pfff fallback to a 5s budget so both partial and
+       * failed tree-sitter parses can still recover clean Pfff ASTs without
+       * hanging for minutes on pathological bundles. *)
+      let pfff_parse f =
+        let minified =
+          try
+            Result.is_error (Skip_target.is_minified ~block_size:16_384 f)
+          with
+          | Sys_error _
+          | Unix.Unix_error _ ->
+              false
+        in
+        Parse_js.parse ?timeout:(if minified then Some 5.0 else None) f
+      in
       run file
         [
           TreeSitter (Parse_typescript_tree_sitter.parse ~dialect:`TSX);
-          Pfff (throw_tokens Parse_js.parse);
+          Pfff (throw_tokens pfff_parse);
         ]
         Js_to_generic.program
   | Lang.Json ->

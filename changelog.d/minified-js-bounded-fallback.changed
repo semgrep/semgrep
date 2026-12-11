@@ -1,0 +1,1 @@
+Added a 5-second cooperative deadline when the Pfff JavaScript fallback parser runs on minified files (covering both partial and failed Tree-sitter parses), preventing pathological multi-minute hangs while preserving full AST recovery when Pfff succeeds within the budget.

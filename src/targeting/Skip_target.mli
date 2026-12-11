@@ -11,10 +11,12 @@
    LICENSE for more details.
 *)
 val is_minified :
-  Fpath.t -> (Fpath.t, Semgrep_output_v1_t.skipped_target) result
-(** [is_minified path] returns [Ok path] if the file is not minified, and
-    [Error skipped_target] if it is. This is based on whitespace and line
-    density *)
+  ?block_size:int ->
+  Fpath.t ->
+  (Fpath.t, Semgrep_output_v1_t.skipped_target) result
+(** [is_minified ?block_size path] returns [Ok path] if the file is not
+    minified, and [Error skipped_target] if it is. This is based on whitespace
+    and line density in the first [block_size] bytes (default 4096). *)
 
 val is_big :
   int ->
