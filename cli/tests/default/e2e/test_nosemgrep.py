@@ -75,3 +75,19 @@ def test_disable_nosem_error_exit_on_suppressed_only_target(
         options=["--disable-nosem", "--error"],
         assert_exit_code=1,
     )
+
+
+# --error exits with code 1 on findings; the reason must be stated at the end
+# of the output so users don't have to scroll through the whole log to find out why.
+@pytest.mark.kinda_slow
+def test_error_flag_explains_nonzero_exit(run_semgrep_in_tmp: RunSemgrep):
+    result = run_semgrep_in_tmp(
+        "rules/nosem.yaml",
+        target_name="nosem_only/suppressed-only.py",
+        options=["--disable-nosem", "--error"],
+        assert_exit_code=1,
+    )
+    assert result.stderr.rstrip().endswith(
+        "Failing because there were some findings and semgrep was invoked with --error.\n"
+        'See the "Code Finding(s)" section of the output.'
+    )
