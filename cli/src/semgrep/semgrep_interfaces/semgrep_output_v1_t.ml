@@ -2386,6 +2386,15 @@ type resolved_subproject = {
 type resolution_result = [
     `ResolutionOk of (resolved_dependency list * resolution_error_kind list)
   | `ResolutionError of resolution_error_kind list
+  | `ResolutionOkParsedLockfile
+      of (resolved_dependency list * resolution_error_kind list)
+      (**
+        Same as ResolutionOk, but semgrep-core parsed the lockfile instead of
+        running the package manager, although local builds were allowed,
+        because the lockfile is complete (e.g., Pipfile.lock or pip-compile
+        output). The CLI reports the LockfileParsing resolution method. since
+        semgrep 1.188.0
+      *)
 ]
 
 (** Recommendations for subsequent requests *)
