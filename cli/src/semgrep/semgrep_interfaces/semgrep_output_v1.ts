@@ -1336,6 +1336,7 @@ export type ResolveDependenciesParams = {
 export type ResolutionResult =
 | { kind: 'ResolutionOk'; value: [ResolvedDependency[], ResolutionErrorKind[]] }
 | { kind: 'ResolutionError'; value: ResolutionErrorKind[] }
+| { kind: 'ResolutionOkParsedLockfile'; value: [ResolvedDependency[], ResolutionErrorKind[]] }
 
 export type TransitiveFinding = {
   m: CoreMatch;
@@ -5536,6 +5537,8 @@ export function writeResolutionResult(x: ResolutionResult, context: any = x): an
       return ['ResolutionOk', ((x, context) => [_atd_write_array(writeResolvedDependency)(x[0], x), _atd_write_array(writeResolutionErrorKind)(x[1], x)])(x.value, x)]
     case 'ResolutionError':
       return ['ResolutionError', _atd_write_array(writeResolutionErrorKind)(x.value, x)]
+    case 'ResolutionOkParsedLockfile':
+      return ['ResolutionOkParsedLockfile', ((x, context) => [_atd_write_array(writeResolvedDependency)(x[0], x), _atd_write_array(writeResolutionErrorKind)(x[1], x)])(x.value, x)]
   }
 }
 
@@ -5546,6 +5549,8 @@ export function readResolutionResult(x: any, context: any = x): ResolutionResult
       return { kind: 'ResolutionOk', value: ((x, context): [ResolvedDependency[], ResolutionErrorKind[]] => { _atd_check_json_tuple(2, x, context); return [_atd_read_array(readResolvedDependency)(x[0], x), _atd_read_array(readResolutionErrorKind)(x[1], x)] })(x[1], x) }
     case 'ResolutionError':
       return { kind: 'ResolutionError', value: _atd_read_array(readResolutionErrorKind)(x[1], x) }
+    case 'ResolutionOkParsedLockfile':
+      return { kind: 'ResolutionOkParsedLockfile', value: ((x, context): [ResolvedDependency[], ResolutionErrorKind[]] => { _atd_check_json_tuple(2, x, context); return [_atd_read_array(readResolvedDependency)(x[0], x), _atd_read_array(readResolutionErrorKind)(x[1], x)] })(x[1], x) }
     default:
       _atd_bad_json('ResolutionResult', x, context)
       throw new Error('impossible')

@@ -858,6 +858,42 @@ def test_ptt_unconditionally_generates_dependency_graphs(
 # Please don't use @patch because it can't be typechecked and makes refactoring
 # particularly tricky.
 @pytest.mark.quick
+@patch("semgrep.resolve_dependency_source._resolve_dependencies_rpc")
+def test_ptt_core_parsed_complete_lock_is_lockfile_parsing(
+    mock_dynamic_resolve, tmp_path: Path
+) -> None:
+    """SC-4460: semgrep-core parsed a complete lock (ResolutionOkParsedLockfile)
+    instead of installing it, so the result is LockfileParsing."""
+    (tmp_path / "Pipfile").write_text('[packages]\nsix = "==1.17.0"\n')
+    (tmp_path / "Pipfile.lock").write_text("{}")
+    mock_dynamic_resolve.return_value = ResolveDependenciesRpcResult(
+        new_deps=[], new_errors=[], new_targets=[], parsed_lockfile=True
+    )
+    dep_source = out.DependencySource(
+        out.ManifestLockfile(
+            (
+                out.Manifest(
+                    out.ManifestKind(value=out.Pipfile()),
+                    out.Fpath(str(tmp_path / "Pipfile")),
+                ),
+                out.Lockfile(
+                    out.LockfileKind(value=out.PipfileLock()),
+                    out.Fpath(str(tmp_path / "Pipfile.lock")),
+                ),
+            )
+        ),
+    )
+
+    res = resolve_dependency_source(
+        dep_source, DependencyResolutionConfig(True, True, True, False)
+    )
+    assert not isinstance(res.deps, out.UnresolvedReason)
+    assert res.deps[0] == out.ResolutionMethod(out.LockfileParsing())
+
+
+# Please don't use @patch because it can't be typechecked and makes refactoring
+# particularly tricky.
+@pytest.mark.quick
 @patch("semdep.parsers.requirements.parse_requirements")
 @patch("semgrep.resolve_dependency_source._resolve_dependencies_rpc")
 def test_ptt_unconditional_graph_generation_falls_back_on_lockfile_parsing(

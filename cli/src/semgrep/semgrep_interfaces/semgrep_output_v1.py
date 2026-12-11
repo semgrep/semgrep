@@ -12317,6 +12317,30 @@ class ResolutionError:
 
 
 @dataclass
+class ResolutionOkParsedLockfile:
+    """Original type: resolution_result = [ ... | ResolutionOkParsedLockfile of ... | ... ]
+
+    Same as ResolutionOk, but semgrep-core parsed the lockfile instead of
+    running the package manager, although local builds were allowed, because
+    the lockfile is complete (e.g., Pipfile.lock or pip-compile output). The
+    CLI reports the LockfileParsing resolution method. since semgrep 1.188.0
+    """
+
+    value: Tuple[List[ResolvedDependency], List[ResolutionErrorKind]]
+
+    @property
+    def kind(self) -> str:
+        """Name of the class representing this variant."""
+        return 'ResolutionOkParsedLockfile'
+
+    def to_json(self) -> Any:
+        return ['ResolutionOkParsedLockfile', (lambda x: [_atd_write_list((lambda x: x.to_json()))(x[0]), _atd_write_list((lambda x: x.to_json()))(x[1])] if isinstance(x, tuple) and len(x) == 2 else _atd_bad_python('tuple of length 2', x))(self.value)]
+
+    def to_json_string(self, **kw: Any) -> str:
+        return json.dumps(self.to_json(), **kw)
+
+
+@dataclass
 class ResolutionResult:
     """Original type: resolution_result = [ ... ]
 
@@ -12330,7 +12354,7 @@ class ResolutionResult:
     the dependency was downloaded and is available to scan later.
     """
 
-    value: Union[ResolutionOk, ResolutionError]
+    value: Union[ResolutionOk, ResolutionError, ResolutionOkParsedLockfile]
 
     @property
     def kind(self) -> str:
@@ -12345,6 +12369,8 @@ class ResolutionResult:
                 return cls(ResolutionOk((lambda x: (_atd_read_list(ResolvedDependency.from_json)(x[0]), _atd_read_list(ResolutionErrorKind.from_json)(x[1])) if isinstance(x, list) and len(x) == 2 else _atd_bad_json('array of length 2', x))(x[1])))
             if cons == 'ResolutionError':
                 return cls(ResolutionError(_atd_read_list(ResolutionErrorKind.from_json)(x[1])))
+            if cons == 'ResolutionOkParsedLockfile':
+                return cls(ResolutionOkParsedLockfile((lambda x: (_atd_read_list(ResolvedDependency.from_json)(x[0]), _atd_read_list(ResolutionErrorKind.from_json)(x[1])) if isinstance(x, list) and len(x) == 2 else _atd_bad_json('array of length 2', x))(x[1])))
             _atd_bad_json('ResolutionResult', x)
         _atd_bad_json('ResolutionResult', x)
 
