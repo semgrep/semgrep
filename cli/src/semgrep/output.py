@@ -629,7 +629,12 @@ class OutputHandler:
             final_error = self.final_error
         elif any_findings_not_ignored and self.settings.error_on_findings:
             # This exception won't be visible to the user, we're just
-            # using this to return a specific error code
+            # using this to return a specific error code. Explain the
+            # nonzero exit status here instead.
+            logger.info(
+                "Failing because there were some findings and semgrep was invoked with --error."
+            )
+            logger.info('See the "Code Finding(s)" section of the output.')
             final_error = SemgrepError("", code=FINDINGS_EXIT_CODE)
         elif self.semgrep_structured_errors:
             # Assumption: only the semgrep core errors pertain to files; if there are other
