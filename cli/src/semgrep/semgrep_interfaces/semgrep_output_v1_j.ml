@@ -40049,6 +40049,25 @@ let write_resolution_result = (
           write__resolution_error_kind_list
         ) ob x;
         Buffer.add_char ob ']'
+      | `ResolutionOkParsedLockfile x ->
+        Buffer.add_string ob "[\"ResolutionOkParsedLockfile\",";
+        (
+          fun ob x ->
+            Buffer.add_char ob '[';
+            (let x, _ = x in
+            (
+              write__resolved_dependency_list
+            ) ob x
+            );
+            Buffer.add_char ob ',';
+            (let _, x = x in
+            (
+              write__resolution_error_kind_list
+            ) ob x
+            );
+            Buffer.add_char ob ']';
+        ) ob x;
+        Buffer.add_char ob ']'
 )
 let string_of_resolution_result ?(len = 1024) x =
   let ob = Buffer.create len in
@@ -40128,6 +40147,58 @@ let read_resolution_result = (
               Yojson.Safe.read_space p lb;
               Yojson.Safe.read_rbr p lb;
               `ResolutionError x
+            | "ResolutionOkParsedLockfile" ->
+              Yojson.Safe.read_space p lb;
+              Yojson.Safe.read_comma p lb;
+              Yojson.Safe.read_space p lb;
+              let x = (
+                  fun p lb ->
+                    Yojson.Safe.read_space p lb;
+                    Atdgen_runtime.Yojson_extra.start_any_tuple p lb;
+                    let len = ref 0 in
+                    let end_of_tuple = ref false in
+                    (try
+                      let x0 =
+                        let x =
+                          (
+                            read__resolved_dependency_list
+                          ) p lb
+                        in
+                        incr len;
+                        Yojson.Safe.read_space p lb;
+                        Atdgen_runtime.Yojson_extra.read_tuple_sep2 p lb;
+                        x
+                      in
+                      let x1 =
+                        let x =
+                          (
+                            read__resolution_error_kind_list
+                          ) p lb
+                        in
+                        incr len;
+                        (try
+                          Yojson.Safe.read_space p lb;
+                          Atdgen_runtime.Yojson_extra.read_tuple_sep2 p lb;
+                        with Atdgen_runtime.Yojson_extra.End_of_tuple -> end_of_tuple := true);
+                        x
+                      in
+                      if not !end_of_tuple then (
+                        try
+                          while true do
+                            Yojson.Safe.skip_json p lb;
+                            Yojson.Safe.read_space p lb;
+                            Atdgen_runtime.Yojson_extra.read_tuple_sep2 p lb;
+                          done
+                        with Atdgen_runtime.Yojson_extra.End_of_tuple -> ()
+                      );
+                      (x0, x1)
+                    with Atdgen_runtime.Yojson_extra.End_of_tuple ->
+                      Atdgen_runtime.Oj_run.missing_tuple_fields p !len [ 0; 1 ]);
+                ) p lb
+              in
+              Yojson.Safe.read_space p lb;
+              Yojson.Safe.read_rbr p lb;
+              `ResolutionOkParsedLockfile x
             | x ->
               Atdgen_runtime.Oj_run.invalid_variant_tag p x
         )

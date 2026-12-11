@@ -3606,6 +3606,32 @@
               "items": { "$ref": "#/definitions/resolution_error_kind" }
             }
           ]
+        },
+        {
+          "type": "array",
+          "minItems": 2,
+          "items": false,
+          "prefixItems": [
+            {
+              "description": "Same as ResolutionOk, but semgrep-core parsed the lockfile instead of running the package manager, although local builds were allowed, because the lockfile is complete (e.g., Pipfile.lock or pip-compile output). The CLI reports the LockfileParsing resolution method. since semgrep 1.188.0",
+              "const": "ResolutionOkParsedLockfile"
+            },
+            {
+              "type": "array",
+              "minItems": 2,
+              "items": false,
+              "prefixItems": [
+                {
+                  "type": "array",
+                  "items": { "$ref": "#/definitions/resolved_dependency" }
+                },
+                {
+                  "type": "array",
+                  "items": { "$ref": "#/definitions/resolution_error_kind" }
+                }
+              ]
+            }
+          ]
         }
       ]
     },

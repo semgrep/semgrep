@@ -199,6 +199,9 @@ class ResolveDependenciesRpcResult:
     new_deps: Optional[List[out.ResolvedDependency]]
     new_errors: Sequence[out.ScaResolutionError]
     new_targets: List[Path]
+    # semgrep-core parsed a complete lockfile instead of running the package
+    # manager (ResolutionOkParsedLockfile)
+    parsed_lockfile: bool = False
 
 
 def _resolve_dependencies_rpc(
@@ -257,7 +260,7 @@ def _resolve_dependencies_rpc(
             f"Too many responses from dependency resolution RPC. Expected 1, got {len(response)}"
         )
     result = response[0][1]
-    if isinstance(result.value, out.ResolutionOk):
+    if isinstance(result.value, (out.ResolutionOk, out.ResolutionOkParsedLockfile)):
         resolved_deps, errors = result.value.value
 
         wrapped_errors = [
@@ -271,6 +274,7 @@ def _resolve_dependencies_rpc(
             new_deps=resolved_deps,
             new_errors=wrapped_errors,
             new_targets=[Path(lockfile_path_unless_manifest_only(dep_src).value)],
+            parsed_lockfile=isinstance(result.value, out.ResolutionOkParsedLockfile),
         )
     else:
         # some error occurred in resolution, track it
@@ -282,7 +286,9 @@ def _resolve_dependencies_rpc(
                 )
                 for e_type in result.value.value
             ]
-            if not isinstance(result.value, out.ResolutionOk)
+            if not isinstance(
+                result.value, (out.ResolutionOk, out.ResolutionOkParsedLockfile)
+            )
             else [
                 # This is here because we have manifest/lockfile kinds for Conan, which we use
                 # for data tracking reasons, but SCA doesn't support Conan, and we have no ecosystem
@@ -502,7 +508,7 @@ def _handle_lockfile_source(
                 deps=(
                     # TODO: move resolution method determination into ocaml
                     out.ResolutionMethod(out.LockfileParsing())
-                    if use_nondynamic_ocaml_parsing
+                    if use_nondynamic_ocaml_parsing or resolved_deps.parsed_lockfile
                     else out.ResolutionMethod(out.DynamicResolution()),
                     resolved_deps.new_deps,
                 ),
