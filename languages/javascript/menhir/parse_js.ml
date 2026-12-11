@@ -200,55 +200,80 @@ let tokens input_source =
 (* Main entry point *)
 (*****************************************************************************)
 
+exception Local_timeout
+
 let parse2 opt_timeout (filename : Fpath.t) =
   let stat = Parsing_stat.default_stat !!filename in
-
-  let toks = tokens (Parsing_helpers.file !!filename) in
-  let toks = Parsing_hacks_js.fix_tokens toks in
-  let toks = Parsing_hacks_js.fix_tokens_ASI toks in
-
-  let tr, lexer, lexbuf_fake =
-    Parsing_helpers.mk_lexer_for_yacc toks TH.is_comment
+  let local_deadline =
+    Option.map (fun secs -> Unix.gettimeofday () +. secs) opt_timeout
   in
-
-  let last_charpos_error = ref 0 in
-
-  let rec parse_module_item_or_eof tr =
+  let local_ticks = ref 0 in
+  let check_local_timeout ?(force = false) () =
+    match local_deadline with
+    | None -> ()
+    | Some deadline ->
+        incr local_ticks;
+        if force || Int.equal (!local_ticks land 0xFFF) 0 then
+          if Float.compare (Unix.gettimeofday ()) deadline > 0 then
+            raise Local_timeout
+  in
+  let toks, items =
     try
-      let item =
-        (* -------------------------------------------------- *)
-        (* Call parser *)
-        (* -------------------------------------------------- *)
-        Profiling.measure "Parser_js.module_item" (fun () ->
-            Parser_js.module_item_or_eof lexer lexbuf_fake)
-      in
-      (* this seems optional *)
-      Parsing.clear_parser ();
-      put_back_lookahead_token_if_needed tr item;
-      Either.Left item
-    with
-    | Parsing.Parse_error -> (
-        (* coupling: update also any_of_string if you modify the code below *)
-        let cur = tr.Parsing_helpers.current in
-        let info = TH.info_of_tok cur in
-        let charpos = Tok.bytepos_of_tok info in
+      let toks = tokens (Parsing_helpers.file !!filename) in
+      check_local_timeout ~force:true ();
+      let toks = Parsing_hacks_js.fix_tokens toks in
+      check_local_timeout ~force:true ();
+      let toks = Parsing_hacks_js.fix_tokens_ASI toks in
+      check_local_timeout ~force:true ();
 
-        (* try Automatic Semicolon Insertion *)
-        match asi_opportunity charpos last_charpos_error cur tr with
-        | None ->
-            if Hook.get Flag.show_parsing_error then
-              LogLib.err (fun m -> m "parse error \n = %s" (error_msg_tok cur));
-            Right cur
-        | Some (passed_before, passed_offending, passed_after) ->
-            asi_insert charpos last_charpos_error tr
-              (passed_before, passed_offending, passed_after);
-            parse_module_item_or_eof tr)
-  in
-  let rec aux tr =
-    let line_start = TH.line_of_tok tr.Parsing_helpers.current in
-    let res = parse_module_item_or_eof tr in
-    tr.Parsing_helpers.passed <- [];
-    (*
+      let tr, base_lexer, lexbuf_fake =
+        Parsing_helpers.mk_lexer_for_yacc toks TH.is_comment
+      in
+      let lexer lexbuf =
+        check_local_timeout ();
+        base_lexer lexbuf
+      in
+
+      let last_charpos_error = ref 0 in
+
+      let rec parse_module_item_or_eof tr =
+        check_local_timeout ();
+        try
+          let item =
+            (* -------------------------------------------------- *)
+            (* Call parser *)
+            (* -------------------------------------------------- *)
+            Profiling.measure "Parser_js.module_item" (fun () ->
+                Parser_js.module_item_or_eof lexer lexbuf_fake)
+          in
+          (* this seems optional *)
+          Parsing.clear_parser ();
+          put_back_lookahead_token_if_needed tr item;
+          Either.Left item
+        with
+        | Parsing.Parse_error -> (
+            (* coupling: update also any_of_string if you modify the code below *)
+            let cur = tr.Parsing_helpers.current in
+            let info = TH.info_of_tok cur in
+            let charpos = Tok.bytepos_of_tok info in
+
+            (* try Automatic Semicolon Insertion *)
+            match asi_opportunity charpos last_charpos_error cur tr with
+            | None ->
+                if Hook.get Flag.show_parsing_error then
+                  LogLib.err (fun m ->
+                      m "parse error \n = %s" (error_msg_tok cur));
+                Right cur
+            | Some (passed_before, passed_offending, passed_after) ->
+                asi_insert charpos last_charpos_error tr
+                  (passed_before, passed_offending, passed_after);
+                parse_module_item_or_eof tr)
+      in
+      let rec aux tr =
+        let line_start = TH.line_of_tok tr.Parsing_helpers.current in
+        let res = parse_module_item_or_eof tr in
+        tr.Parsing_helpers.passed <- [];
+        (*
     let _passed = tr.PI.passed in
     let lines =
       try
@@ -259,45 +284,44 @@ let parse2 opt_timeout (filename : Fpath.t) =
       with _ -> 1
     in
 *)
-    match res with
-    (* EOF *)
-    | Either.Left None -> []
-    | Either.Left (Some x) ->
-        Log.debug (fun m ->
-            m "%s" (spf "parsed: %s" (Ast.Program [ x ] |> Ast_js.show_any)));
+        match res with
+        (* EOF *)
+        | Either.Left None -> []
+        | Either.Left (Some x) ->
+            Log.debug (fun m ->
+                m "%s" (spf "parsed: %s" (Ast.Program [ x ] |> Ast_js.show_any)));
 
-        x :: aux tr
-    | Either.Right err_tok ->
-        let max_line = UFile.cat filename |> List.length in
-        (if Hook.get Flag.show_parsing_error then
-           let filelines = UFile.cat_array filename in
-           let cur = tr.Parsing_helpers.current in
-           let line_error = TH.line_of_tok cur in
-           Log.err (fun m ->
-               m "%s"
-                 (Parsing_helpers.show_parse_error_line line_error
-                    (line_start, min max_line (line_error + 10))
-                    filelines)));
-        if Hook.get Flag.error_recovery then (
-          (* todo? try to recover? call 'aux tr'? but then can be really slow*)
-          (* TODO: count a bad line twice? use Hashtbl.length tech instead *)
-          stat.PS.error_line_count <-
-            stat.PS.error_line_count + (max_line - line_start);
-          [])
-        else raise (Parsing_error.Syntax_error (TH.info_of_tok err_tok))
-  in
-  let items =
-    match
-      Time_limit.set_timeout_opt ~sigalrm:true ~name:"Parse_js.parse"
-        opt_timeout (fun () -> aux tr)
+            x :: aux tr
+        | Either.Right err_tok ->
+            let max_line = UFile.cat filename |> List.length in
+            (if Hook.get Flag.show_parsing_error then
+               let filelines = UFile.cat_array filename in
+               let cur = tr.Parsing_helpers.current in
+               let line_error = TH.line_of_tok cur in
+               Log.err (fun m ->
+                   m "%s"
+                     (Parsing_helpers.show_parse_error_line line_error
+                        (line_start, min max_line (line_error + 10))
+                        filelines)));
+            if Hook.get Flag.error_recovery then (
+              (* todo? try to recover? call 'aux tr'? but then can be really slow*)
+              (* TODO: count a bad line twice? use Hashtbl.length tech instead *)
+              stat.PS.error_line_count <-
+                stat.PS.error_line_count + (max_line - line_start);
+              [])
+            else raise (Parsing_error.Syntax_error (TH.info_of_tok err_tok))
+      in
+      (toks, aux tr)
     with
-    | Some res -> res
-    | None ->
+    | Local_timeout ->
         if Hook.get Flag.show_parsing_error then
           Log.err (fun m -> m "TIMEOUT on %s" !!filename);
         stat.PS.error_line_count <- stat.PS.total_line_count;
         stat.PS.have_timeout <- true;
-        []
+        failwith
+          (spf "Parse_js.parse timed out after %gs on %s"
+             (Option.value ~default:0. opt_timeout)
+             !!filename)
   in
   { Parsing_result.ast = items; tokens = toks; stat }
 
