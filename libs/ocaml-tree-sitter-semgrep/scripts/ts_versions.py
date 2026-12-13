@@ -13,6 +13,7 @@
 """Tree-sitter version resolution from upstream-grammars.json."""
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
@@ -62,17 +63,42 @@ def version_for_lang(name: str, lang_dir: Path | None = None) -> str:
         ) from exc
 
 
+def _name_from_tree_sitter_json(json_file: Path) -> str | None:
+    try:
+        data = json.loads(json_file.read_text())
+    except (OSError, ValueError):
+        return None
+    if not isinstance(data, dict):
+        return None
+    grammars = data.get("grammars")
+    if not isinstance(grammars, list):
+        return None
+    # Prefer the grammar rooted at "." so extra test-only sub-grammar entries
+    # in tree-sitter.json do not shadow the wrapper's own grammar name.
+    for entry in grammars:
+        if isinstance(entry, dict) and entry.get("path") in (".", "./"):
+            name = entry.get("name")
+            if isinstance(name, str) and name:
+                return name
+    for entry in grammars:
+        if isinstance(entry, dict):
+            name = entry.get("name")
+            if isinstance(name, str) and name:
+                return name
+    return None
+
+
 def extract_grammar_name(grammar_dir: Path) -> str:
     resolved = grammar_dir.resolve()
-    for rel in ("tree-sitter.json", "src/grammar.json"):
-        json_file = resolved / rel
-        if not json_file.is_file():
-            continue
-        match = JSON_NAME_RE.search(json_file.read_text())
-        if match:
-            name = match.group(1)
-            break
-    else:
+    ts_json = resolved / "tree-sitter.json"
+    name = _name_from_tree_sitter_json(ts_json) if ts_json.is_file() else None
+    if name is None:
+        grammar_json = resolved / "src/grammar.json"
+        if grammar_json.is_file():
+            match = JSON_NAME_RE.search(grammar_json.read_text())
+            if match:
+                name = match.group(1)
+    if name is None:
         name = resolved.name
         for prefix in ("tree-sitter-", "semgrep-"):
             if name.startswith(prefix):
