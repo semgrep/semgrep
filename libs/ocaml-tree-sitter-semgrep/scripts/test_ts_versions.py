@@ -63,6 +63,65 @@ def test_extract_grammar_name_from_tree_sitter_json(tmp_path):
     assert extract_grammar_name(grammar_dir) == "php-only"
 
 
+def test_extract_grammar_name_prefers_dot_entry_in_multi_grammar_config(tmp_path):
+    """Test-only sub-grammars and metadata author names do not shadow '.'."""
+    grammar_dir = tmp_path / "semgrep-ocaml"
+    grammar_dir.mkdir()
+    (grammar_dir / "tree-sitter.json").write_text(
+        json.dumps(
+            {
+                "metadata": {"authors": [{"name": "Semgrep"}]},
+                "grammars": [
+                    {
+                        "name": "ocaml_interface",
+                        "scope": "source.ocaml.interface",
+                        "path": "../tree-sitter-ocaml/grammars/interface",
+                    },
+                    {"name": "ocaml", "scope": "source.ocaml", "path": "."},
+                ],
+            }
+        )
+    )
+    assert extract_grammar_name(grammar_dir) == "ocaml"
+
+
+def test_version_for_grammar_dir_multi_entry_with_colliding_subgrammar(tmp_path):
+    """A test-only sub-grammar whose name is in the registry keeps the wrapper pin."""
+    lang_dir = tmp_path / "lang"
+    lang_dir.mkdir()
+    (lang_dir / "upstream-grammars.json").write_text(
+        json.dumps(
+            {
+                "sub": {
+                    "url": "https://example.com/sub.git",
+                    "commit": "111",
+                    "tree_sitter": "0.22.6",
+                    "regen": ["sub"],
+                },
+                "main": {
+                    "url": "https://example.com/main.git",
+                    "commit": "222",
+                    "tree_sitter": "0.26.11",
+                    "regen": ["main"],
+                },
+            }
+        )
+    )
+    grammar_dir = tmp_path / "semgrep-main"
+    grammar_dir.mkdir()
+    (grammar_dir / "tree-sitter.json").write_text(
+        json.dumps(
+            {
+                "grammars": [
+                    {"name": "sub", "scope": "source.sub", "path": "../upstream/sub"},
+                    {"name": "main", "scope": "source.main", "path": "."},
+                ]
+            }
+        )
+    )
+    assert version_for_grammar_dir(grammar_dir, lang_dir=lang_dir) == "0.26.11"
+
+
 def test_extract_grammar_name_from_directory_basename(tmp_path):
     grammar_dir = tmp_path / "semgrep-scala"
     grammar_dir.mkdir()
