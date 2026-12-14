@@ -19,45 +19,54 @@ Last change in file:
       fix: give a higher lexical precedence to the `*` in `except*`
 ---
 File: semgrep-grammars/src/semgrep-python/grammar.js
-Git repo name: workspace
-Latest commit in repo: 5f91a4faec48440ef02f989f50c1acb83b5822f5
+Git repo name: semgrep
+Latest commit in repo: 917ede2c7bca7bb4004069a7b9a24c27374732c9
 Last change in file:
-  commit 5f91a4faec48440ef02f989f50c1acb83b5822f5
-  Author: semgrep-ci <semgrep-ci[bot]@users.noreply.github.com>
-  Date:   Mon Nov 30 12:27:11 2026 +0000
+  commit 689ab2df3aa972f2274de7f671e7238c8d79d9dc
+  Author: Marc-André Laverdière <marc-andre@semgrep.com>
+  Date:   Fri Sep 11 20:44:29 2026 -0600
   
-      Update tree-sitter grammars: python
+      feat: ots grammar operator (registry, test/regen, check-vendored-ots) (semgrep/semgrep-proprietary#7026)
       
-      Automated grammar update for **python**.
+      ## Summary
       
-      ### python
+      Converts the ocaml-tree-sitter-semgrep submodule into a part of the
+      Semgrep code base.
+      Most files are copied as-is, but some modifications are necessary.
       
-      - Semgrep now parses Python 3.14 template strings (PEP 750) in source files and rule patterns. A t-string pattern can capture interpolated expressions and expressions in nested format specifiers, while distinguishing t-strings from f-strings and plain strings.
-      - Python's tree-sitter fallback now parses unparenthesized exception type lists in `except` and `except*` (PEP 758). Semgrep can therefore scan files and match rules that combine those handlers with syntax requiring tree-sitter, such as a `type` alias.
-      - Python rule patterns can now specify a `try` body without listing its handlers. The regression pattern matches both ordinary and starred handlers, but does not match a `try` with an unmatched `finally` branch.
+      ## Details
       
-      Pin: `c5fca1a1` → [`293fdc02`](https://github.com/tree-sitter/tree-sitter-python/tree/293fdc02038ee2bf0e2e206711b69c90ac0d413f) (**v0.25.0**)
+      1. Registry: we no longer include and pin upstream grammars as
+      .gitmodules because that creates large checkouts for a part of code
+      that's not needed in the build. Instead, we have a registry
+      (`upstream-grammars.json`) and a command-line utility for querying it
+      (`grammar_registry.py`). Relevant scripts now use the registry CLI.
       
-      Parser and CST files are regenerated; vendored grammar sources are copied from the selected upstream revisions.
+      2. Integrity check: we check the integrity of what's copied using
+      `scripts/check-vendored-ots`. That script also lists the exclusions -
+      files that were not needed in the new repo or needed to be updated along
+      the way.
       
-      --- Text above this line is public. Place SENSITIVE info below! ---
+      3. CI updates:
       
-      Test plan:
+      * `ots_is_submodule=false` now set, and increased conformity with the
+      rest of the repo for pinning and caching
+      * Improved dependencies caching for grammar tests, which were otherwise
+      flaky due to too many jobs hitting OPAM at once.
       
-      - Grammar corpus and standalone CST checks.
-      - Full build and OSS + Pro regression validation.
+      5. Script updates: besides what is mentioned in 1., we also ensured that
+      all relevant scripts are in `OSS/lib/ocaml-tree-sitter-semgrep/scripts`
       
-      PR checklist:
-      - [ ] Documentation is up-to-date
-      - [ ] An entry was added to [changelog.d](https://semgrep.dev/docs/contributing/contributing-code/#adding-a-changelog-entry) for user-facing changes, and to [CLI notes](https://golinks.io/cli-notes) for customer support (if needed)
-      - [ ] Change has no security implications (otherwise, ping security team)
-      - [ ] Change does not log any sensitive information to the INFO, WARNING, or ERROR log levels (e.g. tokens, analyzed source code)
+      6. Intentional omissions and removal:
       
-      See [go/saf-pr](http://go/saf-pr) for a guide on our code review process
+      * Nothing related to update automation. This will be included in a
+      future PR.
+      * Removed temporary CI workflows that are no longer needed after the
+      integration of the semgrep-LANG submodules.
       
-      Verification details:
+      ## Test plan
       
-      - Semgrep now parses Python 3.14 template strings (PEP 750) in source files and rule patterns. A t-string pattern can capture interpolated expressions and expressions in nested format specifiers, while distinguishing t-strings from f-strings and plain strings. Before: At the previous pin, Python target parsing reported syntax errors on t-strings, and the t-string regression rule was rejected before scanning. The same rule now produces two findings with the expected argument and format-width captures. Evidence: `OSS/tests/parsing/python/t_strings.py`, `OSS/tests/parsing/python/t_strings.ast.expect`, `OSS/tests/patterns/python/t_strings.sgrep`, `OSS/tests/patterns/python/t_strings.py`
-      - Python's tree-sitter fallback now parses unparenthesized exception type lists in `except` and `except*` (PEP 758). Semgrep can therefore scan files and match rules that combine those handlers with syntax requiring tree-sitter, such as a `type` alias. Before: The primary Python parser already handled the tested exception lists on their own, but the old tree-sitter fallback rejected the tested three-type lists. The rule combining a starred list and a type alias failed to parse before; it now finds the matching handler and skips the handler with a different middle exception type. Evidence: `OSS/tests/parsing/python/pep758_except.py`, `OSS/tests/parsing/python/pep758_except.ast.expect`, `OSS/tests/patterns/python/pep758_except_tree_sitter.sgrep`, `OSS/tests/patterns/python/pep758_except_tree_sitter.py`
-      - Python rule patterns can now specify a `try` body without listing its handlers. The regression pattern matches both ordinary and starred handlers, but does not match a `try` with an unmatched `finally` branch. Before: Both Python pattern parsers rejected the body-only `try` rule at the previous pin. The updated fallback accepts the rule, which now produces exactly the two expected findings. Evidence: `OSS/tests/patterns/python/try_body_only.sgrep`, `OSS/tests/patterns/python/try_body_only.py`
+      - [x] CI tests passing
+      
+      synced from Pro f8e6c96e50156031e3e7552477ae914e25506fba
 ---

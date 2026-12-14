@@ -21,12 +21,54 @@ Last change in file:
       chore: generate and sync from 4381c54d97db1e253ff1b5296f02499df32c513f
 ---
 File: semgrep-grammars/src/semgrep-scala/grammar.js
-Git repo name: workspace
-Latest commit in repo: e48b96eee30f0c4ec1a1142408c8eff6e002422d
+Git repo name: semgrep
+Latest commit in repo: 917ede2c7bca7bb4004069a7b9a24c27374732c9
 Last change in file:
-  commit 4cb51f1dc753d38a0bee41000215a1bec8290c3b
+  commit 689ab2df3aa972f2274de7f671e7238c8d79d9dc
   Author: Marc-André Laverdière <marc-andre@semgrep.com>
-  Date:   Tue Oct 27 16:05:52 2026 -0600
+  Date:   Fri Sep 11 20:44:29 2026 -0600
   
-      test: record consecutive Scala guards as known parse failures
+      feat: ots grammar operator (registry, test/regen, check-vendored-ots) (semgrep/semgrep-proprietary#7026)
+      
+      ## Summary
+      
+      Converts the ocaml-tree-sitter-semgrep submodule into a part of the
+      Semgrep code base.
+      Most files are copied as-is, but some modifications are necessary.
+      
+      ## Details
+      
+      1. Registry: we no longer include and pin upstream grammars as
+      .gitmodules because that creates large checkouts for a part of code
+      that's not needed in the build. Instead, we have a registry
+      (`upstream-grammars.json`) and a command-line utility for querying it
+      (`grammar_registry.py`). Relevant scripts now use the registry CLI.
+      
+      2. Integrity check: we check the integrity of what's copied using
+      `scripts/check-vendored-ots`. That script also lists the exclusions -
+      files that were not needed in the new repo or needed to be updated along
+      the way.
+      
+      3. CI updates:
+      
+      * `ots_is_submodule=false` now set, and increased conformity with the
+      rest of the repo for pinning and caching
+      * Improved dependencies caching for grammar tests, which were otherwise
+      flaky due to too many jobs hitting OPAM at once.
+      
+      5. Script updates: besides what is mentioned in 1., we also ensured that
+      all relevant scripts are in `OSS/lib/ocaml-tree-sitter-semgrep/scripts`
+      
+      6. Intentional omissions and removal:
+      
+      * Nothing related to update automation. This will be included in a
+      future PR.
+      * Removed temporary CI workflows that are no longer needed after the
+      integration of the semgrep-LANG submodules.
+      
+      ## Test plan
+      
+      - [x] CI tests passing
+      
+      synced from Pro f8e6c96e50156031e3e7552477ae914e25506fba
 ---
