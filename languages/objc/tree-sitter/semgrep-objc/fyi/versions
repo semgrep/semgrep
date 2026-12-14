@@ -19,14 +19,14 @@ Last change in file:
       feat: upgrade tree-sitter-c, reduce state count
 ---
 File: semgrep-grammars/src/semgrep-objc/grammar.js
-Git repo name: workspace
-Latest commit in repo: 9bfe5ba661dfe9e2665aa5ef8d46e1e930903100
+Git repo name: semgrep
+Latest commit in repo: 917ede2c7bca7bb4004069a7b9a24c27374732c9
 Last change in file:
-  commit ae0c769435b9c02b4fc1da5749f633b34834bf01
-  Author: semgrep-ci[bot] <106279034+semgrep-ci[bot]@users.noreply.github.com>
+  commit 11293a7b7e275341e85a3291b38952e910973ba8
+  Author: Corey Gagnon <gagnon.corey@gmail.com>
   Date:   Thu Oct 15 15:30:38 2026 -0600
   
-      feat: add Objective-C language support (objc) (#7246)
+      feat: add Objective-C language support (objc) (semgrep/semgrep-proprietary#7246)
       
       # Add Objective-C language support (objc)
       
@@ -107,24 +107,5 @@ Last change in file:
       
       Test plan:
       
-      --- Text above this line is public. Place SENSITIVE info below! ---
-      
-      PR checklist:
-      - [x] Documentation is up-to-date
-      - [x] An entry was added to
-      [changelog.d](https://semgrep.dev/docs/contributing/contributing-code/#adding-a-changelog-entry)
-      for user-facing changes, and to [CLI
-      notes](https://golinks.io/cli-notes) for customer support (if needed)
-      - [x] Change has no security implications (otherwise, ping security
-      team)
-      - [x] Change does not log any sensitive information to the INFO,
-      WARNING, or ERROR log levels (e.g. tokens, analyzed source code)
-      
-      See [go/saf-pr](http://go/saf-pr) for a guide on our code review process
-      
-      ---------
-      
-      Co-authored-by: Corey Gagnon <gagnon.corey@gmail.com>
-      Co-authored-by: Cursor Agent <cursoragent@cursor.com>
-      Co-authored-by: Marc-André Laverdière <malaverdiere@users.noreply.github.com>
+      synced from Pro ae0c769435b9c02b4fc1da5749f633b34834bf01
 ---
