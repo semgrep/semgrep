@@ -162,7 +162,8 @@ let create ?split_from_parent default =
 let get { key; _ } = Domain.DLS.get key
 
 let with_hook_set { key; can_unscoped_set } v f =
-  Atomic.set can_unscoped_set false;
+  (* Avoid cross-domain cache-line bouncing once unscoped writes are disabled. *)
+  if Atomic.get can_unscoped_set then Atomic.set can_unscoped_set false;
   let old = Domain.DLS.get key in
   Domain.DLS.set key v;
   Utils.protect ~finally:(fun _ -> Domain.DLS.set key old) f
