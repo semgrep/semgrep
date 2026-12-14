@@ -59,6 +59,11 @@ let seq1 = function
 
 let topseqexpr v1 = mki (TopExpr (seq1 v1))
 
+let mk_tyvar q (s, t) =
+  if Hook.get Flag_parsing.sgrep_mode && String.starts_with ~prefix:"$" s then
+    (s, t)
+  else ("'" ^ s, Tok.combine_toks q [ t ])
+
 %}
 (*************************************************************************)
 (* Tokens *)
@@ -451,7 +456,7 @@ name_tag: "`" ident   { $1, $2 }
 (* Labels (olabl labels) *)
 (*----------------------------*)
 
-label_var: TLowerIdent    { }
+label_var: TLowerIdent    { $1 }
 
 (* for label arguments like ~x or ?x *)
 label_ident: TLowerIdent   { $1 }
@@ -583,9 +588,13 @@ expr:
 
  (* local open *)
  | Tlet Topen mod_longident Tin seq_expr
-     { ExprTodo (("LocalOpen",$1), $5) }
+     { LetOpen ($1, $3, $4, seq1 $5) }
  | Tlet Tmodule TUpperIdent module_binding Tin seq_expr
-     { ExprTodo (("LocalModule", $1), $6) }
+     { match $4 with
+       | None -> ExprTodo (("LocalModule", $1), $6)
+       | Some (_eq, mbody) ->
+           let decl = { i = Module ($2, { mname = $3; mbody }); iattrs = [] } in
+           LetLocal ($1, decl, seq1 $6) }
 
  (* TODO: very partial support for monadic let *)
  | LETOP list_and(let_binding) Tin seq_expr { LetIn (snd $1, None, $2,seq1 $4)}
@@ -662,9 +671,11 @@ simple_expr:
  (* misc *)
  | "(" seq_expr type_constraint ")"
      { TypedExpr (seq1 $2, fst $3, snd $3)  }
+ | "(" seq_expr ":" core_type_no_attr ":>" core_type_no_attr ")"
+     { TypedExpr (TypedExpr (seq1 $2, $3, $4), $5, $6) }
  (* scoped open, 3.12 *)
  | mod_longident "." "(" seq_expr ")"
-     { ExprTodo (("LocalOpen", $2), $4) }
+     { LocalOpen ($1, $2, seq1 $4) }
  (* sgrep-ext: *)
  | "..."              { Ellipsis $1 }
  | "<..." expr "...>" { DeepEllipsis ($1, $2, $3) }
@@ -774,7 +785,7 @@ pattern:
  | Tlazy simple_pattern { PatTodo(("Lazy", $1), [$2]) }
 
 
-simple_pattern:
+simple_pattern_no_paren:
  | val_ident %prec below_EQUAL      { PatVar ($1) }
  | constr_longident
      { match $1 with
@@ -790,9 +801,6 @@ simple_pattern:
  | "[|" list_sep_term(pattern, ";")? "|]"
     { PatTodo (("ArrayLiteral",$1), optlist_to_list $2) }
 
- (* note that let (x:...) a =  will trigger this rule *)
- | "(" pattern ":" core_type_no_attr ")"               { PatTyped ($2, $3, $4)}
-
  (* extensions *)
  (* name tag extension *)
  | name_tag                    { PatPolyVariant ($1, None) }
@@ -800,13 +808,25 @@ simple_pattern:
  | TChar ".." TChar            { PatTodo (("Range", $2), []) }
  (* scoped open for pattern *)
  | mod_longident "." "(" pattern ")"
-     { PatTodo (("LocalOpen", $2), [$4]) }
- (* first-class modules *)
- | "(" Tmodule TUpperIdent ":" module_type ")"
-     { PatTodo (("Module", $2), []) }
+     { match $4 with
+       | PatVar (s, _)
+         when not
+                (Hook.get Flag_parsing.sgrep_mode
+                && String.starts_with ~prefix:"$" s) ->
+           $4
+       | _ ->
+           let xs, x = $1 in
+           PatLocalOpen (xs @ [ x ], $2, $4) }
  (* sgrep-ext: *)
  | "..."              { PatEllipsis $1 }
 
+simple_pattern:
+ | simple_pattern_no_paren { $1 }
+ (* note that let (x:...) a =  will trigger this rule *)
+ | "(" pattern ":" core_type_no_attr ")"               { PatTyped ($2, $3, $4)}
+ (* first-class modules *)
+ | "(" Tmodule TUpperIdent ":" module_type ")"
+     { PatTodo (("Module", $2), []) }
  | "(" pattern ")"
      { match $2 with
        | PatTuple (_, xs, _) -> PatTuple ($1, xs, $3)
@@ -890,7 +910,7 @@ type_parameters:
  | type_parameter                      { Some (Tok.unsafe_fake_bracket [$1]) }
  | "(" list_sep(type_parameter, ",") ")" { Some ($1, $2, $3) }
 
-type_parameter: ioption(type_variance) "'" ident   { TyParam $3 }
+type_parameter: ioption(type_variance) "'" ident   { TyParam (mk_tyvar $2 $3) }
 
 (* old: list_sep_term(label_declaration, ";") but accept attr after ; *)
 label_declarations:
@@ -966,7 +986,7 @@ simple_core_type2:
  | "..."              { TyEllipsis $1 }
 
 type_variable:
- | "'" ident          { TyVar $2 }
+ | "'" ident          { TyVar (mk_tyvar $1 $2) }
  | "_"                { TyAny $1 }
 
 polymorphic_variant_type:
@@ -988,12 +1008,22 @@ polymorphic_variant_type:
 poly_type: poly_type_no_attr { $1 }
 
 poly_type_no_attr:
- | type_parameter+ "." core_type_no_attr { TyTodo(("Poly",$2), [$3]) }
- | abstract_type "." core_type_no_attr   { TyTodo(("Poly", $2), [$3]) }
+ | type_parameter+ "." core_type_no_attr
+     { let vars =
+         List.map
+           (function
+             | TyParam id -> TyVar id
+             | _ -> assert false)
+           $1
+       in
+       TyTodo (("Forall", $2), vars @ [ $3 ]) }
+ | abstract_type "." core_type_no_attr
+     { let _t, ids = $1 in
+       let vars = List.map (fun id -> TyVar id) ids in
+       TyTodo (("LocallyAbstract", $2), vars @ [ $3 ]) }
  | core_type_no_attr { $1 }
 
-(* TODOAST *)
-abstract_type: Ttype TLowerIdent+ { }
+abstract_type: Ttype TLowerIdent+ { $1, $2 }
 
 row_field:
  | tag_field                                   { $1 }
@@ -1052,24 +1082,44 @@ labeled_simple_pattern:
 
 opt_default:
  | (*empty*)               { None  }
- | "=" seq_expr            { Some ($1, $2) }
+ | "=" seq_expr            { Some (seq1 $2) }
 
 (*----------------------------*)
 (* Labels *)
 (*----------------------------*)
 
 label_pattern:
-  | "~" label_var                                 { ParamTodo ("Label", $1) }
+  | "~" label_var
+      { ParamLabeled ((LabelRequired $1, $2), PatVar $2, None) }
   (* ex: let x ~foo:a *)
-  | TLabelDecl simple_pattern                     { ParamTodo ("Label", snd $1) }
-  | TOptLabelDecl simple_expr                     { ParamTodo ("Label", snd $1) }
-  | "~" "(" label_let_pattern ")"                 { ParamTodo ("LabelParen", $1) }
-  | "?" "(" label_let_pattern opt_default ")"     { ParamTodo ("LabelParen", $1) }
-  | "?" label_var                                 { ParamTodo ("Label", $1) }
+  | TLabelDecl simple_pattern_no_paren
+      { ParamLabeled ((LabelRequired (snd $1), $1), $2, None) }
+  | TLabelDecl "(" Tmodule TUpperIdent ":" module_type ")"
+      { ParamLabeled ((LabelRequired (snd $1), $1), PatTodo (("Package", $2), []), None) }
+  | TLabelDecl "(" pattern ")"
+      { ParamLabeled ((LabelRequired (snd $1), $1), $3, None) }
+  | TLabelDecl "(" pattern ":" poly_type_no_attr ")"
+      { ParamLabeled ((LabelRequired (snd $1), $1), PatTyped ($3, $4, $5), None) }
+  | TOptLabelDecl simple_pattern_no_paren
+      { ParamLabeled ((LabelOptional (snd $1), $1), $2, None) }
+  | TOptLabelDecl "(" Tmodule TUpperIdent ":" module_type ")"
+      { ParamLabeled ((LabelOptional (snd $1), $1), PatTodo (("Package", $2), []), None) }
+  | TOptLabelDecl "(" pattern opt_default ")"
+      { ParamLabeled ((LabelOptional (snd $1), $1), $3, $4) }
+  | TOptLabelDecl "(" pattern ":" poly_type_no_attr opt_default ")"
+      { ParamLabeled ((LabelOptional (snd $1), $1), PatTyped ($3, $4, $5), $6) }
+  | "~" "(" label_let_pattern ")"
+      { let id, pat = $3 in
+        ParamLabeled ((LabelRequired $1, id), pat, None) }
+  | "?" "(" label_let_pattern opt_default ")"
+      { let id, pat = $3 in
+        ParamLabeled ((LabelOptional $1, id), pat, $4) }
+  | "?" label_var
+      { ParamLabeled ((LabelOptional $1, $2), PatVar $2, None) }
 
 label_let_pattern:
- | label_var                { }
- | label_var ":" core_type_no_attr  { }
+ | label_var                        { ($1, PatVar $1) }
+ | label_var ":" poly_type_no_attr  { ($1, PatTyped (PatVar $1, $2, $3)) }
 
 (*************************************************************************)
 (* Classes *)

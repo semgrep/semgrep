@@ -1,0 +1,1 @@
+external $F : int -> int = "caml_foo"

@@ -1,0 +1,150 @@
+[{ s =
+   (DefStmt
+      ({ name =
+         (EN
+            (Id (("primitive", _),
+               { id_resolved = ref (None);
+                 id_resolved_alternatives = ref ([]); id_type = ref (None);
+                 id_svalue = ref (Unknown); id_flags = ref (0);
+                 id_info_id = _ }
+               )));
+         attrs =
+         [(KeywordAttr (Extern, _));
+           (OtherAttribute (("ExternalPrimitive", _),
+              [(E
+                  { e = (L (String (_, ("c_primitive", _), _))); e_id = 0;
+                    e_range = None; is_implicit_return = false;
+                    facts = <opaque> })
+                ]
+              ));
+           (OtherAttribute (("ExternalPrimitive", _),
+              [(E
+                  { e = (L (String (_, ("native_primitive", _), _)));
+                    e_id = 0; e_range = None; is_implicit_return = false;
+                    facts = <opaque> })
+                ]
+              ))
+           ];
+         tparams = None },
+       (Signature
+          { sig_tok = _;
+            sig_type =
+            { t =
+              (TyFun (
+                 [(Param
+                     { pname = None;
+                       ptype =
+                       (Some { t =
+                               (TyN
+                                  (Id (("int", _),
+                                     { id_resolved = ref (None);
+                                       id_resolved_alternatives = ref ([]);
+                                       id_type = ref (None);
+                                       id_svalue = ref (Unknown);
+                                       id_flags = ref (0); id_info_id = _ }
+                                     )));
+                               t_attrs = [] });
+                       pdefault = None; pattrs = [];
+                       pinfo =
+                       { id_resolved = ref ((Some (Parameter, _)));
+                         id_resolved_alternatives = ref ([]);
+                         id_type = ref (None); id_svalue = ref (Unknown);
+                         id_flags = ref (0); id_info_id = _ }
+                       })
+                   ],
+                 { t =
+                   (TyN
+                      (Id (("int", _),
+                         { id_resolved = ref (None);
+                           id_resolved_alternatives = ref ([]);
+                           id_type = ref (None); id_svalue = ref (Unknown);
+                           id_flags = ref (0); id_info_id = _ }
+                         )));
+                   t_attrs = [] }
+                 ));
+              t_attrs = [] }
+            })));
+   s_range = None };
+  { s =
+    (DefStmt
+       ({ name =
+          (EN
+             (Id (("no_name", _),
+                { id_resolved = ref (None);
+                  id_resolved_alternatives = ref ([]); id_type = ref (None);
+                  id_svalue = ref (Unknown); id_flags = ref (0);
+                  id_info_id = _ }
+                )));
+          attrs =
+          [(KeywordAttr (Extern, _));
+            (OtherAttribute (("ExternalPrimitive", _),
+               [(E
+                   { e = (L (String (_, ("", _), _))); e_id = 0;
+                     e_range = None; is_implicit_return = false;
+                     facts = <opaque> })
+                 ]
+               ))
+            ];
+          tparams = None },
+        (Signature
+           { sig_tok = _;
+             sig_type =
+             { t =
+               (TyFun (
+                  [(Param
+                      { pname = None;
+                        ptype =
+                        (Some { t =
+                                (TyN
+                                   (Id (("unit", _),
+                                      { id_resolved = ref (None);
+                                        id_resolved_alternatives = ref ([]);
+                                        id_type = ref (None);
+                                        id_svalue = ref (Unknown);
+                                        id_flags = ref (0); id_info_id = _ }
+                                      )));
+                                t_attrs = [] });
+                        pdefault = None; pattrs = [];
+                        pinfo =
+                        { id_resolved = ref ((Some (Parameter, _)));
+                          id_resolved_alternatives = ref ([]);
+                          id_type = ref (None); id_svalue = ref (Unknown);
+                          id_flags = ref (0); id_info_id = _ }
+                        })
+                    ],
+                  { t =
+                    (TyN
+                       (Id (("unit", _),
+                          { id_resolved = ref (None);
+                            id_resolved_alternatives = ref ([]);
+                            id_type = ref (None); id_svalue = ref (Unknown);
+                            id_flags = ref (0); id_info_id = _ }
+                          )));
+                    t_attrs = [] }
+                  ));
+               t_attrs = [] }
+             })));
+    s_range = None };
+  { s =
+    (DefStmt
+       ({ name =
+          (EN
+             (Id (("foreign_word", _),
+                { id_resolved = ref (None);
+                  id_resolved_alternatives = ref ([]); id_type = ref (None);
+                  id_svalue = ref (Unknown); id_flags = ref (0);
+                  id_info_id = _ }
+                )));
+          attrs = []; tparams = None },
+        (TypeDef
+           { tbody =
+             (OtherTypeKind (("ExternalType", _),
+                [(E
+                    { e = (L (String (_, ("word", _), _))); e_id = 0;
+                      e_range = None; is_implicit_return = false;
+                      facts = <opaque> })
+                  ]
+                ))
+             })));
+    s_range = None }
+  ]

@@ -1,0 +1,281 @@
+[{ s =
+   (DefStmt
+      ({ name =
+         (EN
+            (Id (("synonym", _),
+               { id_resolved = ref (None);
+                 id_resolved_alternatives = ref ([]); id_type = ref (None);
+                 id_svalue = ref (Unknown); id_flags = ref (0);
+                 id_info_id = _ }
+               )));
+         attrs = []; tparams = None },
+       (TypeDef
+          { tbody =
+            (AliasType
+               { t =
+                 (TyN
+                    (IdQualified
+                       { name_last = (("t", _), None);
+                         name_middle = (Some (QDots [(("M", _), None)]));
+                         name_top = None;
+                         name_info =
+                         { id_resolved = ref (None);
+                           id_resolved_alternatives = ref ([]);
+                           id_type = ref (None); id_svalue = ref (Unknown);
+                           id_flags = ref (0); id_info_id = _ }
+                         }));
+                 t_attrs = [] })
+            })));
+   s_range = None };
+  { s =
+    (DefStmt
+       ({ name =
+          (EN
+             (Id (("variant", _),
+                { id_resolved = ref (None);
+                  id_resolved_alternatives = ref ([]); id_type = ref (None);
+                  id_svalue = ref (Unknown); id_flags = ref (0);
+                  id_info_id = _ }
+                )));
+          attrs =
+          [(OtherAttribute (("Manifest", _),
+              [(T
+                  { t =
+                    (TyN
+                       (IdQualified
+                          { name_last = (("variant", _), None);
+                            name_middle = (Some (QDots [(("M", _), None)]));
+                            name_top = None;
+                            name_info =
+                            { id_resolved = ref (None);
+                              id_resolved_alternatives = ref ([]);
+                              id_type = ref (None);
+                              id_svalue = ref (Unknown); id_flags = ref (0);
+                              id_info_id = _ }
+                            }));
+                    t_attrs = [] })
+                ]
+              ))
+            ];
+          tparams = None },
+        (TypeDef
+           { tbody =
+             (OrType
+                [(OrConstructor (("A", _),
+                    [{ t =
+                       (TyN
+                          (Id (("int", _),
+                             { id_resolved = ref (None);
+                               id_resolved_alternatives = ref ([]);
+                               id_type = ref (None);
+                               id_svalue = ref (Unknown); id_flags = ref (0);
+                               id_info_id = _ }
+                             )));
+                       t_attrs = [] }
+                      ]
+                    ));
+                  (OrConstructor (("B", _), []))])
+             })));
+    s_range = None };
+  { s =
+    (DefStmt
+       ({ name =
+          (EN
+             (Id (("record", _),
+                { id_resolved = ref (None);
+                  id_resolved_alternatives = ref ([]); id_type = ref (None);
+                  id_svalue = ref (Unknown); id_flags = ref (0);
+                  id_info_id = _ }
+                )));
+          attrs =
+          [(OtherAttribute (("Manifest", _),
+              [(T
+                  { t =
+                    (TyN
+                       (IdQualified
+                          { name_last = (("record", _), None);
+                            name_middle = (Some (QDots [(("M", _), None)]));
+                            name_top = None;
+                            name_info =
+                            { id_resolved = ref (None);
+                              id_resolved_alternatives = ref ([]);
+                              id_type = ref (None);
+                              id_svalue = ref (Unknown); id_flags = ref (0);
+                              id_info_id = _ }
+                            }));
+                    t_attrs = [] })
+                ]
+              ))
+            ];
+          tparams = None },
+        (TypeDef
+           { tbody =
+             (AndType
+                (_,
+                 [(F
+                     { s =
+                       (DefStmt
+                          ({ name =
+                             (EN
+                                (Id (("value", _),
+                                   { id_resolved = ref (None);
+                                     id_resolved_alternatives = ref ([]);
+                                     id_type = ref (None);
+                                     id_svalue = ref (Unknown);
+                                     id_flags = ref (0); id_info_id = _ }
+                                   )));
+                             attrs = [(KeywordAttr (Mutable, _))];
+                             tparams = None },
+                           (FieldDefColon
+                              { vinit = None;
+                                vtype =
+                                (Some { t =
+                                        (TyN
+                                           (Id (("int", _),
+                                              { id_resolved = ref (None);
+                                                id_resolved_alternatives =
+                                                ref ([]);
+                                                id_type = ref (None);
+                                                id_svalue = ref (Unknown);
+                                                id_flags = ref (0);
+                                                id_info_id = _ }
+                                              )));
+                                        t_attrs = [] });
+                                vtok = None })));
+                       s_range = None })
+                   ],
+                 _))
+             })));
+    s_range = None };
+  { s =
+    (DefStmt
+       ({ name =
+          (EN
+             (Id (("extension", _),
+                { id_resolved = ref (None);
+                  id_resolved_alternatives = ref ([]); id_type = ref (None);
+                  id_svalue = ref (Unknown); id_flags = ref (0);
+                  id_info_id = _ }
+                )));
+          attrs =
+          [(OtherAttribute (("Manifest", _),
+              [(T
+                  { t =
+                    (TyN
+                       (IdQualified
+                          { name_last = (("extension", _), None);
+                            name_middle = (Some (QDots [(("M", _), None)]));
+                            name_top = None;
+                            name_info =
+                            { id_resolved = ref (None);
+                              id_resolved_alternatives = ref ([]);
+                              id_type = ref (None);
+                              id_svalue = ref (Unknown); id_flags = ref (0);
+                              id_info_id = _ }
+                            }));
+                    t_attrs = [] })
+                ]
+              ))
+            ];
+          tparams = None },
+        (TypeDef { tbody = (OtherTypeKind (("ExtensibleType", _), [])) })));
+    s_range = None };
+  { s =
+    (DefStmt
+       ({ name =
+          (EN
+             (Id (("extensible", _),
+                { id_resolved = ref (None);
+                  id_resolved_alternatives = ref ([]); id_type = ref (None);
+                  id_svalue = ref (Unknown); id_flags = ref (0);
+                  id_info_id = _ }
+                )));
+          attrs = []; tparams = None },
+        (TypeDef { tbody = (OtherTypeKind (("ExtensibleType", _), [])) })));
+    s_range = None };
+  { s =
+    (DefStmt
+       ({ name =
+          (EN
+             (Id (("package", _),
+                { id_resolved = ref (None);
+                  id_resolved_alternatives = ref ([]); id_type = ref (None);
+                  id_svalue = ref (Unknown); id_flags = ref (0);
+                  id_info_id = _ }
+                )));
+          attrs = []; tparams = None },
+        (TypeDef
+           { tbody =
+             (AliasType
+                { t =
+                  (OtherType (("NamedPackage", _),
+                     [(I ("Scope", _));
+                       (Name
+                          (Id (("S", _),
+                             { id_resolved = ref (None);
+                               id_resolved_alternatives = ref ([]);
+                               id_type = ref (None);
+                               id_svalue = ref (Unknown); id_flags = ref (0);
+                               id_info_id = _ }
+                             )));
+                       (T
+                          { t =
+                            (TyN
+                               (Id (("value", _),
+                                  { id_resolved = ref (None);
+                                    id_resolved_alternatives = ref ([]);
+                                    id_type = ref (None);
+                                    id_svalue = ref (Unknown);
+                                    id_flags = ref (0); id_info_id = _ }
+                                  )));
+                            t_attrs = [] });
+                       (T
+                          { t =
+                            (TyN
+                               (Id (("int", _),
+                                  { id_resolved = ref (None);
+                                    id_resolved_alternatives = ref ([]);
+                                    id_type = ref (None);
+                                    id_svalue = ref (Unknown);
+                                    id_flags = ref (0); id_info_id = _ }
+                                  )));
+                            t_attrs = [] })
+                       ]
+                     ));
+                  t_attrs = [] })
+             })));
+    s_range = None };
+  { s =
+    (OtherStmt (OS_Todo,
+       [(TodoK ("ModuleType", _)); (I ("Refined", _));
+         (Name
+            (Id (("S", _),
+               { id_resolved = ref (None);
+                 id_resolved_alternatives = ref ([]); id_type = ref (None);
+                 id_svalue = ref (Unknown); id_flags = ref (0);
+                 id_info_id = _ }
+               )));
+         (T
+            { t =
+              (TyN
+                 (Id (("value", _),
+                    { id_resolved = ref (None);
+                      id_resolved_alternatives = ref ([]);
+                      id_type = ref (None); id_svalue = ref (Unknown);
+                      id_flags = ref (0); id_info_id = _ }
+                    )));
+              t_attrs = [] });
+         (T
+            { t =
+              (TyN
+                 (Id (("int", _),
+                    { id_resolved = ref (None);
+                      id_resolved_alternatives = ref ([]);
+                      id_type = ref (None); id_svalue = ref (Unknown);
+                      id_flags = ref (0); id_info_id = _ }
+                    )));
+              t_attrs = [] })
+         ]
+       ));
+    s_range = None }
+  ]
