@@ -34,61 +34,91 @@ Last change in file:
 ---
 File: semgrep-grammars/src/semgrep-c-sharp/grammar.js
 Git repo name: semgrep
-Latest commit in repo: 12cadb5c53af8c864945f927bda1e57fbd20f62c
+Latest commit in repo: 80cc51979032c8ede2f92b5db80b5816b6563db2
 Last change in file:
-  commit 12cadb5c53af8c864945f927bda1e57fbd20f62c
+  commit bdf589b817e6690324dd6cef26bd847d494d1924
   Author: Alexandre Laroche <larochealexandre@hotmail.com>
-  Date:   Fri Nov 27 18:34:07 2026 -0500
+  Date:   Thu Dec 3 10:35:22 2026 -0600
   
-      fix(csharp): address review of the v0.24.0 grammar bump
+      feat(csharp): bump tree-sitter-c-sharp to v0.24.0 for C# 14 support (semgrep/semgrep-proprietary#7663)
       
-      Parser (Parse_csharp_tree_sitter.ml):
-      - Preprocessor conditionals keep every #if/#elif/#else branch at all
-        sites. Statement- and member-level branches are spliced into the
-        enclosing list (so sequences match across them); a multi-branch #if
-        expression becomes OtherExpr ("PreprocIf", branches); the `else` after
-        #endif attaches to the innermost `if` of an `else if` chain.
-      - A file whose last line is a directive without a final newline parses
-        (a newline is appended, as for Dockerfile).
-      - Primary constructors: class, struct and record parameters stay in
-        cparams only (no synthetic public fields); `: Base(args)` arguments
-        are kept in cextends. Parameter modifiers (this/ref/out/in/scoped/
-        readonly) are kept as keyword attributes.
-      - Patterns: type name of `Dog(var x) d` (PatTyped), property clauses as
-        PatRecord, designations of parenthesized/list patterns, named
-        positional subpatterns (PatKeyVal), `or` as PatDisj, `not`/`and`/
-        relational patterns with their operands, type patterns as PatType,
-        `o is Foo` as a type test whichever way it parses, constant `case`
-        labels as CaseEqualExpr, catch filters as CatchPattern (PatWhen ...).
-      - C# 14 file-based app directives (`#:package Name@1.0`, ...) become
-        `Pragma (kind, [name; value])`, also inside a type or a top-level #if;
-        in a pattern, `#:package $P` matches any version. `#!` is a Shebang
-        directive. Extension blocks are named `extension`, not after their
-        receiver. Collection spread is Call(Special Spread). Element and
-        conditional access callees are no longer placeholders.
+      <!-- CURSOR_AGENT_PR_BODY_BEGIN -->
+      ## Summary
       
-      Grammar (semgrep-c-sharp wrapper, parser regenerated):
-      - `#:` directives are top-level items / type members instead of extras.
-      - Enum members inside #if accept commas anywhere.
-      - Pattern syntax: `$...X` in collections, `...` in list patterns and
-        extension blocks, standalone `extension($T $X) { ... }` (with
-        `extension` still usable as an identifier) and lone `case P: ...`
-        (Partial PartialSwitchCase).
-      - Upstream rules are extended through checked helpers (withBranchContent,
-        addToChoicesWith) that fail loudly if upstream changes shape.
+      - Bumps the C# tree-sitter grammar to [tree-sitter-c-sharp
+      v0.24.0](https://github.com/tree-sitter/tree-sitter-c-sharp/releases/tag/v0.24.0)
+      (`d4bbe18`), which adds C# 14 language support — extension declarations,
+      partial events/constructors, field-backed properties,
+      compound-assignment operator overloads, simple-lambda parameter
+      modifiers, null-conditional assignment, raw string literals, and `#:`
+      file-based app directives — plus broader `#if` handling.
+      - Includes the `Pragma` `...` matcher so `#:package $P` matches a
+      directive with or without a version, and `#:package $P@$V` matches only
+      a versioned one (`tests/rules/csharp_file_based_directives.*`).
+      - Updates the in-tree grammar setup: pins `c-sharp` in
+      `libs/ocaml-tree-sitter-semgrep/lang/upstream-grammars.json`, ports the
+      `semgrep-c-sharp` wrapper to the new grammar (public
+      `expression`/`declaration`/`type` rules, wider `escape_sequence`,
+      typed-metavariable dynamic precedence, updated corpus), and regenerates
+      `languages/csharp/tree-sitter/semgrep-c-sharp` with `make
+      regen-grammar-c-sharp` (tree-sitter 0.26.11, as on `develop`).
+      - Adapts `languages/csharp/generic/Parse_csharp_tree_sitter.ml` to the
+      reshaped CST.
+      - Threads C# 12 primary-constructor parameters into
+      class/interface/struct `cparams` and replaces the legacy `Pre_resolved`
+      polyvariant with a structural 3-tuple split (`type_params`, `base_list`,
+      `param_list`).
+      - Restores AST fidelity that the initial bump had reduced to `OS_Todo`
+      placeholders: extension members, `#if` guarded items,
+      collection-expression elements/spreads, recursive-pattern
+      names/designators/property clauses, slice-pattern bindings, multi-label
+      `case` fall-through, non-name `using A = …` RHS, record base call
+      arguments, raw-string span, real `for ( … )` token, and
+      conversion-operator interface specifiers.
+      - Handles the v0.24.0 additions: `#if` blocks inside collection/object
+      initializers, around method bodies, in `return c ? a : #if …` and around
+      `else` branches (the `#if` branch is kept, as at the other preprocessor
+      sites); `checked(...)` constant patterns; list patterns followed by
+      `when`; `*(p + 1)` / `*(T*)p` dereferences; `ref partial struct`.
+      - Adds 21 parser fixtures covering C# 11–14 features (primary
+      constructors, list/recursive patterns, raw strings, collection
+      expressions, generic attributes, static abstract members, `ref
+      readonly`, lambda defaults/modifiers, inline arrays, nullable reference
+      types, file-scoped types, extension declarations, partial events/ctors,
+      field-backed properties, compound-assignment ops, null-conditional
+      assignment, `nameof` of unbound generics, file-based app directives,
+      preprocessor-guarded expressions).
       
-      Analysis and matching:
-      - AST_to_IL lowers `a?.f = rhs` (also `+=`, `??=`, `a?[i] =`) to
-        `if (a != null) a.f = rhs` in C# and Dart only (Rust's `?` is not a
-        null test), evaluating a non-trivial guard once; reads through `a?.`
-        stay field-sensitive.
-      - Container elements accept a metavariable ellipsis; list patterns and
-        Pragma arguments accept `...`.
+      ## Semantic improvements
       
-      Infra: ocaml-tree-sitter-gen-c keeps GCC jump tables in parsers that
-      tree-sitter < 0.27.2 marks "O0" (as 0.27.2 does): the C# parser was
-      about 2x slower without them.
+      - **Primary-constructor parameters populate `cparams` only** (class,
+      struct and record; no synthetic fields, as for Scala).
+      - **Non-name `using $X = $T;` lowers to `TypeDef AliasType`** instead of
+      an opaque `OtherDirective ("UsingAliasType", …)`, so Naming_AST can
+      resolve rule patterns written against the alias name.
       
-      Tests: rule/pattern/parsing tests for each item; AST snapshots of the new
-      C# parsing tests live next to them as tests/parsing/csharp/*.ast.expect.
+      ## Test plan
+      
+      - [x] `make test-grammar-c-sharp` — upstream + semgrep corpus pass
+      - [x] `./test -s Csharp` — 114/114 pass; `./test -s naming` — 23/23 pass
+      - [x] `make test` — all pass except
+      `Test_osemgrep.test_scan_config_registry_with_invalid_token`
+      (semgrep.dev returns 403 instead of the expected 401; network-dependent,
+      unrelated)
+      - [x] New parser fixtures, pattern tests, and taint-rule tests pass
+      - [x] Manual sanity check on representative .NET repositories (on the
+      af29416 revision of this PR) — no parse regressions:
+      JamesNK/Newtonsoft.Json, nunit/nunit, OrchardCMS/orchard,
+      microsoft/PowerToys
+      - [ ] CI on this PR
+      
+      
+      Synced from OSS PR https://github.com/semgrep/semgrep/pull/11734
+      Author: @AlexLaroche
+      Imported by: @malaverdiere
+      
+      Closes https://github.com/semgrep/semgrep/pull/11734
+      OSS-sync-author: Alexandre Laroche <larochealexandre@hotmail.com>
+      
+      synced from Pro ccbe69560121e38ba6cbb81e30159ac354dc1f29
 ---
