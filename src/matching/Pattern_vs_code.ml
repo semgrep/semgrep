@@ -368,25 +368,31 @@ let m_regexp_options a_opt b_opt =
 (* TODO: factorize with metavariable and aliasing logic in m_expr
  * TODO: remove MV.Id and use always MV.N?
  *)
-let rec m_name_inner a b =
+let rec m_name_inner ?(allow_parents = true) a b =
   (* Inside of this function, any recursive call to m_name means to not
      start another round of entry-specific logic. We only recurse with
      the inner m_name function.
   *)
-  let m_name = m_name_inner in
+  let m_name a b = m_name_inner ~allow_parents a b in
   let try_parents dotted =
-    let parents =
-      match Hook.get hook_find_possible_parents with
-      | None -> []
-      | Some f -> f dotted
-    in
-    (* less: use a fold *)
-    let rec aux xs =
-      match xs with
-      | [] -> fail ()
-      | x :: xs -> m_name a x >||> aux xs
-    in
-    aux parents
+    if not allow_parents then fail ()
+    else
+      (* [hook_find_possible_parents] returns the full transitive closure of
+         ancestors. Recurse with [~allow_parents:false] so we check each
+         ancestor once (O(D)) instead of re-expanding every ancestor's parents
+         exponentially (O(2^D), CODE-9656). *)
+      let parents =
+        match Hook.get hook_find_possible_parents with
+        | None -> []
+        | Some f -> f dotted
+      in
+      (* less: use a fold *)
+      let rec aux xs =
+        match xs with
+        | [] -> fail ()
+        | x :: xs -> m_name_inner ~allow_parents:false a x >||> aux xs
+      in
+      aux parents
   in
   let try_alternate_names tok resolved =
     match resolved with
@@ -3689,7 +3695,7 @@ and m_class_parent a b =
   fun () ->
   match (a, b) with
   (* less: this could be generalized, but let's go simple first *)
-  | (a1, None), ({ t = B.TyN (B.Id (id, { id_resolved; _ })); _ }, _) ->
+  | (a1, None), ({ t = B.TyN (B.Id (id, { id_resolved; _ })); _ }, _) -> (
       let xs =
         match !id_resolved with
         | Some (B.ImportedEntity canonical, _sid) ->
@@ -3702,15 +3708,21 @@ and m_class_parent a b =
         | None -> []
         | Some f -> f xs
       in
-      (* less: use a fold *)
-      let rec aux xs =
-        match xs with
-        | [] -> fail ()
-        | x :: xs ->
-            let t = B.TyN x |> B.t in
-            m_type_ a1 t >||> aux xs
-      in
-      aux candidates
+      match candidates with
+      | [] -> fail ()
+      | _ ->
+          (* [candidates] is already the transitive closure of parents; disable
+             nested parent expansion while checking each candidate (CODE-9656). *)
+          let rec aux xs =
+            match xs with
+            | [] -> fail ()
+            | x :: xs ->
+                let t = B.TyN x |> B.t in
+                m_type_ a1 t >||> aux xs
+          in
+          fun tin ->
+            Hook.with_hook_set hook_find_possible_parents None (fun () ->
+                aux candidates tin))
   | _ -> fail ()
 
 (* ------------------------------------------------------------------------- *)
