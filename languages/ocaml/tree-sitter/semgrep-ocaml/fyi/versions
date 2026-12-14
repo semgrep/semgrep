@@ -23,14 +23,63 @@ Last change in file:
       * Regenerate
 ---
 File: semgrep-grammars/src/semgrep-ocaml/grammar.js
-Git repo name: semgrep-proprietary
-Latest commit in repo: e8d551994c018867410a24953b22aa64f518e9c5
+Git repo name: semgrep
+Latest commit in repo: 0772277ebc5271490268f6ed0a440eb7277531f5
 Last change in file:
-  commit e8d551994c018867410a24953b22aa64f518e9c5
-  Author: Cursor Agent <cursoragent@cursor.com>
-  Date:   Mon Dec 7 21:39:40 2026 +0000
+  commit 2fdb93cf3f48efca02aab7c06c42e72ed227390a
+  Author: semgrep-ci[bot] <106279034+semgrep-ci[bot]@users.noreply.github.com>
+  Date:   Mon Dec 14 09:53:09 2026 -0600
   
-      feat(grammar-update): allow test-only sub-grammar registration in tree-sitter.json
+      Update tree-sitter grammars: ocaml (semgrep/semgrep-proprietary#7730)
       
-      Co-authored-by: Marc-André Laverdière <malaverdiere@users.noreply.github.com>
+      Automated grammar update for **ocaml**.
+      
+      ### ocaml
+      
+      - OCaml target parsing now supports open labeled tuple patterns ending
+      in `..` in `let` bindings and match arms. This does not add `..` to
+      OCaml rule-pattern syntax.
+      - OCaml now parses parenthesized `for` loop indices such as `for (i) =
+      …`, and existing loop patterns can match them.
+      - OCaml now retains the destination type of coercions and the source
+      type when it is explicitly annotated. Rules can match coerced
+      record-field values by their destination type.
+      - OCaml scans can now find code inside a module declared with `let
+      module … in`. The parser also retains local exception declarations.
+      - OCaml external declarations now preserve quoted primitive names. A
+      rule written with an ordinary string literal can match the equivalent
+      quoted name.
+      - OCaml target parsing now recognizes `begin%extension end` as an
+      extension with a unit payload.
+      - OCaml type re-exports now retain both the referenced type and the
+      declared representation, as in `type t = M.t = A of int | B`.
+      - OCaml target parsing now rejects `x.type`: `type` is a reserved
+      keyword and cannot be used as an unescaped record-field name.
+      - Labeled parameters (`~x`, `?x`, `~x:p`, `?x:p`, `~(x : t)`, `?(x =
+      d)`, and polymorphic `'a. t` / `(type a). t` annotations) now align
+      across the tree-sitter target parser and Menhir pattern parser.
+      
+      Known pattern limitations (not addressed in this PR):
+      - **`M.($X)` against bare `M.(x)` targets**: Target parsing
+      (`Parse_ocaml_tree_sitter.ml`) simplifies bare `M.(x)` patterns to
+      `PatVar x` so plain local-open binders remain visible to IL/dataflow
+      analysis, whereas pattern parsing (`parser_ml.mly`) keeps `PatLocalOpen`
+      for metavariables (`M.($X)`). As a result, `M.($X)` matches structured
+      `M.(A x)` patterns and rejects `N.(B y)` / `z`, while missing bare
+      `M.(x)` targets (concrete `M.(x)` patterns still match).
+      - **Type ascriptions `:` vs coercions `:>`**: Both `(x : t)` and `(x :>
+      t)` / `(x : s :> t)` lower to `G.Cast` (`ocaml_to_generic.ml`), and
+      `Pattern_vs_code` does not distinguish `G.Cast` operator tokens.
+      Separating them would break coercion unwrapping (for example, matching
+      `$X` inside coerced record-field values) without matcher updates, so `:`
+      and `:>` patterns continue to cross-match.
+      
+      Pin: `0cc270ff` →
+      [`6902a86a`](https://github.com/tree-sitter/tree-sitter-ocaml/tree/6902a86ab5b3b80c622030210aae2d8cb95eb775)
+      (**v0.25.0**)
+      
+      Parser and CST files are regenerated; vendored grammar sources are
+      copied from the selected upstream revisions.
+      
+      synced from Pro 9230e413c66963c387aeb52372bcbccc891487b3
 ---
