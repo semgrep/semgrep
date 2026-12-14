@@ -139,18 +139,27 @@ let%test _ =
   concat_map_with_expls (fun x -> ([ -x; x ], [ 2 * x; 3 * x ])) [ 0; 1; 2 ]
   =*= ([ 0; 0; -1; 1; -2; 2 ], [ 0; 0; 2; 3; 4; 6 ])
 
-let find_range_w_metas formula_cache (xconf : Match_env.xconfig)
-    (xtarget : Xtarget.t) (rule : R.t) (specs : (R.formula * 'a) list) :
-    (RM.t * 'a) list * ME.t list =
-  (* TODO: Make an Or formula and run a single query. *)
-  (* if perf is a problem, we could build an interval set here *)
-  specs
-  |> concat_map_with_expls (fun (pf, x) ->
-      let ranges, expls =
-        Formula_cache.cached_find_opt formula_cache pf (fun () ->
-            range_w_metas_of_formula xconf xtarget rule pf)
-      in
-      (ranges |> List.map (fun rwm -> (rwm, x)), expls))
+type 'f taint_formula =
+  | Formula of 'f
+  | Ranges of (Fpath.t * R.byte_range) list
+
+module type TaintRule = sig
+  type t
+  type cache
+  type formula
+
+  val rule : t -> R.taint_rule
+  val sources : t -> (R.taint_source * formula taint_formula) list
+  val propagators : t -> (R.taint_propagator * formula) list
+  val sanitizers : t -> (R.taint_sanitizer * formula taint_formula) list
+  val sinks : t -> (R.taint_sink * formula taint_formula) list
+
+  val find :
+    cache ->
+    formula ->
+    match_formula:(R.formula -> Formula_cache.formula_matches) ->
+    Formula_cache.formula_matches
+end
 
 (* Construct a Range_with_metavars.t from a byte-range, with no metavar
    bindings and a synthetic Core_match.t origin.  Used when a spec entry
@@ -223,270 +232,6 @@ let mk_ranges_rwm_matches ~(rule : R.t) ~(xtarget : Xtarget.t)
               else None)
             ranges)
         range_specs
-
-let find_sources_ranges formula_cache xconf xtarget rule (spec : R.taint_spec) =
-  let formula_specs, range_specs =
-    spec.sources |> snd
-    |> List.partition_map (fun (src : R.taint_source) ->
-        match src.source_formula with
-        | R.Formula f -> Left (f, src)
-        | R.Ranges rs -> Right (rs, src))
-  in
-  let formula_results, expls =
-    find_range_w_metas formula_cache xconf xtarget rule formula_specs
-  in
-  let range_results = mk_ranges_rwm_matches ~rule ~xtarget range_specs in
-  (formula_results @ range_results, expls)
-[@@trace_trace]
-
-let find_sinks_ranges formula_cache xconf xtarget rule (spec : R.taint_spec) =
-  let formula_specs, range_specs =
-    spec.sinks |> snd
-    |> List.partition_map (fun (sink : R.taint_sink) ->
-        match sink.sink_formula with
-        | R.Formula f -> Left (f, sink)
-        | R.Ranges rs -> Right (rs, sink))
-  in
-  let formula_results, expls =
-    find_range_w_metas formula_cache xconf xtarget rule formula_specs
-  in
-  let range_results = mk_ranges_rwm_matches ~rule ~xtarget range_specs in
-  (formula_results @ range_results, expls)
-[@@trace_trace]
-
-let find_sanitizers_matches formula_cache (xconf : Match_env.xconfig)
-    (xtarget : Xtarget.t) (rule : R.t) (specs : R.taint_sanitizer list) :
-    (bool * RM.t * R.taint_sanitizer) list * ME.t list =
-  specs
-  |> concat_map_with_expls (fun (san : R.taint_sanitizer) ->
-      match san.sanitizer_formula with
-      | R.Formula formula ->
-          let ranges, expls =
-            Formula_cache.cached_find_opt formula_cache formula (fun () ->
-                range_w_metas_of_formula xconf xtarget rule formula)
-          in
-          ( ranges |> List.map (fun rwm -> (san.R.not_conflicting, rwm, san)),
-            expls )
-      | R.Ranges rs ->
-          let rwms = mk_ranges_rwm_matches ~rule ~xtarget [ (rs, san) ] in
-          (rwms |> List.map (fun (rwm, s) -> (s.R.not_conflicting, rwm, s)), []))
-[@@trace_trace]
-
-(* Finds all matches of `pattern-propagators`. *)
-let find_propagators_matches formula_cache (xconf : Match_env.xconfig)
-    (xtarget : Xtarget.t) (rule : R.t)
-    (propagators_spec : R.taint_propagator list) =
-  propagators_spec
-  |> List.concat_map (fun (p : R.taint_propagator) ->
-      let mvar_pfrom, tok_pfrom = p.from in
-      let mvar_pto, tok_pto = p.to_ in
-      let ranges_w_metavars, _expsTODO =
-        Formula_cache.cached_find_opt formula_cache p.propagator_formula
-          (fun () ->
-            range_w_metas_of_formula xconf xtarget rule p.propagator_formula)
-      in
-      (* Now, for each match of the propagator pattern, we try to construct
-       * a `propagator_match`. We just need to look up what code is captured
-       * by the metavariables `from` and `to`, and check if we can obtain good
-       * location info for that code (i.e., we have real tokens rather than
-       * fake ones). *)
-      ranges_w_metavars
-      |> filter_map_warn_if_None
-           ~warn:"Skipping propagator match because we lack range info"
-           (fun rwm ->
-             (* The piece of code captured by the `from` metavariable.  *)
-             let* _mvar_from, mval_from =
-               List.find_opt
-                 (fun (mvar, _mval) -> MV.equal_mvar mvar_pfrom mvar)
-                 rwm.RM.mvars
-             in
-             (* The piece of code captured by the `to` metavariable.  *)
-             let* _mvar_to, mval_to =
-               List.find_opt
-                 (fun (mvar, _mval) -> MV.equal_mvar mvar_pto mvar)
-                 rwm.RM.mvars
-             in
-             match (Tok.loc_of_tok tok_pfrom, Tok.loc_of_tok tok_pto) with
-             | Error _, _
-             | _, Error _ ->
-                 None
-             | Ok loc_pfrom, Ok loc_pto ->
-                 let* mval_from_start_loc, mval_from_end_loc =
-                   AST_generic_helpers.range_of_any_opt
-                     (MV.mvalue_to_any mval_from)
-                 in
-                 let* mval_to_start_loc, mval_to_end_loc =
-                   AST_generic_helpers.range_of_any_opt
-                     (MV.mvalue_to_any mval_to)
-                 in
-                 let from =
-                   Range.range_of_token_locations mval_from_start_loc
-                     mval_from_end_loc
-                 in
-                 let to_ =
-                   Range.range_of_token_locations mval_to_start_loc
-                     mval_to_end_loc
-                 in
-                 let id =
-                   Common.spf "propagator<%d,%d>(%s@l.%d/%d-%d-->%s@l.%d/%d-%d)"
-                     loc_pfrom.pos.bytepos loc_pto.pos.bytepos mvar_pfrom
-                     mval_from_start_loc.Loc.pos.line from.Range.start
-                     from.Range.end_ mvar_pto mval_to_start_loc.Loc.pos.line
-                     to_.Range.start to_.Range.end_
-                 in
-                 Some { id; rwm; from; to_; spec = p }))
-[@@trace_trace]
-
-(*****************************************************************************)
-(* Raw spec matches *)
-(*****************************************************************************)
-
-(* THINK(iago): Split into different functions for sources/sinks/etc ? *)
-let raw_spec_matches_of_taint_rule ~per_file_formula_cache xconf file
-    ast_and_errors ({ mode = `Taint spec; _ } as rule : R.taint_rule) =
-  let file = Fpath.v file in
-  let formula_cache = per_file_formula_cache in
-  let xconf = Match_env.adjust_xconfig_with_rule_options xconf rule.options in
-  let lazy_ast_and_errors = lazy_safe ast_and_errors in
-  let lazy_content = lazy_safe (UFile.read_file file) in
-  (* TODO: should this function just take a target, rather than a file? *)
-  let xtarget =
-    Xtarget.make
-      ~path:
-        {
-          origin = Unfilterable_target_file file;
-          internal_path_to_content = file;
-        }
-      ~analyzer:rule.target_analyzer ~lazy_content ~lazy_ast_and_errors ()
-  in
-  let (sources_ranges : (RM.t * R.taint_source) list), expls_sources =
-    find_sources_ranges formula_cache xconf xtarget rule spec
-  in
-  let (propagators_ranges : propagator_match list) =
-    (* NOTE "Symbolic-propagation & Taint-propagation"
-
-       Symbolic-propagation and taint-propagation can interact in a rather
-       unfortunate way leading to unexpected results.
-
-       E.g. Give the code below and the propagator `$TO.prepare_url($FROM)`
-       we would get a finding in line 4!
-
-           1 def test():
-           2      tainted_url = taint
-           3      r = safe
-           4      sink(r) # unexpected finding :-(
-           5      r.prepare_url(tainted_url)
-
-       This is due to symbolic-propagation tracking that `r = safe` and
-       `tainted_url = taint`, so the propagator `$TO.prepare_url($FROM)`
-       produces **four** matches rather than just one, where `$FROM` is
-       either `tainted_url` or `taint`, and `$TO` is either `r` or `safe`.
-       So, we end up propagating taint from `taint` (line 2) to `safe`
-       (line 3), thus producing a false positive.
-
-       Thus we disable symbolic-propagation to match taint propagators.
-
-       [Iago] I am not sure whether symbolic-propagation should produce
-       these four findings, but rather just one. I think we should just
-       have `$FROM=tainted_url` and `$TO=r`, and e.g. if we later apply
-       a `metavariable-regex` to `$TO` then that needs to take the
-       sym-prop'ed value of `r` into account. In fact, that is how it
-       works for const-prop'ed values already. But while that gets fixed
-       then this is an OK solution.
-    *)
-    Log.warn (fun m ->
-        m "Disabling symbolic-propagation to match taint propagators");
-    let xconf =
-      { xconf with config = { xconf.config with symbolic_propagation = false } }
-    in
-    find_propagators_matches formula_cache xconf xtarget rule spec.propagators
-  in
-  let (sinks_ranges : (RM.t * R.taint_sink) list), expls_sinks =
-    find_sinks_ranges formula_cache xconf xtarget rule spec
-  in
-  let sanitizers_ranges, expls_sanitizers =
-    match spec.sanitizers with
-    | None -> ([], [])
-    | Some (_, sanitizers_spec) ->
-        find_sanitizers_matches formula_cache xconf xtarget rule sanitizers_spec
-  in
-  let (sanitizers_ranges : (RM.t * R.taint_sanitizer) list) =
-    (* A sanitizer cannot conflict with a sink or a source, otherwise it is
-     * filtered out. This allows to e.g. declare `$F(...)` as a sanitizer,
-     * to assume that any other function will handle tainted data safely.
-     * Without this, `$F(...)` will automatically sanitize any other function
-     * call acting as a sink or a source. *)
-    sanitizers_ranges
-    |> filter_map_warn_if_None
-         ~warn:"Skipping (DEPRECATED) not-conflicting sanitizer due to conflict"
-         (fun (not_conflicting, range, spec) ->
-           (* TODO: Need to remove not-conflicting sanitizers, it has been
-                DEPRECATED for a long time already. *)
-           if not_conflicting then
-             if
-               not
-                 (List.exists
-                    (fun (range', _) -> range'.RM.r =*= range.RM.r)
-                    sinks_ranges
-                 || List.exists
-                      (fun (range', _) -> range'.RM.r =*= range.RM.r)
-                      sources_ranges)
-             then Some (range, spec)
-             else None
-           else Some (range, spec))
-  in
-  let expls =
-    if xconf.matching_explanations then
-      let ranges_to_pms ranges_and_stuff =
-        ranges_and_stuff
-        |> List.map (fun (rwm, _) ->
-            RM.range_to_pattern_match_adjusted rule rwm)
-      in
-      [
-        {
-          ME.op = OutJ.TaintSource;
-          pos = fst spec.sources;
-          children = expls_sources;
-          matches = ranges_to_pms sources_ranges;
-          extra = None;
-        };
-        {
-          ME.op = OutJ.TaintSink;
-          pos = fst spec.sinks;
-          children = expls_sinks;
-          matches = ranges_to_pms sinks_ranges;
-          extra = None;
-        }
-        (* TODO: propagators *);
-      ]
-      @
-      match spec.sanitizers with
-      | None -> []
-      | Some (tok, _) ->
-          [
-            {
-              ME.op = OutJ.TaintSanitizer;
-              pos = tok;
-              children = expls_sanitizers;
-              (* 'sanitizer_ranges' will be affected by `not-conflicting: true`:
-               * if a sanitizer coincides exactly with a source/sink then it will
-               * be filtered out. So the sanitizer matches may not be the union of
-               * the matches of the individual sanitizers. Anyhow, not-conflicting
-               * has been deprecated for quite some time, and we will remove it at
-               * some point. *)
-              matches = ranges_to_pms sanitizers_ranges;
-              extra = None;
-            };
-          ]
-    else []
-  in
-  ( {
-      raw_sources = sources_ranges;
-      raw_propagators = propagators_ranges;
-      raw_sanitizers = sanitizers_ranges;
-      raw_sinks = sinks_ranges;
-    },
-    expls )
 
 (*****************************************************************************)
 (* Spec matches *)
@@ -729,37 +474,371 @@ let mk_taint_spec_match_preds rule matches =
 (* Taint "configs" *)
 (*****************************************************************************)
 
-let preds_of_rule ~per_file_formula_cache ~(file : Taint_rule_inst.file) xconf
-    ast_and_errors rule =
-  let raw_spec_matches, expls =
-    raw_spec_matches_of_taint_rule ~per_file_formula_cache xconf !!(file.path)
-      ast_and_errors rule
-  in
-  let stats =
-    Taint_coverage_stats.record_taint_spec_matches
-      ~sources:(List.map snd raw_spec_matches.raw_sources)
-      ~sinks:(List.map snd raw_spec_matches.raw_sinks)
-  in
-  let spec_matches = spec_matches_of_raw (rule :> Rule.rule) raw_spec_matches in
-  let preds = mk_taint_spec_match_preds (rule :> Rule.rule) spec_matches in
-  (preds, stats, raw_spec_matches, expls)
+module Make (T : TaintRule) = struct
+  let find_range_w_metas cache (xconf : Match_env.xconfig) (xtarget : Xtarget.t)
+      (rule : R.t) (specs : (T.formula * 'a) list) :
+      (RM.t * 'a) list * ME.t list =
+    (* TODO: Make an Or formula and run a single query. *)
+    (* if perf is a problem, we could build an interval set here *)
+    specs
+    |> concat_map_with_expls (fun (pf, x) ->
+        let ranges, expls =
+          T.find cache pf
+            ~match_formula:(range_w_metas_of_formula xconf xtarget rule)
+        in
+        (ranges |> List.map (fun rwm -> (rwm, x)), expls))
 
-let taint_config_of_rule ~per_file_formula_cache ~(file : Taint_rule_inst.file)
-    xconf ast_and_errors rule =
-  let preds, stats, raw_spec_matches, expls =
-    preds_of_rule ~per_file_formula_cache ~file xconf ast_and_errors rule
-  in
-  let xconf = Match_env.adjust_xconfig_with_rule_options xconf rule.options in
-  let options = xconf.config in
-  ( Taint_rule_inst.
-      {
-        file;
-        rule = fst rule.id;
-        options;
-        track_control = rule_needs_to_track_control_taint rule;
-        preds;
-        stats;
+  let find_sources_ranges cache xconf xtarget rule
+      (sources : (R.taint_source * T.formula taint_formula) list) =
+    let formula_specs, range_specs =
+      sources
+      |> List.partition_map (fun ((src : R.taint_source), formula) ->
+          match formula with
+          | Formula f -> Left (f, src)
+          | Ranges rs -> Right (rs, src))
+    in
+    let formula_results, expls =
+      find_range_w_metas cache xconf xtarget rule formula_specs
+    in
+    let range_results = mk_ranges_rwm_matches ~rule ~xtarget range_specs in
+    (formula_results @ range_results, expls)
+  [@@trace_trace]
+
+  let find_sinks_ranges cache xconf xtarget rule
+      (sinks : (R.taint_sink * T.formula taint_formula) list) =
+    let formula_specs, range_specs =
+      sinks
+      |> List.partition_map (fun ((sink : R.taint_sink), formula) ->
+          match formula with
+          | Formula f -> Left (f, sink)
+          | Ranges rs -> Right (rs, sink))
+    in
+    let formula_results, expls =
+      find_range_w_metas cache xconf xtarget rule formula_specs
+    in
+    let range_results = mk_ranges_rwm_matches ~rule ~xtarget range_specs in
+    (formula_results @ range_results, expls)
+  [@@trace_trace]
+
+  let find_sanitizers_matches cache (xconf : Match_env.xconfig)
+      (xtarget : Xtarget.t) (rule : R.t)
+      (specs : (R.taint_sanitizer * T.formula taint_formula) list) :
+      (bool * RM.t * R.taint_sanitizer) list * ME.t list =
+    specs
+    |> concat_map_with_expls (fun ((san : R.taint_sanitizer), formula) ->
+        match formula with
+        | Formula formula ->
+            let ranges, expls =
+              T.find cache formula
+                ~match_formula:(range_w_metas_of_formula xconf xtarget rule)
+            in
+            ( ranges |> List.map (fun rwm -> (san.R.not_conflicting, rwm, san)),
+              expls )
+        | Ranges rs ->
+            let rwms = mk_ranges_rwm_matches ~rule ~xtarget [ (rs, san) ] in
+            ( rwms |> List.map (fun (rwm, s) -> (s.R.not_conflicting, rwm, s)),
+              [] ))
+  [@@trace_trace]
+
+  (* Finds all matches of `pattern-propagators`. *)
+  let find_propagators_matches cache (xconf : Match_env.xconfig)
+      (xtarget : Xtarget.t) (rule : R.t)
+      (propagators_spec : (R.taint_propagator * T.formula) list) =
+    propagators_spec
+    |> List.concat_map (fun ((p : R.taint_propagator), formula) ->
+        let mvar_pfrom, tok_pfrom = p.from in
+        let mvar_pto, tok_pto = p.to_ in
+        let ranges_w_metavars, _expsTODO =
+          T.find cache formula
+            ~match_formula:(range_w_metas_of_formula xconf xtarget rule)
+        in
+        (* Now, for each match of the propagator pattern, we try to construct
+         * a `propagator_match`. We just need to look up what code is captured
+         * by the metavariables `from` and `to`, and check if we can obtain good
+         * location info for that code (i.e., we have real tokens rather than
+         * fake ones). *)
+        ranges_w_metavars
+        |> filter_map_warn_if_None
+             ~warn:"Skipping propagator match because we lack range info"
+             (fun rwm ->
+               (* The piece of code captured by the `from` metavariable.  *)
+               let* _mvar_from, mval_from =
+                 List.find_opt
+                   (fun (mvar, _mval) -> MV.equal_mvar mvar_pfrom mvar)
+                   rwm.RM.mvars
+               in
+               (* The piece of code captured by the `to` metavariable.  *)
+               let* _mvar_to, mval_to =
+                 List.find_opt
+                   (fun (mvar, _mval) -> MV.equal_mvar mvar_pto mvar)
+                   rwm.RM.mvars
+               in
+               match (Tok.loc_of_tok tok_pfrom, Tok.loc_of_tok tok_pto) with
+               | Error _, _
+               | _, Error _ ->
+                   None
+               | Ok loc_pfrom, Ok loc_pto ->
+                   let* mval_from_start_loc, mval_from_end_loc =
+                     AST_generic_helpers.range_of_any_opt
+                       (MV.mvalue_to_any mval_from)
+                   in
+                   let* mval_to_start_loc, mval_to_end_loc =
+                     AST_generic_helpers.range_of_any_opt
+                       (MV.mvalue_to_any mval_to)
+                   in
+                   let from =
+                     Range.range_of_token_locations mval_from_start_loc
+                       mval_from_end_loc
+                   in
+                   let to_ =
+                     Range.range_of_token_locations mval_to_start_loc
+                       mval_to_end_loc
+                   in
+                   let id =
+                     Common.spf
+                       "propagator<%d,%d>(%s@l.%d/%d-%d-->%s@l.%d/%d-%d)"
+                       loc_pfrom.pos.bytepos loc_pto.pos.bytepos mvar_pfrom
+                       mval_from_start_loc.Loc.pos.line from.Range.start
+                       from.Range.end_ mvar_pto mval_to_start_loc.Loc.pos.line
+                       to_.Range.start to_.Range.end_
+                   in
+                   Some { id; rwm; from; to_; spec = p }))
+  [@@trace_trace]
+
+  (* THINK(iago): Split into different functions for sources/sinks/etc ? *)
+  let raw_spec_matches_of_taint_rule cache ~sources ~propagators ~sanitizers
+      ~sinks xconf file ast_and_errors (rule : R.taint_rule) =
+    let (`Taint spec) = rule.mode in
+    let rule = (rule :> R.t) in
+    let file = Fpath.v file in
+    let xconf = Match_env.adjust_xconfig_with_rule_options xconf rule.options in
+    let lazy_ast_and_errors = lazy_safe ast_and_errors in
+    let lazy_content = lazy_safe (UFile.read_file file) in
+    (* TODO: should this function just take a target, rather than a file? *)
+    let xtarget =
+      Xtarget.make
+        ~path:
+          {
+            origin = Unfilterable_target_file file;
+            internal_path_to_content = file;
+          }
+        ~analyzer:rule.target_analyzer ~lazy_content ~lazy_ast_and_errors ()
+    in
+    let (sources_ranges : (RM.t * R.taint_source) list), expls_sources =
+      find_sources_ranges cache xconf xtarget rule sources
+    in
+    let (propagators_ranges : propagator_match list) =
+      (* NOTE "Symbolic-propagation & Taint-propagation"
+
+       Symbolic-propagation and taint-propagation can interact in a rather
+       unfortunate way leading to unexpected results.
+
+       E.g. Give the code below and the propagator `$TO.prepare_url($FROM)`
+       we would get a finding in line 4!
+
+           1 def test():
+           2      tainted_url = taint
+           3      r = safe
+           4      sink(r) # unexpected finding :-(
+           5      r.prepare_url(tainted_url)
+
+       This is due to symbolic-propagation tracking that `r = safe` and
+       `tainted_url = taint`, so the propagator `$TO.prepare_url($FROM)`
+       produces **four** matches rather than just one, where `$FROM` is
+       either `tainted_url` or `taint`, and `$TO` is either `r` or `safe`.
+       So, we end up propagating taint from `taint` (line 2) to `safe`
+       (line 3), thus producing a false positive.
+
+       Thus we disable symbolic-propagation to match taint propagators.
+
+       [Iago] I am not sure whether symbolic-propagation should produce
+       these four findings, but rather just one. I think we should just
+       have `$FROM=tainted_url` and `$TO=r`, and e.g. if we later apply
+       a `metavariable-regex` to `$TO` then that needs to take the
+       sym-prop'ed value of `r` into account. In fact, that is how it
+       works for const-prop'ed values already. But while that gets fixed
+       then this is an OK solution.
+    *)
+      Log.warn (fun m ->
+          m "Disabling symbolic-propagation to match taint propagators");
+      let xconf =
+        {
+          xconf with
+          config = { xconf.config with symbolic_propagation = false };
+        }
+      in
+      find_propagators_matches cache xconf xtarget rule propagators
+    in
+    let (sinks_ranges : (RM.t * R.taint_sink) list), expls_sinks =
+      find_sinks_ranges cache xconf xtarget rule sinks
+    in
+    let sanitizers_ranges, expls_sanitizers =
+      find_sanitizers_matches cache xconf xtarget rule sanitizers
+    in
+    let (sanitizers_ranges : (RM.t * R.taint_sanitizer) list) =
+      (* A sanitizer cannot conflict with a sink or a source, otherwise it is
+       * filtered out. This allows to e.g. declare `$F(...)` as a sanitizer,
+       * to assume that any other function will handle tainted data safely.
+       * Without this, `$F(...)` will automatically sanitize any other function
+       * call acting as a sink or a source. *)
+      sanitizers_ranges
+      |> filter_map_warn_if_None
+           ~warn:
+             "Skipping (DEPRECATED) not-conflicting sanitizer due to conflict"
+           (fun (not_conflicting, range, spec) ->
+             (* TODO: Need to remove not-conflicting sanitizers, it has been
+                DEPRECATED for a long time already. *)
+             if not_conflicting then
+               if
+                 not
+                   (List.exists
+                      (fun (range', _) -> range'.RM.r =*= range.RM.r)
+                      sinks_ranges
+                   || List.exists
+                        (fun (range', _) -> range'.RM.r =*= range.RM.r)
+                        sources_ranges)
+               then Some (range, spec)
+               else None
+             else Some (range, spec))
+    in
+    let expls =
+      if xconf.matching_explanations then
+        let ranges_to_pms ranges_and_stuff =
+          ranges_and_stuff
+          |> List.map (fun (rwm, _) ->
+              RM.range_to_pattern_match_adjusted rule rwm)
+        in
+        [
+          {
+            ME.op = OutJ.TaintSource;
+            pos = fst spec.sources;
+            children = expls_sources;
+            matches = ranges_to_pms sources_ranges;
+            extra = None;
+          };
+          {
+            ME.op = OutJ.TaintSink;
+            pos = fst spec.sinks;
+            children = expls_sinks;
+            matches = ranges_to_pms sinks_ranges;
+            extra = None;
+          }
+          (* TODO: propagators *);
+        ]
+        @
+        match spec.sanitizers with
+        | None -> []
+        | Some (tok, _) ->
+            [
+              {
+                ME.op = OutJ.TaintSanitizer;
+                pos = tok;
+                children = expls_sanitizers;
+                (* 'sanitizer_ranges' will be affected by `not-conflicting: true`:
+                 * if a sanitizer coincides exactly with a source/sink then it will
+                 * be filtered out. So the sanitizer matches may not be the union of
+                 * the matches of the individual sanitizers. Anyhow, not-conflicting
+                 * has been deprecated for quite some time, and we will remove it at
+                 * some point. *)
+                matches = ranges_to_pms sanitizers_ranges;
+                extra = None;
+              };
+            ]
+      else []
+    in
+    ( {
+        raw_sources = sources_ranges;
+        raw_propagators = propagators_ranges;
+        raw_sanitizers = sanitizers_ranges;
+        raw_sinks = sinks_ranges;
       },
-    raw_spec_matches,
-    expls )
-[@@trace_trace]
+      expls )
+
+  let preds_of_rule ~cache ~(file : Taint_rule_inst.file) xconf ast_and_errors
+      (t : T.t) =
+    let rule = T.rule t in
+    let raw_spec_matches, expls =
+      raw_spec_matches_of_taint_rule cache ~sources:(T.sources t)
+        ~propagators:(T.propagators t) ~sanitizers:(T.sanitizers t)
+        ~sinks:(T.sinks t) xconf !!(file.path) ast_and_errors rule
+    in
+    let stats =
+      Taint_coverage_stats.record_taint_spec_matches
+        ~sources:(List.map snd raw_spec_matches.raw_sources)
+        ~sinks:(List.map snd raw_spec_matches.raw_sinks)
+    in
+    let spec_matches =
+      spec_matches_of_raw (rule :> Rule.rule) raw_spec_matches
+    in
+    let preds = mk_taint_spec_match_preds (rule :> Rule.rule) spec_matches in
+    (preds, stats, raw_spec_matches, expls)
+
+  let taint_config_of_rule ~cache ~(file : Taint_rule_inst.file) xconf
+      ast_and_errors (t : T.t) =
+    let preds, stats, raw_spec_matches, expls =
+      preds_of_rule ~cache ~file xconf ast_and_errors t
+    in
+    let rule = T.rule t in
+    let xconf = Match_env.adjust_xconfig_with_rule_options xconf rule.options in
+    let options = xconf.config in
+    ( Taint_rule_inst.
+        {
+          file;
+          rule = fst rule.id;
+          options;
+          track_control = rule_needs_to_track_control_taint rule;
+          preds;
+          stats;
+        },
+      raw_spec_matches,
+      expls )
+  [@@trace_trace]
+end
+
+module OSS = Make (struct
+  type t = R.taint_rule
+  type cache = Formula_cache.t
+  type formula = R.formula
+
+  let rule = Fun.id
+
+  let spec (rule : R.taint_rule) : R.taint_spec =
+    let (`Taint spec) = rule.mode in
+    spec
+
+  let of_taint_formula : R.taint_formula -> formula taint_formula = function
+    | R.Formula f -> Formula f
+    | R.Ranges rs -> Ranges rs
+
+  let sources rule =
+    (spec rule).sources |> snd
+    |> List.map (fun (src : R.taint_source) ->
+        (src, of_taint_formula src.source_formula))
+
+  let propagators rule =
+    (spec rule).propagators
+    |> List.map (fun (p : R.taint_propagator) -> (p, p.propagator_formula))
+
+  let sanitizers rule =
+    match (spec rule).sanitizers with
+    | None -> []
+    | Some (_, sanitizers) ->
+        sanitizers
+        |> List.map (fun (san : R.taint_sanitizer) ->
+            (san, of_taint_formula san.sanitizer_formula))
+
+  let sinks rule =
+    (spec rule).sinks |> snd
+    |> List.map (fun (sink : R.taint_sink) ->
+        (sink, of_taint_formula sink.sink_formula))
+
+  let find cache formula ~match_formula =
+    Formula_cache.cached_find_opt cache formula ~get_matches:(fun () ->
+        match_formula formula)
+end)
+
+let preds_of_rule ~per_file_formula_cache =
+  OSS.preds_of_rule ~cache:per_file_formula_cache
+
+let taint_config_of_rule ~per_file_formula_cache =
+  OSS.taint_config_of_rule ~cache:per_file_formula_cache
