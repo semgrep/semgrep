@@ -46,6 +46,72 @@ type spec_matches = {
 val hook_mk_taint_spec_match_preds :
   (Rule.rule -> spec_matches -> Taint_spec_preds.t) option Hook.t
 
+type 'f taint_formula =
+  | Formula of 'f
+  | Ranges of (Fpath.t * Rule.byte_range) list
+      (** What an entry of a taint spec is matched against: a formula, or
+          precomputed ranges. This is [Rule.taint_formula], but generic in the
+          type of the formula, which is up to the instance of [TaintRule]. It is
+          generic so that the rules can be optimized (e.g. by preparing them
+          once, before scanning), without changing [Rule.taint_rule]. *)
+
+(** A kind of taint rules that can be matched, and how to match them.
+
+    The matcher only needs the entries of the spec of a rule, each with the
+    formula to match, and a way of finding the matches of a formula, possibly
+    shared with other rules that have an equal formula (see [Formula_cache]).
+    The type of the formulas is up to the instance. It is [Rule.formula] for
+    [Rule.taint_rule]s, but it can be anything from which the formula can be
+    obtained, e.g. an optimized version of it. The results are always in terms
+    of the entries of [rule]. *)
+module type TaintRule = sig
+  type t
+  type cache
+  type formula
+
+  val rule : t -> Rule.taint_rule
+
+  (** The entries of the spec of the rule, each with its formula. *)
+
+  val sources : t -> (Rule.taint_source * formula taint_formula) list
+  val propagators : t -> (Rule.taint_propagator * formula) list
+  val sanitizers : t -> (Rule.taint_sanitizer * formula taint_formula) list
+  val sinks : t -> (Rule.taint_sink * formula taint_formula) list
+
+  val find :
+    cache ->
+    formula ->
+    match_formula:(Rule.formula -> Formula_cache.formula_matches) ->
+    Formula_cache.formula_matches
+  (** [find cache f ~match_formula] is [match_formula] applied to the formula of
+      [f], i.e. the matches of that formula in the target being scanned. The
+      matches are cached, so [match_formula] is only called if no other entry
+      with an equal formula was matched already. *)
+end
+
+module Make (T : TaintRule) : sig
+  val preds_of_rule :
+    cache:T.cache ->
+    file:Taint_rule_inst.file ->
+    Match_env.xconfig ->
+    AST_generic.program * Tok.location list ->
+    T.t ->
+    Taint_spec_preds.t
+    * Taint_coverage_stats.file_rule_stats
+    * raw_spec_matches
+    * Matching_explanation.t list
+  (** Like the toplevel [preds_of_rule], for the rules of [T]. *)
+
+  val taint_config_of_rule :
+    cache:T.cache ->
+    file:Taint_rule_inst.file ->
+    Match_env.xconfig ->
+    AST_generic.program * Tok.location list ->
+    T.t ->
+    Taint_rule_inst.config * raw_spec_matches * Matching_explanation.t list
+  (** Like the toplevel [taint_config_of_rule], for the rules of [T]. *)
+end
+
 (* The [per_file_formula_cache] argument is exposed here because this function is
   also a subroutine, but the cache itself should be created outside of the any
   main loop which runs over rules. This cache is only safe to share with if
