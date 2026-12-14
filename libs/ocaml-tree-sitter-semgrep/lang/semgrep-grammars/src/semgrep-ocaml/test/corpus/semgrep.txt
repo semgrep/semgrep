@@ -2,6 +2,7 @@
 Includes in structures
 ============================================================
 
+open Shared
 include M
 include F(X)
 include (M : S)
@@ -11,6 +12,9 @@ let x = 0
 ---
 
 (compilation_unit
+  (open_module
+    (module_path
+      (module_name)))
   (include_module
     (module_path
       (module_name)))
@@ -39,6 +43,7 @@ let x = 0
 Includes in signatures
 ============================================================
 
+open Shared
 include M
 include F(X).S
 include [%sig]
@@ -47,6 +52,9 @@ val x : int
 ---
 
 (compilation_unit
+  (open_module
+    (module_path
+      (module_name)))
   (include_module_type
     (module_type_path
       (module_type_name)))
@@ -65,6 +73,28 @@ val x : int
     (value_name)
     (type_constructor_path
       (type_constructor))))
+
+============================================================
+Value specifications disambiguate signature includes
+============================================================
+
+include S
+val x : int
+include T
+
+---
+
+(compilation_unit
+  (include_module_type
+    (module_type_path
+      (module_type_name)))
+  (value_specification
+    (value_name)
+    (type_constructor_path
+      (type_constructor)))
+  (include_module_type
+    (module_type_path
+      (module_type_name))))
 
 ============================================================
 Functor signatures without an introducer
@@ -175,6 +205,46 @@ let f = function effect (Read x), k -> continue k x
               (value_name))
             (value_path
               (value_name))))))))
+
+============================================================
+Effect names and handlers in let bindings
+============================================================
+
+let (effect, x) = pair
+let [effect] = items
+let (effect (Read x), k) = run ()
+
+---
+
+(compilation_unit
+  (value_definition
+    (let_binding
+      (parenthesized_pattern
+        (tuple_pattern
+          (value_name)
+          (value_name)))
+      (value_path
+        (value_name))))
+  (value_definition
+    (let_binding
+      (list_pattern
+        (value_name))
+      (value_path
+        (value_name))))
+  (value_definition
+    (let_binding
+      (parenthesized_pattern
+        (effect_pattern
+          (parenthesized_pattern
+            (constructor_pattern
+              (constructor_path
+                (constructor_name))
+              (value_name)))
+          (value_name)))
+      (application_expression
+        (value_path
+          (value_name))
+        (unit)))))
 
 ============================================================
 Dollar operators are not metavariables

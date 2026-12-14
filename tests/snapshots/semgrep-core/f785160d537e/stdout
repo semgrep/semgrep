@@ -23,8 +23,51 @@
                      id_type = ref (None); id_svalue = ref (Unknown);
                      id_flags = ref (0); id_info_id = _ }
                    });
-               (OtherParam (("Label", _), []));
-               (OtherParam (("Label", _), []));
+               (Param
+                  { pname = (Some ("arg2", _)); ptype = None;
+                    pdefault = None;
+                    pattrs =
+                    [(OtherAttribute (("Label", _), [(I ("arg2", _))]))];
+                    pinfo =
+                    { id_resolved = ref ((Some (Parameter, _)));
+                      id_resolved_alternatives = ref ([]);
+                      id_type = ref (None); id_svalue = ref (Unknown);
+                      id_flags = ref (0); id_info_id = _ }
+                    });
+               (Param
+                  { pname = (Some ("arg3", _));
+                    ptype =
+                    (Some { t =
+                            (TyN
+                               (Id (("int", _),
+                                  { id_resolved = ref (None);
+                                    id_resolved_alternatives = ref ([]);
+                                    id_type = ref (None);
+                                    id_svalue = ref (Unknown);
+                                    id_flags = ref (0); id_info_id = _ }
+                                  )));
+                            t_attrs = [] });
+                    pdefault = None;
+                    pattrs =
+                    [(OtherAttribute (("Label", _), [(I ("arg3", _))]))];
+                    pinfo =
+                    { id_resolved = ref ((Some (Parameter, _)));
+                      id_resolved_alternatives = ref ([]);
+                      id_type =
+                      ref ((Some { t =
+                                   (TyN
+                                      (Id (("int", _),
+                                         { id_resolved = ref (None);
+                                           id_resolved_alternatives =
+                                           ref ([]); id_type = ref (None);
+                                           id_svalue = ref (Unknown);
+                                           id_flags = ref (0); id_info_id = _
+                                           }
+                                         )));
+                                   t_attrs = [] }));
+                      id_svalue = ref (Unknown); id_flags = ref (0);
+                      id_info_id = _ }
+                    });
                (Param
                   { pname = (Some ("env", _)); ptype = None; pdefault = None;
                     pattrs = [];

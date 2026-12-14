@@ -21,14 +21,9 @@ open AST_ocaml
 (*****************************************************************************)
 (* Prelude *)
 (*****************************************************************************)
-(* OCaml parser using tree-sitter-lang/semgrep-ocaml and converting
- * to ../ast/ast_ml.ml
- *
- * The resulting AST can then be converted to the generic AST by using
- * ml_to_generic.ml
- *
- * TODO:
- *  - see use of ()
+(* Translate the tree-sitter OCaml target CST to AST_ocaml, which
+ * Ocaml_to_generic lowers to the Generic AST. Where different CST rules
+ * represent the same construct, share the ordinary AST mapping.
  *)
 
 (*****************************************************************************)
@@ -79,7 +74,7 @@ let map_unit_ (env : env) (x : CST.unit_) : literal =
         (* ")" *)
       in
       Unit (v1, v2)
-  | `Begin_end (v1, v2) ->
+  | `Begin_opt_attr_end (v1, _, v2) ->
       let v1 =
         token env v1
         (* "begin" *)
@@ -95,10 +90,17 @@ let map_boolean (env : env) (x : CST.boolean) : literal =
   | `True tok -> Bool (true, (* "true" *) token env tok)
   | `False tok -> Bool (false, (* "false" *) token env tok)
 
-let map_or_operator (env : env) (x : CST.or_operator) : string wrap = str env x
+let map_or_operator (env : env) (x : CST.or_operator) : string wrap =
+  match x with
+  | `Or tok
+  | `BARBAR tok ->
+      str env tok
 
 let map_and_operator (env : env) (x : CST.and_operator) : string wrap =
-  str env x
+  match x with
+  | `AMP tok
+  | `AMPAMP tok ->
+      str env tok
 
 let map_anon_choice_EQ_4ccabd6 (env : env) (x : CST.anon_choice_EQ_4ccabd6) =
   match x with
@@ -113,16 +115,10 @@ let map_anon_choice_priv_c7cc539 (env : env) (x : CST.anon_choice_priv_c7cc539)
   | `Virt tok -> (* pattern "\\\\[\\\\\"'ntbr ]" *) token env tok
 
 let map_anon_choice_TILDE_72781e5 (env : env)
-    (x : CST.anon_choice_TILDE_72781e5) =
+    (x : CST.anon_choice_TILDE_72781e5) : label_kind =
   match x with
-  | `TILDE tok ->
-      (* "~" *)
-      let x = token env tok in
-      (true, x)
-  | `QMARK tok ->
-      (* "?" *)
-      let x = token env tok in
-      (false, x)
+  | `TILDE tok -> LabelRequired (token env tok)
+  | `QMARK tok -> LabelOptional (token env tok)
 
 let map_sign_operator (env : env) (x : CST.sign_operator) : string wrap =
   match x with
@@ -147,23 +143,14 @@ let map_anon_choice_muta_d43fe41 (env : env) (x : CST.anon_choice_muta_d43fe41)
 let map_assign_operator (env : env) (x : CST.assign_operator) =
   str env x (* := *)
 
-let map_anon_choice_PLUS_da42005 (env : env) x =
-  match x with
-  | `PLUS tok ->
-      let x =
-        token env tok
-        (* "+" *)
-      in
-      Either.Left x
-  | `DASH tok ->
-      let x =
-        token env tok
-        (* "-" *)
-      in
-      Either.Right x
-
 let map_mult_operator (env : env) (x : CST.mult_operator) : string wrap =
-  str env x
+  match x with
+  | `Mod tok
+  | `Land tok
+  | `Lor tok
+  | `Lxor tok
+  | `Tok_pat_9ed5fa7_rep_pat_2ed1ddf tok ->
+      str env tok
 
 let map_escape_sequence (env : env) (x : CST.escape_sequence) : string wrap =
   match x with
@@ -174,7 +161,14 @@ let map_escape_sequence (env : env) (x : CST.escape_sequence) : string wrap =
 
 (* pattern \\o[0-3][0-7][0-7] *)
 
-let map_pow_operator (env : env) (x : CST.pow_operator) = str env x
+let map_pow_operator (env : env) (x : CST.pow_operator) =
+  match x with
+  | `Lsl tok
+  | `Lsr tok
+  | `Asr tok
+  | `Tok_star_rep_pat_2ed1ddf tok ->
+      str env tok
+
 let map_hash_operator (env : env) (tok : CST.hash_operator) = str env tok
 
 let map_add_operator (env : env) (x : CST.add_operator) =
@@ -723,6 +717,19 @@ let number env tok =
       let fopt = float_of_string_opt s in
       Float (fopt, t)
 
+let map_quoted_string env ((l, (left, body, right), r) : CST.quoted_string) =
+  let parts = Option.fold ~none:[] ~some:(map_quoted_string_content env) body in
+  let text = String.concat "" (List.map fst parts) in
+  let ts =
+    (token env left :: List.map snd parts) @ [ token env right; token env r ]
+  in
+  (text, Tok.combine_toks (token env l) ts)
+
+let map_string_literal env (x : CST.anon_choice_str_de93337) =
+  match x with
+  | `Str x -> map_string_ env x
+  | `Quoted_str x -> map_quoted_string env x
+
 let map_constant (env : env) (x : CST.constant) : literal =
   match x with
   | `Num tok -> number env tok
@@ -740,33 +747,8 @@ let map_constant (env : env) (x : CST.constant) : literal =
   | `Str x ->
       let x = map_string_ env x in
       String x
-  | `Quoted_str_ (v1, (v2, v3, v4), v5) ->
-      let v1 =
-        token env v1
-        (* "{" *)
-      in
-      let v2 =
-        token env v2
-        (* left_quoted_string_delimiter *)
-      in
-      let v3 =
-        match v3 with
-        | Some x -> map_quoted_string_content env x
-        | None -> []
-      in
-      let v4 =
-        token env v4
-        (* right_quoted_string_delimiter *)
-      in
-      let v5 =
-        token env v5
-        (* "}" *)
-      in
-      let s = v3 |> List.map fst |> String.concat "" in
-      let xs = [ v2 ] @ List.map snd v3 @ [ v4; v5 ] in
-      String (s, Tok.combine_toks v1 xs)
+  | `Quoted_str x -> String (map_quoted_string env x)
   | `Bool x -> map_boolean env x
-  | `Unit x -> map_unit_ env x
 
 let map_value_pattern (env : env) (x : CST.value_pattern) : ident =
   match x with
@@ -792,53 +774,25 @@ let map_attribute_opt env v =
   | Some x -> Some (map_attribute env x)
   | None -> None
 
-let map_type_param (env : env) ((v1, v2) : CST.type_param) : type_parameter =
-  let _v1TODO =
-    match v1 with
-    | Some x -> (
-        match x with
-        | `PLUS_opt_BANG (v1, v2) ->
-            let v1 =
-              token env v1
-              (* "+" *)
-            in
-            let v2 =
-              match v2 with
-              | Some tok -> [ token env tok (* "!" *) ]
-              | None -> []
-            in
-            v1 :: v2
-        | `DASH_opt_BANG (v1, v2) ->
-            let v1 =
-              token env v1
-              (* "-" *)
-            in
-            let v2 =
-              match v2 with
-              | Some tok -> [ token env tok (* "!" *) ]
-              | None -> []
-            in
-            v1 :: v2
-        | `BANG_opt_choice_PLUS (v1, v2) ->
-            let v1 =
-              token env v1
-              (* "!" *)
-            in
-            let _v2TODO =
-              match v2 with
-              | Some x -> [ map_anon_choice_PLUS_da42005 env x ]
-              | None -> []
-            in
-            [ v1 ])
-    | None -> []
-  in
-  let v2 =
-    match v2 with
+let map_type_param (env : env) ((modifiers, param) : CST.type_param) :
+    type_parameter =
+  let id =
+    match param with
     | `Type_var x -> map_type_variable env x
     | `X__ tok -> str env tok
-    (* "_" *)
   in
-  TyParam v2
+  match modifiers with
+  | [] -> TyParam id
+  | xs ->
+      let xs =
+        List.map
+          (function
+            | `PLUS tok -> Plus (token env tok)
+            | `DASH tok -> Minus (token env tok)
+            | `BANG tok -> Bang (token env tok))
+          xs
+      in
+      TyParamModifiers (id, xs)
 
 let map_signed_constant (env : env) (x : CST.signed_constant) : literal =
   match x with
@@ -959,9 +913,8 @@ let map_toplevel_directive (env : env) ((v1, v2) : CST.toplevel_directive) :
   in
   ItemTodo (("Directive", tsharp), []) |> mki
 
-let rec map_anon_bind_pat_rep_SEMI_bind_pat_opt_SEMI_ddad36f (env : env)
-    ((v1, v2, v3) : CST.anon_bind_pat_rep_SEMI_bind_pat_opt_SEMI_ddad36f) :
-    pattern list =
+let rec map_sequence_binding_pattern_content (env : env)
+    ((v1, v2, v3) : CST.sequence_binding_pattern_content) : pattern list =
   let v1 = map_binding_pattern env v1 in
   let v2 =
     List.map
@@ -984,7 +937,7 @@ let rec map_anon_bind_pat_rep_SEMI_bind_pat_opt_SEMI_ddad36f (env : env)
 and map_anon_choice_cons_type_771aabb (env : env)
     (x : CST.anon_choice_cons_type_771aabb) : type_ list =
   match x with
-  | `Cons_type (v1, v2, v3, v4, v5) ->
+  | `Cons_type (v1, v2, v3, _eq, _private, ty, v5) ->
       let _v1 =
         token env v1
         (* "type" *)
@@ -995,7 +948,7 @@ and map_anon_choice_cons_type_771aabb (env : env)
         | None -> None
       in
       let path = map_type_constructor_path env v3 in
-      let _eq, ty = map_type_equation env v4 in
+      let ty = map_type_ env ty in
       let _v5 = List.map (map_type_constraint env) v5 in
       [ TyName path; ty ]
   | `Cons_module (v1, v2, v3, v4) ->
@@ -1029,7 +982,7 @@ and map_anon_choice_meth_type_d8c4bdc (env : env)
         token env v1
         (* pattern "[a-z_][a-zA-Z0-9_']*" *)
       in
-      let _v2 = map_polymorphic_typed env v2 in
+      let _v2 = map_maybe_polymorphic_typed env v2 in
       ()
   | `Simple_type x ->
       let _ = map_simple_type env x in
@@ -1078,8 +1031,8 @@ and map_anon_cons_decl_rep_BAR_cons_decl_fc0ccc5 (env : env)
   in
   v1 :: v2
 
-and map_anon_exp_rep_SEMI_exp_opt_SEMI_72c923c (env : env)
-    ((v1, v2, v3) : CST.anon_exp_rep_SEMI_exp_opt_SEMI_72c923c) : expr list =
+and map_sequence_expression_content (env : env)
+    ((v1, v2, v3) : CST.sequence_expression_content) : expr list =
   let v1 = map_expression env v1 in
   let v2 =
     List.map
@@ -1099,8 +1052,8 @@ and map_anon_exp_rep_SEMI_exp_opt_SEMI_72c923c (env : env)
   in
   v1 :: v2
 
-and map_anon_pat_rep_SEMI_pat_opt_SEMI_35217e1 (env : env)
-    ((v1, v2, v3) : CST.anon_pat_rep_SEMI_pat_opt_SEMI_35217e1) : pattern list =
+and map_sequence_pattern_content (env : env)
+    ((v1, v2, v3) : CST.sequence_pattern_content) : pattern list =
   let v1 = map_pattern env v1 in
   let v2 =
     List.map
@@ -1135,7 +1088,7 @@ and map_array_binding_pattern (env : env)
   in
   let v2 =
     match v2 with
-    | Some x -> map_anon_bind_pat_rep_SEMI_bind_pat_opt_SEMI_ddad36f env x
+    | Some x -> map_sequence_binding_pattern_content env x
     | None -> []
   in
   let _v3 =
@@ -1151,7 +1104,7 @@ and map_array_expression (env : env) ((v1, v2, v3) : CST.array_expression) =
   in
   let v2 =
     match v2 with
-    | Some x -> map_anon_exp_rep_SEMI_exp_opt_SEMI_72c923c env x
+    | Some x -> map_sequence_expression_content env x
     | None -> []
   in
   let _v3 =
@@ -1190,7 +1143,7 @@ and map_array_pattern (env : env) ((v1, v2, v3) : CST.array_pattern) =
   in
   let v2 =
     match v2 with
-    | Some x -> map_anon_pat_rep_SEMI_pat_opt_SEMI_35217e1 env x
+    | Some x -> map_sequence_pattern_content env x
     | None -> []
   in
   let _v3 =
@@ -1266,118 +1219,104 @@ and map_bigarray_get_expression (env : env)
 and map_simple_binding_pattern (env : env) (x : CST.simple_binding_pattern) :
     pattern =
   match x with
-  | `Value_name x ->
-      let x = map_value_name env x in
-      PatVar x
-  | `Signed_cst x ->
-      let x = map_signed_constant env x in
-      PatLiteral x
-  | `Typed_bind_pat (v1, v2, v3, v4) ->
-      let _v1 =
-        token env v1
-        (* "(" *)
-      in
-      let v2 = map_binding_pattern env v2 in
-      let t, v3 = map_typed env v3 in
-      let _v4 =
-        token env v4
-        (* ")" *)
-      in
-      PatTyped (v2, t, v3)
-  | `Cons_path x ->
-      let x = map_constructor_path env x in
-      PatConstructor (x, None)
-  | `Tag x ->
-      let x = map_tag env x in
-      PatPolyVariant (x, None)
-  | `Poly_vari_pat x -> map_polymorphic_variant_pattern env x
+  | `Effect tok -> PatVar (str env tok)
+  | `Choice_deli_bind_pat x -> (
+      match x with
+      | `Deli_bind_pat x -> map_delimited_binding_pattern env x
+      | `Value_name x -> PatVar (map_value_name env x)
+      | `Signed_cst x -> PatLiteral (map_signed_constant env x)
+      | `Typed_bind_pat (_, pat, ty, _) ->
+          let t, ty = map_typed env ty in
+          PatTyped (map_binding_pattern env pat, t, ty)
+      | `Cons_path x -> PatConstructor (map_constructor_path env x, None)
+      | `Tag x -> PatPolyVariant (map_tag env x, None)
+      | `Poly_vari_pat x -> map_polymorphic_variant_pattern env x
+      | `Local_open_bind_pat (path, dot, inner) ->
+          local_open_pattern env path dot
+            (map_delimited_binding_pattern env inner)
+      | `Pack_pat x -> map_package_pattern env x
+      | `Choice_exte x -> PatTodo (map_extension env x, []))
+
+and local_open_pattern env path dot inner =
+  match inner with
+  (* Opening a module has no effect on a plain binder. Keep it a binder for IL. *)
+  | PatVar _ -> inner
+  | _ -> PatLocalOpen (map_module_path env path, token env dot, inner)
+
+and map_delimited_binding_pattern env (x : CST.delimited_binding_pattern) =
+  match x with
+  | `Unit x -> PatLiteral (map_unit_ env x)
   | `Record_bind_pat x -> map_record_binding_pattern env x
   | `List_bind_pat x -> map_list_binding_pattern env x
   | `Array_bind_pat x -> map_array_binding_pattern env x
-  | `Local_open_bind_pat (v1, v2, v3) ->
-      let _v1 = map_module_path env v1 in
-      let v2 =
-        token env v2
-        (* "." *)
-      in
-      let v3 =
-        match v3 with
-        | `LPAR_opt_bind_pat_RPAR (v1, v2, v3) -> (
-            let v1 =
-              token env v1
-              (* "(" *)
-            in
-            let _v3 =
-              token env v3
-              (* ")" *)
-            in
-            match v2 with
-            | Some x ->
-                let p = map_binding_pattern env x in
-                PatTodo (("PatLocalOpen", v1), [ p ])
-            | None -> PatTodo (("PatLocalOpen", v1), []))
-        | `List_bind_pat x -> map_list_binding_pattern env x
-        | `Array_bind_pat x -> map_array_binding_pattern env x
-        | `Record_bind_pat x -> map_record_binding_pattern env x
-      in
-      PatTodo (("PatLocalOpen", v2), [ v3 ])
-  | `Pack_pat x -> map_package_pattern env x
-  | `Paren_bind_pat (v1, v2, v3) ->
-      let _v1 =
-        token env v1
-        (* "(" *)
-      in
-      let v2 = map_binding_pattern env v2 in
-      let _v3 =
-        token env v3
-        (* ")" *)
-      in
-      v2
-  | `Choice_exte x -> PatTodo (map_extension env x, [])
+  | `Paren_bind_pat (l, pat, r) ->
+      with_tuple_brackets env l r (map_binding_pattern env pat)
+
+and with_tuple_brackets env l r = function
+  | PatTuple (_, xs, _) -> PatTuple (token env l, xs, token env r)
+  | pat -> pat
+
+and map_effect_binding_pattern env (x : CST.effect_binding_pattern) : pattern =
+  match x with
+  | `Simple_bind_pat x -> map_simple_binding_pattern env x
+  | `Cons_bind_pat (path, abstract, pat) -> (
+      let name = map_constructor_path env path in
+      let pat = map_binding_pattern env pat in
+      match abstract with
+      | None -> PatConstructor (name, Some pat)
+      | Some x ->
+          let _, (tok, names), _ = map_parenthesized_abstract_type env x in
+          PatConstructorAbstract (name, tok, names, pat))
+  | `Tag_bind_pat (tag, pat) ->
+      PatPolyVariant (map_tag env tag, Some (map_binding_pattern env pat))
+  | `Lazy_bind_pat (tok, _, pat) ->
+      PatTodo (("Lazy", token env tok), [ map_binding_pattern env pat ])
 
 and map_binding_pattern (env : env) (x : CST.binding_pattern) : pattern =
   match x with
-  | `Simple_bind_pat x -> map_simple_binding_pattern env x
-  | `Alias_bind_pat (v1, v2, v3) ->
-      let v1 = map_binding_pattern env v1 in
-      let _v2 =
-        token env v2
-        (* "as" *)
-      in
-      let v3 = map_value_name env v3 in
-      PatAs (v1, v3)
-  | `Or_bind_pat_anon x -> map_or_binding_pattern env x
-  | `Cons_bind_pat_1ca6430 (v1, abstract, v2) -> (
-      let v1 = map_constructor_path env v1 in
-      let v2 = map_binding_pattern env v2 in
-      match abstract with
-      | None -> PatConstructor (v1, Some v2)
-      | Some x ->
-          let _, (tok, names), _ = map_parenthesized_abstract_type env x in
-          PatConstructorAbstract (v1, tok, names, v2))
-  | `Tag_bind_pat (v1, v2) ->
-      let v1 = map_tag env v1 in
-      let v2 = map_binding_pattern env v2 in
-      PatPolyVariant (v1, Some v2)
+  | `Effect_bind_pat x -> map_effect_binding_pattern env x
+  | `Alias_bind_pat (pat, _, name) ->
+      PatAs (map_binding_pattern env pat, map_value_name env name)
+  | `Or_bind_pat_anon (head, _, tail) ->
+      map_or_binding_pattern env (map_binding_pattern env head) tail
   | `Tuple_bind_pat x ->
       PatTuple (Tok.unsafe_fake_bracket (map_tuple_binding_pattern env x))
-  | `Cons_bind_pat_f2d0ae9 (v1, v2, v3) ->
-      let v1 = map_binding_pattern env v1 in
-      let v2 =
-        token env v2
-        (* "::" *)
-      in
-      let v3 = map_binding_pattern env v3 in
-      PatConsInfix (v1, v2, v3)
+  | `Cons_bind_pat (head, op, tail) ->
+      PatConsInfix
+        ( map_binding_pattern env head,
+          token env op,
+          map_binding_pattern env tail )
   | `Range_pat x -> map_range_pattern env x
-  | `Lazy_bind_pat (v1, v2, v3) ->
-      let v1 =
-        token env v1
-        (* "lazy" *)
+  | `Exc_bind_pat (tok, _, pat) ->
+      PatTodo (("Exception", token env tok), [ map_binding_pattern env pat ])
+  | `Effect_bind_pat_ (tok, pat, _, continuation) ->
+      PatEffect
+        ( token env tok,
+          map_effect_binding_pattern env pat,
+          map_simple_binding_pattern env continuation )
+
+and map_binding_pattern_no_exn env (x : CST.binding_pattern_no_exn) : pattern =
+  match x with
+  | `Effect_bind_pat x -> map_effect_binding_pattern env x
+  | `Alias_bind_pat_no_exn (pat, _, name) ->
+      PatAs (map_binding_pattern_no_exn env pat, map_value_name env name)
+  | `Or_bind_pat_no_exn_anon (head, _, tail) ->
+      map_or_binding_pattern env (map_binding_pattern_no_exn env head) tail
+  | `Tuple_bind_pat_no_exn (head, _, tail) ->
+      let head =
+        match head with
+        | `Bind_pat_no_exn x -> map_binding_pattern_no_exn env x
+        | `Labe_tuple_elem_bind_pat x ->
+            map_labeled_tuple_element_binding_pattern env x
       in
-      let _v2TODO = map_attribute_opt env v2 in
-      let v3 = map_binding_pattern env v3 in
-      PatTodo (("Lazy", v1), [ v3 ])
+      PatTuple
+        (Tok.unsafe_fake_bracket (head :: map_tuple_binding_tail env tail))
+  | `Cons_bind_pat_no_exn (head, op, tail) ->
+      PatConsInfix
+        ( map_binding_pattern_no_exn env head,
+          token env op,
+          map_binding_pattern env tail )
+  | `Range_pat x -> map_range_pattern env x
 
 and map_class_binding (env : env)
     ((v1, v2, v3, v4, v5, v6, v7) : CST.class_binding) : class_binding =
@@ -1504,7 +1443,7 @@ and map_class_field (env : env) (x : CST.class_field) : class_field =
       in
       let _v5 = List.map (map_item_attribute env) v5 in
       CfldTodo ("Inherit", tinherit)
-  | `Inst_var_defi (v1, v2, v3, v4, v5, v6, v7, v8) ->
+  | `Inst_var_defi (v1, v2, v3, v4, constraint_, body, attrs) ->
       let inst_tok =
         token env v1
         (* "val" *)
@@ -1519,30 +1458,19 @@ and map_class_field (env : env) (x : CST.class_field) : class_field =
         identifier env v4
         (* pattern "[a-z_][a-zA-Z0-9_']*" *)
       in
-      let inst_type = map_typed_opt env v5 in
-      let _v6 =
-        match v6 with
-        | Some (v1, v2) ->
-            let _v1 =
-              token env v1
-              (* ":>" *)
-            in
-            let v2 = map_type_ env v2 in
-            Some v2
-        | None -> None
+      let typed, coerced =
+        Option.fold ~none:(None, None) ~some:(map_type_constrained env)
+          constraint_
       in
+      let inst_type = Option.map snd (destination_type typed coerced) in
       let inst_expr =
-        match v7 with
-        | Some (v1, v2) ->
-            let _v1 =
-              token env v1
-              (* "=" *)
-            in
-            let v2 = map_sequence_expression env v2 |> seq1 in
-            Some v2
-        | None -> None
+        Option.map
+          (fun (_, body) ->
+            apply_coercion typed coerced
+              (seq1 (map_sequence_expression env body)))
+          body
       in
-      let _v8 = List.map (map_item_attribute env) v8 in
+      let _attrs = List.map (map_item_attribute env) attrs in
       InstanceVar { inst_tok; inst_name; inst_type; inst_expr }
   | `Meth_defi (v1, v2, v3, v4, v5, v6, v7, v8) ->
       let m_tok =
@@ -1562,7 +1490,7 @@ and map_class_field (env : env) (x : CST.class_field) : class_field =
       let m_params = List.map (map_parameter_ env) v5 in
       let m_rettype =
         match v6 with
-        | Some x -> Some (map_polymorphic_typed env x |> snd)
+        | Some x -> Some (map_maybe_polymorphic_typed env x |> snd)
         | None -> None
       in
       let m_body =
@@ -1627,7 +1555,7 @@ and map_class_field_specification (env : env)
         token env v3
         (* pattern "[a-z_][a-zA-Z0-9_']*" *)
       in
-      let _v4 = map_polymorphic_typed env v4 in
+      let _v4 = map_maybe_polymorphic_typed env v4 in
       let _v5 = List.map (map_item_attribute env) v5 in
       ()
   | `Type_param_cons x ->
@@ -1731,7 +1659,7 @@ and map_constructor_declaration (env : env)
   let (v1 : ident) =
     match v1 with
     | `Cons_name x -> map_constructor_name env x
-    | `Choice_LBRACK_RBRACK x -> (
+    | `Cons_decl_name x -> (
         match x with
         | `LBRACK_RBRACK (v1, v2) ->
             let v1 =
@@ -1916,13 +1844,13 @@ and map_expression (env : env) (x : CST.expression) : expr =
       let v3 = map_sequence_expression env v3 |> seq1 in
       let v4 = map_do_clause env v4 in
       While (v1, v3, v4)
-  | `For_exp (v1, v2, v3, v4, v5, v6, v7, v8) ->
+  | `For_exp (v1, v2, v3, v4, v5, v6, v7, v8) -> (
       let v1 =
         token env v1
         (* "for" *)
       in
       let _v2 = map_attribute_opt env v2 in
-      let v3 = map_value_pattern env v3 in
+      let v3 = map_pattern env v3 in
       let _v4 =
         token env v4
         (* "=" *)
@@ -1936,7 +1864,10 @@ and map_expression (env : env) (x : CST.expression) : expr =
       in
       let v7 = map_sequence_expression env v7 |> seq1 in
       let v8 = map_do_clause env v8 in
-      For (v1, v3, v5, v6, v7, v8)
+      match v3 with
+      | PatVar id -> For (v1, id, v5, v6, v7, v8)
+      | PatUnderscore tok -> For (v1, ("_", tok), v5, v6, v7, v8)
+      | pat -> ForPattern (v1, pat, v5, v6, v7, v8))
   | `Match_exp (v1, v2, v3, v4) ->
       let v1 =
         match v1 with
@@ -1996,14 +1927,22 @@ and map_expression (env : env) (x : CST.expression) : expr =
       in
       let v5 = map_match_cases env v5 in
       Try (v1, v3, v5)
-  | `Let_exp (v1, v2, v3) ->
-      let t, rec_opt, xs = map_value_definition env v1 in
-      let _v2 =
-        token env v2
-        (* "in" *)
-      in
-      let v3 = map_sequence_expression env v3 |> seq1 in
-      LetIn (t, rec_opt, xs, v3)
+  | `Let_exp (binding, tin, body) -> (
+      let body = map_sequence_expression env body |> seq1 in
+      match binding with
+      | `Value_defi x ->
+          let t, rec_opt, xs = map_value_definition env x in
+          LetIn (t, rec_opt, xs, body)
+      | `Let_opt_attr_local_stru_item (tlet, attr, decl) ->
+          let tlet = token env tlet in
+          let decl = map_local_structure_item env decl in
+          let e =
+            match decl with
+            | { i = Open (_, name); iattrs = [] } ->
+                LetOpen (tlet, name, token env tin, body)
+            | _ -> LetLocal (tlet, decl, body)
+          in
+          map_keyword_extension env tlet attr e)
   | `Assert_exp (v1, v2, v3) ->
       let v1 =
         token env v1
@@ -2020,44 +1959,6 @@ and map_expression (env : env) (x : CST.expression) : expr =
       let _v2 = map_attribute_opt env v2 in
       let v3 = map_simple_expression env v3 in
       ExprTodo (("Lazy", v1), [ v3 ])
-  | `Let_module_exp (v1, v2, v3, v4) ->
-      let v1 =
-        token env v1
-        (* "let" *)
-      in
-      let _v2 = map_module_definition env v2 in
-      let _v3 =
-        token env v3
-        (* "in" *)
-      in
-      let v4 = map_sequence_expression env v4 |> seq1 in
-      ExprTodo (("LocalModule", v1), [ v4 ])
-  | `Let_open_exp (v1, v2, v3, v4) -> (
-      let tlet =
-        token env v1
-        (* "let" *)
-      in
-      let mod_ = map_open_module env v2 in
-      let tin =
-        token env v3
-        (* "in" *)
-      in
-      let e = map_sequence_expression env v4 |> seq1 in
-      match mod_ with
-      | { i = Open (_topen, n); _ } -> LetOpen (tlet, n, tin, e)
-      | _else_ -> ExprTodo (("LetLocalOpenModExpr", tlet), [ e ]))
-  | `Let_exc_exp (v1, v2, v3, v4) ->
-      let v1 =
-        token env v1
-        (* "let" *)
-      in
-      let _v2 = map_exception_definition env v2 in
-      let _v3 =
-        token env v3
-        (* "in" *)
-      in
-      let v4 = map_sequence_expression env v4 |> seq1 in
-      ExprTodo (("LocalExn", v1), [ v4 ])
 
 and map_expression_item (env : env) ((v1, v2) : CST.expression_item) =
   let v1 = map_sequence_expression env v1 |> seq1 in
@@ -2116,12 +2017,12 @@ and map_external_ (env : env) ((v1, v2, v3, v4, v5, v6, v7) : CST.external_) :
   in
   let _v2 = map_attribute_opt env v2 in
   let v3 = map_value_name env v3 in
-  let typ = map_polymorphic_typed env v4 |> snd in
+  let typ = map_maybe_polymorphic_typed env v4 |> snd in
   let _v5 =
     token env v5
     (* "=" *)
   in
-  let v6 = List.map (map_string_ env) v6 in
+  let v6 = List.map (map_string_literal env) v6 in
   let v7 = List.map (map_item_attribute env) v7 in
   { i = External (v1, v3, typ, v6); iattrs = v7 }
 
@@ -2152,12 +2053,11 @@ and map_field_declaration (env : env) ((v1, v2, v3) : CST.field_declaration) =
     identifier env v2
     (* pattern "[a-z_][a-zA-Z0-9_']*" *)
   in
-  let v3 = map_polymorphic_typed env v3 |> snd in
+  let v3 = map_maybe_polymorphic_typed env v3 |> snd in
   (v2, v3, v1)
 
 and map_field_expression (env : env) ((v1, v2, v3) : CST.field_expression) =
   let v1 = map_field_path env v1 in
-  let _v2TODO = map_typed_opt env v2 in
   let v3 =
     match v3 with
     | Some (v1, v2) ->
@@ -2169,7 +2069,7 @@ and map_field_expression (env : env) ((v1, v2, v3) : CST.field_expression) =
         v2
     | None -> name_of_id (snd v1)
   in
-  (v1, v3)
+  (v1, Option.fold ~none:v3 ~some:(fun x -> constrain_expression env x v3) v2)
 
 and map_field_get_expression (env : env)
     ((v1, v2, v3) : CST.field_get_expression) =
@@ -2349,70 +2249,61 @@ and map_item_extension (env : env) (x : CST.item_extension_) =
       ("Extension", v1)
 
 and map_labeled_argument (env : env) (x : CST.labeled_argument) =
+  let label_arg kind id e =
+    match kind with
+    | LabelRequired _ -> ArgKwd (id, e)
+    | LabelOptional _ -> ArgQuestion (id, e)
+  in
   match x with
-  | `Choice_TILDE_lowe_id x -> (
-      let x = map_label env x in
-      match x with
-      | (true, _t), id -> ArgKwd (id, name_of_id id)
-      | (false, _t), id -> ArgQuestion (id, name_of_id id))
-  | `Choice_TILDE_lowe_id_imm_tok_colon_simple_exp (v0, v1, v2, v3) -> (
-      let v1 = map_label env (v0, v1) in
+  | `Choice_TILDE_lowe_id x ->
+      let kind, id = map_label env x in
+      label_arg kind id (name_of_id id)
+  | `Choice_TILDE_lowe_id_imm_tok_colon_simple_exp (v0, v1, v2, v3) ->
+      let kind, id = map_label env (v0, v1) in
       let _v2 =
         token env v2
         (* ":" *)
       in
       let v3 = map_simple_expression env v3 in
-      match v1 with
-      | (true, _t), id -> ArgKwd (id, v3)
-      | (false, _t), id -> ArgQuestion (id, v3))
-  | `Choice_TILDE_LPAR_lowe_id_typed_RPAR (v1, v2, v3, v4, v5) ->
-      let _label_kind = map_anon_choice_TILDE_72781e5 env v1 in
-      let l = (* "(" *) token env v2 in
-      let _lbl_name = (* pattern "[a-z_][a-zA-Z0-9_']*" *) str env v3 in
-      let _ty = map_typed env v4 in
-      let _r = (* ")" *) token env v5 in
-      ArgTodo ("LabelTyped", l)
+      label_arg kind id v3
+  | `Choice_TILDE_LPAR_lowe_id_type_cons_RPAR (kind, l, id, ty, r) ->
+      let kind, id = map_label env (kind, id) in
+      let e = constrain_expression env ty (name_of_id id) in
+      label_arg kind id (ParenExpr (token env l, e, token env r))
 
 and map_let_binding (env : env) ((v1, v2, v3) : CST.let_binding) : let_binding =
-  let pat = map_binding_pattern env v1 in
+  let pat = map_binding_pattern_no_exn env v1 in
   let lattrs = List.map (map_item_attribute env) v3 in
   match v2 with
   | Some (v1, v2, v3, v4, v5) -> (
       let lparams = List.map (map_parameter_ env) v1 in
       let tyopt =
         match v2 with
-        | Some x -> Some (map_polymorphic_typed env x)
+        | Some x -> Some (map_maybe_polymorphic_typed env x)
         | None -> None
       in
-      let _tycastopt =
-        match v3 with
-        | Some (v1, v2) ->
-            let _v1 =
-              token env v1
-              (* ":>" *)
-            in
-            let v2 = map_type_ env v2 in
-            Some v2
-        | None -> None
-      in
+      let coerced = Option.map (map_coerced env) v3 in
       let teq =
         token env v4
         (* "=" *)
       in
-      let lbody = map_sequence_expression env v5 |> seq1 in
-      match (pat, lparams, tyopt) with
-      | PatVar id, _, _ ->
+      let lbody =
+        apply_coercion tyopt coerced (seq1 (map_sequence_expression env v5))
+      in
+      match (pat, lparams, coerced, tyopt) with
+      | PatVar id, _, _, _ ->
           LetClassic
             {
               lname = id;
               lparams;
-              lrettype = tyopt |> Option.map snd;
+              lrettype = Option.map snd (destination_type tyopt coerced);
               lbody;
               lattrs;
             }
-      | pat, [], None -> LetPattern (pat, lbody)
-      | pat, [], Some (tcolon, ty) ->
+      | pat, [], None, None -> LetPattern (pat, lbody)
+      | pat, [], None, Some (tcolon, ty) ->
           LetPattern (PatTyped (pat, tcolon, ty), lbody)
+      | pat, [], Some _, _ -> LetPattern (pat, lbody)
       (* TODO: grammar js is wrong there too, this can not happen *)
       | _ -> raise (Parsing_error.Other_error ("Invalid let binding", teq)))
   (* TODO: grammar.js is wrong, this can not happen *)
@@ -2426,7 +2317,7 @@ and map_list_binding_pattern (env : env)
   in
   let v2 =
     match v2 with
-    | Some x -> map_anon_bind_pat_rep_SEMI_bind_pat_opt_SEMI_ddad36f env x
+    | Some x -> map_sequence_binding_pattern_content env x
     | None -> []
   in
   let v3 =
@@ -2442,7 +2333,7 @@ and map_list_expression (env : env) ((v1, v2, v3) : CST.list_expression) =
   in
   let v2 =
     match v2 with
-    | Some x -> map_anon_exp_rep_SEMI_exp_opt_SEMI_72c923c env x
+    | Some x -> map_sequence_expression_content env x
     | None -> []
   in
   let v3 =
@@ -2458,7 +2349,7 @@ and map_list_pattern (env : env) ((v1, v2, v3) : CST.list_pattern) =
   in
   let v2 =
     match v2 with
-    | Some x -> map_anon_pat_rep_SEMI_pat_opt_SEMI_35217e1 env x
+    | Some x -> map_sequence_pattern_content env x
     | None -> []
   in
   let v3 =
@@ -2829,7 +2720,7 @@ and map_open_module (env : env) ((v1, v2, v3, v4, v5) : CST.open_module) =
   let v5 = List.map (map_item_attribute env) v5 in
   match v4 with
   | ModuleName n -> { i = Open (v1, n); iattrs = v5 }
-  | _ -> { i = ItemTodo (("OpenModExpr", v1), []); iattrs = v5 }
+  | m -> { i = OpenModuleExpr (v1, m); iattrs = v5 }
 
 and map_package_expression (env : env)
     ((v1, v2, v3, v4, v5, v6) : CST.package_expression) =
@@ -2890,67 +2781,47 @@ and map_parameter (env : env) (x : CST.parameter) =
       let x = map_simple_pattern env x in
       Param x
   | `Choice_TILDE_simple_value_pat x ->
-      let (_bool, t), _id = map_label env x in
-      ParamTodo ("Label", t)
+      let ((_, id) as label) = map_label env x in
+      ParamLabeled (label, PatVar id, None)
   | `Choice_TILDE_lowe_id_imm_tok_colon_simple_pat (v0, v1, v2, v3) ->
-      let (_bool, t), _id = map_label env (v0, v1) in
+      let label = map_label env (v0, v1) in
       let _v2 =
         token env v2
         (* ":" *)
       in
-      let _v3 = map_simple_pattern env v3 in
-      ParamTodo ("Label", t)
-  | `Choice_TILDE_LPAR_simple_value_pat_opt_typed_opt_EQ_seq_exp_RPAR
-      (v1, v2, v3, v4, v5, v6) ->
-      let _bool, t = map_anon_choice_TILDE_72781e5 env v1 in
-      let _v2 =
-        token env v2
-        (* "(" *)
+      ParamLabeled (label, map_simple_pattern env v3, None)
+  | `Choice_TILDE_LPAR_simple_value_pat_opt_maybe_poly_typed_opt_EQ_seq_exp_RPAR
+      (kind, _, id, ty, default, _) ->
+      let label = map_label env (kind, id) in
+      let pat = PatVar (snd label) in
+      let pat = apply_parameter_type env ty pat in
+      let default =
+        Option.map (fun (_, x) -> seq1 (map_sequence_expression env x)) default
       in
-      let _v3 =
-        token env v3
-        (* pattern "[a-z_][a-zA-Z0-9_']*" *)
+      ParamLabeled (label, pat, default)
+  | `Choice_TILDE_lowe_id_imm_tok_colon_LPAR_pat_opt_maybe_poly_typed_EQ_seq_exp_RPAR
+      (kind, id, _, _, pat, ty, _, default, _) ->
+      let label = map_label env (kind, id) in
+      let pat = apply_parameter_type env ty (map_pattern env pat) in
+      let default = seq1 (map_sequence_expression env default) in
+      ParamLabeled (label, pat, Some default)
+  | `Opt_choice_TILDE_lowe_id_imm_tok_colon_LPAR_pat_poly_typed_RPAR
+      (label, _, pat, (colon, ty), _) -> (
+      let pat =
+        PatTyped
+          (map_pattern env pat, token env colon, map_polymorphic_type env ty)
       in
-      let _v4 = map_typed_opt env v4 in
-      let _v5 =
-        match v5 with
-        | Some (v1, v2) ->
-            let _v1 =
-              token env v1
-              (* "=" *)
-            in
-            let v2 = map_sequence_expression env v2 |> seq1 in
-            Some v2
-        | None -> None
-      in
-      let _v6 =
-        token env v6
-        (* ")" *)
-      in
-      ParamTodo ("Label", t)
-  | `Choice_TILDE_lowe_id_imm_tok_colon_LPAR_pat_opt_typed_EQ_seq_exp_RPAR
-      (v0, v1, v2, v3, v4, v5, v6, v7, v8) ->
-      let (_bool, t), _id = map_label env (v0, v1) in
-      let _v2 =
-        token env v2
-        (* ":" *)
-      in
-      let _v3 =
-        token env v3
-        (* "(" *)
-      in
-      let _v4 = map_pattern env v4 in
-      let _v5 = map_typed_opt env v5 in
-      let _v6 =
-        token env v6
-        (* "=" *)
-      in
-      let _v7 = map_sequence_expression env v7 |> seq1 in
-      let _v8 =
-        token env v8
-        (* ")" *)
-      in
-      ParamTodo ("Label", t)
+      match label with
+      | None -> Param pat
+      | Some (kind, id, _) -> ParamLabeled (map_label env (kind, id), pat, None)
+      )
+
+and apply_parameter_type env ty pat =
+  match ty with
+  | None -> pat
+  | Some ty ->
+      let colon, ty = map_maybe_polymorphic_typed env ty in
+      PatTyped (pat, colon, ty)
 
 and map_parenthesized_expression (env : env) (x : CST.parenthesized_expression)
     =
@@ -3049,17 +2920,13 @@ and map_pattern (env : env) (x : CST.pattern) : pattern =
       let v3 = map_pattern env v3 in
       PatTodo (("Exception", v1), [ v3 ])
 
-and map_or_binding_pattern env (x : CST.or_binding_pattern_anonymous) =
-  let rec elements (left, _, right) =
-    map_binding_pattern env left
-    ::
-    (match right with
-    | `Bind_pat x -> [ map_binding_pattern env x ]
-    | `Or_bind_pat_anon x -> elements x)
-  in
-  match elements x with
-  | first :: rest -> List.fold_left (fun acc p -> PatDisj (acc, p)) first rest
-  | [] -> assert false
+and map_or_binding_pattern env head tail =
+  match tail with
+  | `Bind_pat x -> PatDisj (head, map_binding_pattern env x)
+  | `Or_bind_pat_anon (pat, _, tail) ->
+      map_or_binding_pattern env
+        (PatDisj (head, map_binding_pattern env pat))
+        tail
 
 and map_or_pattern env (x : CST.or_pattern_anonymous) =
   let rec elements (left, _, right) =
@@ -3097,10 +2964,9 @@ and map_labeled_tuple_element env (x : CST.labeled_tuple_element) =
         (id, Name ([], id))
     | `TILDE_lowe_id_imm_tok_colon_simple_exp (_, id, _, value) ->
         (identifier env id, map_simple_expression env value)
-    | `TILDE_LPAR_lowe_id_typed_RPAR (_, _, id, ty, _) ->
+    | `TILDE_LPAR_lowe_id_type_cons_RPAR (_, _, id, ty, _) ->
         let id = identifier env id in
-        let colon, ty = map_typed env ty in
-        (id, TypedExpr (Name ([], id), colon, ty))
+        (id, constrain_expression env ty (name_of_id id))
   in
   Record
     ( None,
@@ -3118,7 +2984,8 @@ and map_tuple_pattern env ((head, _, tail) : CST.tuple_pattern) =
   (match tail with
   | `Tuple_pat x -> map_tuple_pattern env x
   | `Pat x -> [ map_pattern env x ]
-  | `Labe_tuple_elem_pat x -> [ map_labeled_tuple_element_pattern env x ])
+  | `Labe_tuple_elem_pat x -> [ map_labeled_tuple_element_pattern env x ]
+  | `DOTDOT tok -> [ PatTupleRest (token env tok) ])
 
 and map_labeled_tuple_element_pattern env
     (x : CST.labeled_tuple_element_pattern) =
@@ -3140,19 +3007,21 @@ and map_labeled_tuple_element_pattern env
 
 and map_tuple_binding_pattern env ((head, _, tail) : CST.tuple_binding_pattern)
     =
-  let element = function
+  let head =
+    match head with
     | `Bind_pat x -> map_binding_pattern env x
     | `Labe_tuple_elem_bind_pat x ->
         map_labeled_tuple_element_binding_pattern env x
   in
-  let head = element head in
-  head
-  ::
-  (match tail with
+  head :: map_tuple_binding_tail env tail
+
+and map_tuple_binding_tail env (tail : CST.anon_choice_bind_pat_c359a67) =
+  match tail with
   | `Tuple_bind_pat x -> map_tuple_binding_pattern env x
   | `Bind_pat x -> [ map_binding_pattern env x ]
   | `Labe_tuple_elem_bind_pat x ->
-      [ map_labeled_tuple_element_binding_pattern env x ])
+      [ map_labeled_tuple_element_binding_pattern env x ]
+  | `DOTDOT tok -> [ PatTupleRest (token env tok) ]
 
 and map_labeled_tuple_element_binding_pattern env
     (x : CST.labeled_tuple_element_binding_pattern) =
@@ -3172,33 +3041,24 @@ and map_labeled_tuple_element_binding_pattern env
     (Tok.unsafe_fake_bracket
        [ (([ ("!tuple-label!", snd label) ], label), value) ])
 
-and map_polymorphic_type (env : env) (x : CST.polymorphic_type) : type_ =
-  match x with
-  | `Poly_type_ (v1, v2, v3) ->
-      let _v1 =
-        match v1 with
-        | `Rep1_type_var xs ->
-            let _xs = List.map (map_type_variable env) xs in
-            ()
-        | `Abst_type x ->
-            let _x = map_abstract_type env x in
-            ()
-      in
-      let v2 =
-        token env v2
-        (* "." *)
-      in
-      let v3 = map_type_ env v3 in
-      TyTodo (("Forall", v2), [ v3 ])
-  | `Type x -> map_type_ env x
-
-and map_polymorphic_typed (env : env) ((v1, v2) : CST.polymorphic_typed) =
-  let tcolon =
-    token env v1
-    (* ":" *)
+and map_polymorphic_type env ((vars, dot, body) : CST.polymorphic_type) =
+  let category, vars =
+    match vars with
+    | `Rep1_type_var xs -> ("Forall", List.map (map_type_variable env) xs)
+    | `Abst_type x -> ("LocallyAbstract", snd (map_abstract_type env x))
   in
-  let ty = map_polymorphic_type env v2 in
-  (tcolon, ty)
+  TyTodo
+    ( (category, token env dot),
+      List.map (fun x -> TyVar x) vars @ [ map_type_ env body ] )
+
+and map_maybe_polymorphic_typed env ((colon, ty) : CST.maybe_polymorphic_typed)
+    =
+  let ty =
+    match ty with
+    | `Poly_type x -> map_polymorphic_type env x
+    | `Type x -> map_type_ env x
+  in
+  (token env colon, ty)
 
 and map_record_binding_pattern (env : env)
     ((v1, v2, v3, v4, v5, v6) : CST.record_binding_pattern) =
@@ -3392,18 +3252,20 @@ and map_signature (env : env) (x : CST.signature) : item list =
       let _v2 = List.map (token env) (* ";;" *) v2 in
       v1
 
+and map_value_specification env
+    ((tok, _, name, ty, attrs) : CST.value_specification) =
+  {
+    i =
+      Val
+        ( token env tok,
+          map_value_name env name,
+          snd (map_maybe_polymorphic_typed env ty) );
+    iattrs = List.map (map_item_attribute env) attrs;
+  }
+
 and map_signature_item (env : env) (x : CST.signature_item) : item =
   match x with
-  | `Value_spec (v1, v2, v3, v4, v5) ->
-      let v1 =
-        token env v1
-        (* "val" *)
-      in
-      let _v2 = map_attribute_opt env v2 in
-      let v3 = map_value_name env v3 in
-      let v4 = map_polymorphic_typed env v4 |> snd in
-      let v5 = List.map (map_item_attribute env) v5 in
-      { i = Val (v1, v3, v4); iattrs = v5 }
+  | `Value_spec x -> map_value_specification env x
   | `Exte x -> map_external_ env x
   | `Type_defi x -> map_type_definition env x
   | `Exc_defi x -> map_exception_definition env x
@@ -3559,6 +3421,7 @@ and map_simple_class_type (env : env) (x : CST.simple_class_type) =
 
 and map_simple_expression (env : env) (x : CST.simple_expression) : expr =
   match x with
+  | `Deli_exp x -> map_delimited_expression env x
   | `Obj_exp x -> Obj (map_object_expression env x)
   | `Value_path x ->
       let x = map_value_path env x in
@@ -3566,27 +3429,18 @@ and map_simple_expression (env : env) (x : CST.simple_expression) : expr =
   | `Cst x ->
       let x = map_constant env x in
       L x
-  | `Typed_exp (v1, v2, v3, v4) ->
-      let _v1 =
-        token env v1
-        (* "(" *)
+  | `Typed_exp (l, e, constraint_, r) ->
+      let e =
+        constrain_expression env constraint_
+          (seq1 (map_sequence_expression env e))
       in
-      let v2 = map_sequence_expression env v2 |> seq1 in
-      let t, v3 = map_typed env v3 in
-      let _v4 =
-        token env v4
-        (* ")" *)
-      in
-      TypedExpr (v2, t, v3)
+      ParenExpr (token env l, e, token env r)
   | `Cons_path x ->
       let x = map_constructor_path env x in
       Constructor (x, None)
   | `Tag x ->
       let x = map_tag env x in
       PolyVariant (x, None)
-  | `List_exp x -> map_list_expression env x
-  | `Array_exp x -> map_array_expression env x
-  | `Record_exp x -> map_record_expression env x
   | `Prefix_exp (v1, v2) -> (
       let v1 =
         str env v1
@@ -3607,70 +3461,9 @@ and map_simple_expression (env : env) (x : CST.simple_expression) : expr =
   | `Array_get_exp x -> map_array_get_expression env x
   | `Str_get_exp x -> map_string_get_expression env x
   | `Biga_get_exp x -> map_bigarray_get_expression env x
-  | `Coer_exp (v1, v2, v3, v4, v5, v6) ->
-      let v1 =
-        token env v1
-        (* "(" *)
-      in
-      let v2 = map_sequence_expression env v2 |> seq1 in
-      let _v3 = map_typed_opt env v3 in
-      let _v4 =
-        token env v4
-        (* ":>" *)
-      in
-      let _v5 = map_type_ env v5 in
-      let _v6 =
-        token env v6
-        (* ")" *)
-      in
-      ExprTodo (("Coerce", v1), [ v2 ])
-  | `Local_open_exp (v1, v2, v3) -> (
-      let qu = map_module_path env v1 in
-      let n = AST_ocaml.qualifier_to_name qu in
-      let tdot =
-        token env v2
-        (* "." *)
-      in
-      match v3 with
-      | `LPAR_opt_seq_exp_RPAR (v1, v2, v3) ->
-          let lp =
-            token env v1
-            (* "(" *)
-          in
-          let rp =
-            token env v3
-            (* ")" *)
-          in
-          let xs =
-            match v2 with
-            | Some e -> map_sequence_expression env e
-            | None -> []
-          in
-          let e =
-            match xs with
-            | [ x ] -> ParenExpr (lp, x, rp)
-            | xs -> Sequence (lp, xs, rp)
-          in
-          LocalOpen (n, tdot, e)
-      (* those do not require the extra () as they already use
-       * delimiters (e.g., '[]' for map_list_expression)
-       *)
-      | `List_exp x ->
-          let e = map_list_expression env x in
-          LocalOpen (n, tdot, e)
-      | `Array_exp x ->
-          let e = map_array_expression env x in
-          LocalOpen (n, tdot, e)
-      | `Record_exp x ->
-          let e = map_record_expression env x in
-          LocalOpen (n, tdot, e)
-      | `Obj_copy_exp x ->
-          let e = map_object_copy_expression env x in
-          LocalOpen (n, tdot, e)
-      | `Pack_exp x ->
-          let e = map_package_expression env x in
-          LocalOpen (n, tdot, e))
-  | `Pack_exp x -> map_package_expression env x
+  | `Local_open_exp (path, dot, inner) ->
+      let name = AST_ocaml.qualifier_to_name (map_module_path env path) in
+      LocalOpen (name, token env dot, map_delimited_expression env inner)
   | `New_exp (v1, v2, v3) ->
       let v1 =
         token env v1
@@ -3679,7 +3472,6 @@ and map_simple_expression (env : env) (x : CST.simple_expression) : expr =
       let _v2 = map_attribute_opt env v2 in
       let v3 = map_class_path env v3 in
       New (v1, v3)
-  | `Obj_copy_exp x -> map_object_copy_expression env x
   | `Meth_invo (v1, v2, v3) ->
       let v1 = map_simple_expression env v1 in
       let v2 =
@@ -3691,7 +3483,6 @@ and map_simple_expression (env : env) (x : CST.simple_expression) : expr =
         (* pattern "[a-z_][a-zA-Z0-9_']*" *)
       in
       ObjAccess (v1, v2, v3)
-  | `Paren_exp x -> map_parenthesized_expression env x
   | `Ocam_value tok ->
       let t = token env tok in
       ExprTodo (("OCamlYacc", t), [])
@@ -3699,6 +3490,26 @@ and map_simple_expression (env : env) (x : CST.simple_expression) : expr =
   | `Choice_exte x ->
       let t = map_extension env x in
       ExprTodo (t, [])
+
+and map_delimited_expression env (x : CST.delimited_expression) =
+  match x with
+  | `Unit (`Begin_opt_attr_end (l, Some attr, r)) ->
+      let l = token env l in
+      let r = token env r in
+      let e = KeywordExtension (l, map_attribute env attr, L (Unit (l, r))) in
+      ParenExpr (l, e, r)
+  | `Unit x -> L (map_unit_ env x)
+  | `List_exp x -> map_list_expression env x
+  | `Array_exp x -> map_array_expression env x
+  | `Record_exp x -> map_record_expression env x
+  | `Pack_exp x -> map_package_expression env x
+  | `Obj_copy_exp x -> map_object_copy_expression env x
+  | `Paren_exp x -> map_parenthesized_expression env x
+
+and map_keyword_extension env keyword attr expr =
+  match map_attribute_opt env attr with
+  | None -> expr
+  | Some name -> KeywordExtension (keyword, name, expr)
 
 and map_simple_module_expression (env : env) (x : CST.simple_module_expression)
     =
@@ -3766,7 +3577,7 @@ and map_simple_module_expression (env : env) (x : CST.simple_module_expression)
 and map_simple_pattern (env : env) (x : CST.simple_pattern) : pattern =
   match x with
   | `Effect tok -> PatVar (str env tok)
-  | `Choice_choice_simple_value_pat x -> (
+  | `Choice_deli_pat x -> (
       match x with
       | `Choice_simple_value_pat x -> (
           let x = map_value_pattern env x in
@@ -3795,65 +3606,28 @@ and map_simple_pattern (env : env) (x : CST.simple_pattern) : pattern =
           let x = map_tag env x in
           PatPolyVariant (x, None)
       | `Poly_vari_pat x -> map_polymorphic_variant_pattern env x
-      | `Record_pat x -> map_record_pattern env x
-      | `List_pat x -> map_list_pattern env x
-      | `Array_pat x -> map_array_pattern env x
-      | `Local_open_pat (v1, v2, v3) ->
-          let _v1TODO = map_module_path env v1 in
-          let v2 =
-            token env v2
-            (* "." *)
-          in
-          let v3 =
-            match v3 with
-            | `LPAR_opt_pat_RPAR (v1, v2, v3) ->
-                let v1 =
-                  token env v1
-                  (* "(" *)
-                in
-                let _v3 =
-                  token env v3
-                  (* ")" *)
-                in
-                let v2 =
-                  match v2 with
-                  | Some x -> PatTodo (("LocalOpen", v1), [ map_pattern env x ])
-                  | None -> PatTodo (("LocalOpen", v1), [])
-                in
-                v2
-            | `List_pat x -> map_list_pattern env x
-            | `Array_pat x -> map_array_pattern env x
-            | `Record_pat x -> map_record_pattern env x
-          in
-          PatTodo (("LocalOpen", v2), [ v3 ])
+      | `Deli_pat x -> map_delimited_pattern env x
+      | `Local_open_pat (path, dot, inner) ->
+          local_open_pattern env path dot (map_delimited_pattern env inner)
       | `Pack_pat x -> map_package_pattern env x
-      | `Paren_pat (v1, v2, v3) -> (
-          let v1 =
-            token env v1
-            (* "(" *)
-          in
-          let v2 = map_pattern env v2 in
-          let v3 =
-            token env v3
-            (* ")" *)
-          in
-          (* putting real tokens on Tuples *)
-          match v2 with
-          | PatTuple (_, xs, _) -> PatTuple (v1, xs, v3)
-          | p -> p)
       | `Choice_exte x -> PatTodo (map_extension env x, []))
+
+and map_delimited_pattern env (x : CST.delimited_pattern) =
+  match x with
+  | `Unit x -> PatLiteral (map_unit_ env x)
+  | `Record_pat x -> map_record_pattern env x
+  | `List_pat x -> map_list_pattern env x
+  | `Array_pat x -> map_array_pattern env x
+  | `Paren_pat (l, pat, r) -> with_tuple_brackets env l r (map_pattern env pat)
 
 and map_simple_type (env : env) (x : CST.simple_type) : type_ =
   match x with
+  | `Deli_type x -> map_delimited_type env x
   | `Local_open_type (path, dot, inner) ->
-      let path = map_type_open_path env path in
-      let ty =
-        match inner with
-        | `LPAR_type_RPAR x -> map_parenthesized_type env x
-        | `Pack_type x -> map_simple_type env (`Pack_type x)
-        | `Poly_vari_type x -> map_simple_type env (`Poly_vari_type x)
-      in
-      TyLocalOpen (path, token env dot, ty)
+      TyLocalOpen
+        ( map_type_open_path env path,
+          token env dot,
+          map_delimited_type env inner )
   | `Type_var x ->
       let x = map_type_variable env x in
       TyVar x
@@ -3864,6 +3638,76 @@ and map_simple_type (env : env) (x : CST.simple_type) : type_ =
       let v1 = map_anon_choice_simple_type_9a0619a env v1 in
       let v2 = map_type_constructor_path env v2 in
       TyApp (v1, v2)
+  | `Hash_type (v1, v2, v3) ->
+      let _v1 =
+        match v1 with
+        | Some x -> Some (map_anon_choice_simple_type_9a0619a env x)
+        | None -> None
+      in
+      let v2 =
+        token env v2
+        (* "#" *)
+      in
+      let _v3 = map_class_type_path env v3 in
+      TyTodo (("Hash", v2), [])
+  | `Obj_type (v1, v2, v3) ->
+      let v1 =
+        token env v1
+        (* "<" *)
+      in
+      let _v2 =
+        match v2 with
+        | Some x -> (
+            match x with
+            | `Choice_meth_type_rep_SEMI_choice_meth_type_opt_SEMI_opt_DOTDOT
+                (v1, v2, v3) ->
+                let _v1 = map_anon_choice_meth_type_d8c4bdc env v1 in
+                let _v2 =
+                  List.map
+                    (fun (v1, v2) ->
+                      let _v1 =
+                        token env v1
+                        (* ";" *)
+                      in
+                      let v2 = map_anon_choice_meth_type_d8c4bdc env v2 in
+                      v2)
+                    v2
+                in
+                let _v3 =
+                  match v3 with
+                  | Some (v1, v2) ->
+                      let _v1 =
+                        token env v1
+                        (* ";" *)
+                      in
+                      let _v2 =
+                        match v2 with
+                        | Some tok -> Some (token env tok) (* ".." *)
+                        | None -> None
+                      in
+                      ()
+                  | None -> ()
+                in
+                ()
+            | `DOTDOT tok ->
+                let _t =
+                  token env tok
+                  (* ".." *)
+                in
+                ())
+        | None -> ()
+      in
+      let _v3 =
+        token env v3
+        (* ">" *)
+      in
+      TyTodo (("Object", v1), [])
+  | `Choice_exte x ->
+      let t = map_extension env x in
+      TyTodo (t, [])
+
+and map_delimited_type env (x : CST.delimited_type) =
+  match x with
   | `Poly_vari_type v1 -> (
       match v1 with
       | `LBRACK_tag_spec_RBRACK (v1, v2, v3) ->
@@ -3978,90 +3822,13 @@ and map_simple_type (env : env) (x : CST.simple_type) : type_ =
             (* "]" *)
           in
           TyTodo (("Poly", v1), (first :: rest) @ extra))
-  | `Pack_type (v1, v2, v3, v4, v5) ->
-      let v1 =
-        token env v1
-        (* "(" *)
-      in
-      let _v2 =
-        token env v2
-        (* "module" *)
-      in
-      let _v3 = map_attribute_opt env v3 in
-      let mty = map_module_type env v4 in
-      let _v5 =
-        token env v5
-        (* ")" *)
-      in
-      TyTodo (("Package", v1), module_type_as_types mty)
-  | `Hash_type (v1, v2, v3) ->
-      let _v1 =
-        match v1 with
-        | Some x -> Some (map_anon_choice_simple_type_9a0619a env x)
-        | None -> None
-      in
-      let v2 =
-        token env v2
-        (* "#" *)
-      in
-      let _v3 = map_class_type_path env v3 in
-      TyTodo (("Hash", v2), [])
-  | `Obj_type (v1, v2, v3) ->
-      let v1 =
-        token env v1
-        (* "<" *)
-      in
-      let _v2 =
-        match v2 with
-        | Some x -> (
-            match x with
-            | `Choice_meth_type_rep_SEMI_choice_meth_type_opt_SEMI_opt_DOTDOT
-                (v1, v2, v3) ->
-                let _v1 = map_anon_choice_meth_type_d8c4bdc env v1 in
-                let _v2 =
-                  List.map
-                    (fun (v1, v2) ->
-                      let _v1 =
-                        token env v1
-                        (* ";" *)
-                      in
-                      let v2 = map_anon_choice_meth_type_d8c4bdc env v2 in
-                      v2)
-                    v2
-                in
-                let _v3 =
-                  match v3 with
-                  | Some (v1, v2) ->
-                      let _v1 =
-                        token env v1
-                        (* ";" *)
-                      in
-                      let _v2 =
-                        match v2 with
-                        | Some tok -> Some (token env tok) (* ".." *)
-                        | None -> None
-                      in
-                      ()
-                  | None -> ()
-                in
-                ()
-            | `DOTDOT tok ->
-                let _t =
-                  token env tok
-                  (* ".." *)
-                in
-                ())
-        | None -> ()
-      in
-      let _v3 =
-        token env v3
-        (* ">" *)
-      in
-      TyTodo (("Object", v1), [])
+  | `Pack_type (l, _, _, binder, mty, _) -> (
+      let l = token env l in
+      let mty = map_module_type env mty in
+      match binder with
+      | None -> TyTodo (("Package", l), module_type_as_types mty)
+      | Some (id, _) -> TyNamedPackage (l, str env id, mty))
   | `Paren_type x -> map_parenthesized_type env x
-  | `Choice_exte x ->
-      let t = map_extension env x in
-      TyTodo (t, [])
 
 and map_simple_typed (env : env) ((v1, v2) : CST.simple_typed) : type_ =
   let _v1 =
@@ -4139,12 +3906,8 @@ and map_structure_item (env : env) (x : CST.structure_item) : item =
   | `Value_defi x ->
       let a, b, c = map_value_definition env x in
       Let (a, b, c) |> mki
-  | `Exte x -> map_external_ env x
-  | `Type_defi x -> map_type_definition env x
-  | `Exc_defi x -> map_exception_definition env x
-  | `Module_defi x -> map_module_definition env x
-  | `Module_type_defi x -> map_module_type_definition env x
-  | `Open_module x -> map_open_module env x
+  | `Value_spec x -> map_value_specification env x
+  | `Local_stru_item x -> map_local_structure_item env x
   | `Incl_module (v1, v2, v3, v4) ->
       let v1 =
         token env v1
@@ -4154,6 +3917,15 @@ and map_structure_item (env : env) (x : CST.structure_item) : item =
       let _v3 = map_module_expression env v3 in
       let v4 = List.map (map_item_attribute env) v4 in
       { i = ItemTodo (("Include", v1), []); iattrs = v4 }
+
+and map_local_structure_item env (x : CST.local_structure_item) : item =
+  match x with
+  | `Exte x -> map_external_ env x
+  | `Type_defi x -> map_type_definition env x
+  | `Exc_defi x -> map_exception_definition env x
+  | `Module_defi x -> map_module_definition env x
+  | `Module_type_defi x -> map_module_type_definition env x
+  | `Open_module x -> map_open_module env x
   | `Class_defi x -> map_class_definition env x
   | `Class_type_defi x -> map_class_type_definition env x
   | `Floa_attr x ->
@@ -4235,6 +4007,7 @@ and map_argument_type env (x : CST.argument_type) =
   | `Proper_tuple_type x -> map_proper_tuple_type env x
   | `Labe_arg_type (_, _, colon, ty) ->
       TyTodo (("Label", token env colon), [ map_argument_type env ty ])
+  | `LPAR_poly_type_RPAR (_, ty, _) -> map_polymorphic_type env ty
 
 and map_type_ (env : env) (x : CST.type_) : type_ =
   match x with
@@ -4274,53 +4047,32 @@ and map_type_binding (env : env) ((v1, v2, v3) : CST.type_binding) :
   in
   let v2 =
     match v2 with
-    | `Lowe_id_opt_type_equa_opt_EQ_opt_priv_choice_vari_decl_rep_type_cons
-        (v1, v2, v3, v4) ->
-        let id =
-          identifier env v1
-          (* pattern "[a-z_][a-zA-Z0-9_']*" *)
-        in
-        (* in OCaml you can now have type x = X.t = ...,
-         * but just 'type x = foo' is parsed as a map_type_equation
-         *)
-        let ty_alias_opt =
-          match v2 with
-          | Some x -> Some (map_type_equation env x)
-          | None -> None
-        in
-        let ty_kind_opt =
-          match v3 with
-          | Some (v1, v2, v3) ->
-              let _v1 =
-                token env v1
-                (* "=" *)
-              in
-              let _v2 = private_opt env v2 in
-              let v3 =
-                match v3 with
-                | `Vari_decl x ->
-                    let xs = map_variant_declaration env x in
-                    Some (AlgebraicType xs)
-                | `Record_decl x ->
-                    let xs = map_record_declaration env x in
-                    Some (RecordType xs)
-                | `DOTDOT tok ->
-                    let _x = token env tok in
-                    (* ".." ??? TODO *)
-                    Some AbstractType
-              in
-              v3
-          | None -> None
-        in
-        let _v4 = List.map (map_type_constraint env) v4 in
+    | `Lowe_id_opt_choice_EQ_choice_opt_priv_type_rep_type_cons
+        (id, def, _constraints) ->
         let tbody =
-          match (ty_alias_opt, ty_kind_opt) with
-          | Some (_teq, ty), None -> CoreType ty
-          | None, Some kind -> kind
-          | None, None -> AbstractType
-          | Some _equationTODO, Some kind -> kind
+          match def with
+          | None -> AbstractType
+          | Some (_, `Opt_priv_type (_, ty)) -> CoreType (map_type_ env ty)
+          | Some (_, `Opt_type_EQ_opt_priv_choice_vari_decl (synonym, _, repr))
+            -> (
+              let repr =
+                match repr with
+                | `Vari_decl x -> AlgebraicType (map_variant_declaration env x)
+                | `Record_decl x -> RecordType (map_record_declaration env x)
+                | `DOTDOT tok -> ExtensibleType (token env tok)
+              in
+              match synonym with
+              | None -> repr
+              | Some (ty, eq) ->
+                  ManifestType (map_type_ env ty, token env eq, repr))
         in
-        TyDecl { tname = id; tparams; tbody }
+        TyDecl { tname = identifier env id; tparams; tbody }
+    | `Lowe_id_EQ_exte_decl_rep_type_cons (id, _, (ext, primitive), _constraints)
+      ->
+        let tbody =
+          ExternalType (token env ext, map_string_literal env primitive)
+        in
+        TyDecl { tname = identifier env id; tparams; tbody }
     | `Type_cons_path_PLUSEQ_opt_priv_vari_decl (v1, v2, v3, v4) ->
         let _v1 = map_type_constructor_path env v1 in
         let v2 =
@@ -4373,12 +4125,6 @@ and map_type_definition (env : env) ((v1, v2, v3, v4, v5) : CST.type_definition)
   in
   Type (v1, v4 :: v5) |> mki
 
-and map_type_equation (env : env) ((v1, v2, v3) : CST.type_equation) =
-  let teq = map_anon_choice_EQ_4ccabd6 env v1 in
-  let _v2 = private_opt env v2 in
-  let ty = map_type_ env v3 in
-  (teq, ty)
-
 and map_type_parameter_constraint (env : env)
     ((v1, v2, v3, v4, v5) : CST.type_parameter_constraint) : Tok.t =
   let tconstraint =
@@ -4401,6 +4147,32 @@ and map_typed (env : env) ((v1, v2) : CST.typed) : Tok.t * type_ =
   in
   let v2 = map_type_ env v2 in
   (v1, v2)
+
+and map_coerced env ((tok, ty) : CST.coerced) = (token env tok, map_type_ env ty)
+
+and map_type_constrained env (x : CST.type_constrained) =
+  match x with
+  | `Typed_opt_coer (ty, coerce) ->
+      (Some (map_typed env ty), Option.map (map_coerced env) coerce)
+  | `Coer x -> (None, Some (map_coerced env x))
+
+and destination_type annotation = function
+  | None -> annotation
+  | Some _ as target -> target
+
+and apply_type ty e =
+  match ty with
+  | None -> e
+  | Some (tok, ty) -> TypedExpr (e, tok, ty)
+
+and apply_coercion source dest e =
+  match dest with
+  | None -> e
+  | Some (tok, ty) -> TypedExpr (apply_type source e, tok, ty)
+
+and constrain_expression env x e =
+  let source, dest = map_type_constrained env x in
+  e |> apply_type source |> apply_type dest
 
 and map_typed_opt env v : type_ option =
   match v with
