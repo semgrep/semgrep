@@ -31,8 +31,8 @@
  (target tree-sitter%{ext_exe})
  (action
   ; Reuse the prebuilt release binary (linux, macos, windows) rather than
-  ; compiling tree-sitter-cli with Cargo, which requires Rust >= 1.84 on
-  ; 0.26.11, and fall back to an out-of-tree Cargo build elsewhere (e.g. musl).
+  ; compiling tree-sitter-cli with Cargo, which requires Rust >= 1.90 on
+  ; 0.27.3, and fall back to an out-of-tree Cargo build elsewhere (e.g. musl).
   (run bash %{script} %{version} %{repo} %{ext_exe} %{target})))
 
 (alias

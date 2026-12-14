@@ -50,6 +50,12 @@ expected_checksum() {
     0.26.11:macos-x64)    echo "0da547d2622ba1583e4c748bb44db5b79af56462da41acf377b9fdc2eb2cd49f" ;;
     0.26.11:windows-arm64) echo "436c5fd1f1b999fedb6ba007c43f73bdfee01549a965420c0cee6a7f6c7f1a44" ;;
     0.26.11:windows-x64)   echo "9d836a8c405ed50cea6b3410905576de3bff2b42ca12edc1e825ec86fe918a5f" ;;
+    0.27.3:linux-arm64)   echo "e6f441fac912f570d5acb20102207d72ed7dd45ce4f14db6396e1a72efbbb1e5" ;;
+    0.27.3:linux-x64)     echo "7e2749220beb2aa6cfdde777b71539bd6dfbbcaf6ad5ecf5c2fe19eeeabb2c6e" ;;
+    0.27.3:macos-arm64)   echo "81bf1414c73c7256cf30bf4c82a9f962b1aee49fa610ff540c5459d02fffba28" ;;
+    0.27.3:macos-x64)     echo "453ba0fee336703215130066b346b12912b15146bedb9fe16d72dbc02b2bdc10" ;;
+    0.27.3:windows-arm64) echo "97c3da7a3039136e4e92c22dc1c3bf1a1dc6739e5b0cfe45b28ed623241df589" ;;
+    0.27.3:windows-x64)   echo "a4f2bfb505eb1eb0bbf77fcc18201208f29eda3302c33d0177e19e990e2efbf6" ;;
     *) error "No checksum registered for tree-sitter $1 ($2). Add one to expected_checksum in this script." ;;
   esac
 }
