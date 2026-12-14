@@ -4,6 +4,11 @@
       "name": "ocaml",
       "scope": "source.ocaml",
       "path": "."
+    },
+    {
+      "name": "ocaml_interface",
+      "scope": "source.ocaml.interface",
+      "path": "../tree-sitter-ocaml/grammars/interface"
     }
   ],
   "metadata": {

@@ -8,132 +8,166 @@
 open! Sexplib.Conv
 open Tree_sitter_run
 
-type let_and_operator = Token.t
+type pat_714c625 = Token.t (* pattern [^%@|]+|%|@|\| *)
 
-type pat_86b875b = Token.t (* pattern \\[0-9][0-9][0-9] *)
+type tok_choice_plus_rep1_pat_2ed1ddf = Token.t
 
-type tok_choice_pat_4349e4b = Token.t
+type concat_operator = Token.t
 
 type left_quoted_string_delimiter = Token.t
 
-type null = Token.t
+type pat_833344d = Token.t (* pattern ` *)
+
+type prefix_operator = Token.t
+
+type lowercase_identifier =
+  Token.t (* pattern "(\\\\#)?[\\p{Ll}_][\\p{XID_Continue}']*" *)
+
+type pat_6cdf4be = Token.t (* pattern \\u\{[0-9A-Fa-f]+\} *)
+
+type conversion_specification = Token.t
+
+type assign_operator = Token.t (* pattern := *)
+
+type imm_tok_squot = Token.t (* "'" *)
+
+type let_operator = Token.t
+
+type pat_6c51254 = Token.t (* pattern \[@ *)
+
+type pat_79c7248 = Token.t (* pattern [+-]\. *)
+
+type pat_60fc52b = Token.t (* pattern "\\\\[\\\\\"'ntbr ]" *)
+
+type and_operator = [
+    `AMP of Token.t (* "&" *)
+  | `AMPAMP of Token.t (* "&&" *)
+]
 
 type boolean = [
     `True of Token.t (* "true" *)
   | `False of Token.t (* "false" *)
 ]
 
-type pat_c122fdd = Token.t (* pattern \\\r*\n[\t ]* *)
+type tok_pat_9ed5fa7_rep_pat_2ed1ddf = Token.t
 
-type pat_833344d = Token.t (* pattern ` *)
-
-type pat_19aaf34 = Token.t (* pattern "[^\\\\\"%@]+|%|@" *)
-
-type shebang = Token.t (* pattern #!.* *)
+type pat_3d340f6 = Token.t (* pattern \s+ *)
 
 type match_operator = Token.t
 
-type pat_79c7248 = Token.t (* pattern [+-]\. *)
+type or_operator = [
+    `Or of Token.t (* "or" *)
+  | `BARBAR of Token.t (* "||" *)
+]
 
-type pat_a1391b9 = Token.t (* pattern \. *)
+type pat_c122fdd = Token.t (* pattern \\\r*\n[\t ]* *)
 
-type pat_714c625 = Token.t (* pattern [^%@|]+|%|@|\| *)
-
-type pat_21333c0 = Token.t (* pattern \\o[0-3][0-7][0-7] *)
-
-type and_operator = Token.t
-
-type concat_operator = Token.t
-
-type rel_operator = Token.t
-
-type hash_operator = Token.t
-
-type pat_6cdf4be = Token.t (* pattern \\u\{[0-9A-Fa-f]+\} *)
-
-type pat_01abfc7 = Token.t (* pattern # *)
-
-type pow_operator = Token.t
-
-type tok_choice_plus_rep1_pat_2ed1ddf = Token.t
-
-type assign_operator = Token.t (* pattern := *)
+type right_quoted_string_delimiter = Token.t
 
 type anon_choice_muta_d43fe41 = [
     `Muta of Token.t (* "mutable" *)
   | `Virt of Token.t (* "virtual" *)
 ]
 
-type number = Token.t
+type tok_choice_pat_4349e4b = Token.t
 
-type let_operator = Token.t
+type pretty_printing_indication =
+  Token.t (* pattern @([\[\], ;.{}?]|\\n|<[0-9]+>) *)
 
-type imm_tok_pat_dcb14fe = Token.t (* pattern \r*\n *)
+type imm_tok_colon = Token.t (* ":" *)
 
-type mult_operator = Token.t
+type ocamlyacc_value = Token.t (* pattern \$[0-9]+ *)
+
+type tok_starstar_rep_pat_2ed1ddf = Token.t
 
 type anon_choice_TILDE_72781e5 = [
     `TILDE of Token.t (* "~" *)
   | `QMARK of Token.t (* "?" *)
 ]
 
-type imm_tok_pat_0de46b0 = Token.t (* pattern "[^\\\\'\\r\\n]" *)
-
-type pretty_printing_indication =
-  Token.t (* pattern @([\[\], ;.{}?]|\\n|<[0-9]+>) *)
-
-type unit_ = [
-    `LPAR_RPAR of (Token.t (* "(" *) * Token.t (* ")" *))
-  | `Begin_end of (Token.t (* "begin" *) * Token.t (* "end" *))
-]
-
-type pat_60fc52b = Token.t (* pattern "\\\\[\\\\\"'ntbr ]" *)
-
-type pat_6c51254 = Token.t (* pattern \[@ *)
+type pat_a1391b9 = Token.t (* pattern \. *)
 
 type pat_3590cb8 = Token.t (* pattern "'" *)
 
-type lowercase_identifier =
-  Token.t (* pattern "(\\\\#)?[\\p{Ll}_][\\p{XID_Continue}']*" *)
+type pat_3bf11d1 = Token.t (* pattern \\x[0-9A-Fa-f][0-9A-Fa-f] *)
 
-type or_operator = Token.t
+type pat_01abfc7 = Token.t (* pattern # *)
 
-type pat_3d340f6 = Token.t (* pattern \s+ *)
+type constructor_declaration_name = [
+    `LBRACK_RBRACK of (Token.t (* "[" *) * Token.t (* "]" *))
+  | `LPAR_RPAR of (Token.t (* "(" *) * Token.t (* ")" *))
+  | `True of Token.t (* "true" *)
+  | `False of Token.t (* "false" *)
+]
+
+type let_and_operator = Token.t
+
+type null = Token.t
+
+type pat_21333c0 = Token.t (* pattern \\o[0-3][0-7][0-7] *)
+
+type imm_tok_pat_dcdac4f = Token.t (* pattern \s *)
 
 type anon_choice_EQ_4ccabd6 = [
     `EQ of Token.t (* "=" *)
   | `COLONEQ of Token.t (* ":=" *)
 ]
 
-type pat_3bf11d1 = Token.t (* pattern \\x[0-9A-Fa-f][0-9A-Fa-f] *)
+type rel_operator = Token.t
+
+type pat_19aaf34 = Token.t (* pattern "[^\\\\\"%@]+|%|@" *)
+
+type shebang = Token.t (* pattern #!.* *)
 
 type uppercase_identifier =
   Token.t (* pattern "[\\p{Lu}][\\p{XID_Continue}']*" *)
 
-type imm_tok_colon = Token.t (* ":" *)
-
-type ocamlyacc_value = Token.t (* pattern \$[0-9]+ *)
-
-type imm_tok_pat_dcdac4f = Token.t (* pattern \s *)
-
-type right_quoted_string_delimiter = Token.t
+type imm_tok_pat_0de46b0 = Token.t (* pattern "[^\\\\'\\r\\n]" *)
 
 type anon_choice_priv_c7cc539 = [
     `Priv of Token.t (* "private" *)
   | `Virt of Token.t (* "virtual" *)
 ]
 
-type imm_tok_squot = Token.t (* "'" *)
-
 type imm_tok_pat_6c51254 = Token.t (* pattern \[@ *)
-
-type pat_dece469 = Token.t (* pattern [+-] *)
-
-type conversion_specification = Token.t
 
 type indexing_operator = Token.t
 
-type prefix_operator = Token.t
+type hash_operator = Token.t
+
+type number = Token.t
+
+type pat_86b875b = Token.t (* pattern \\[0-9][0-9][0-9] *)
+
+type imm_tok_pat_dcb14fe = Token.t (* pattern \r*\n *)
+
+type pat_dece469 = Token.t (* pattern [+-] *)
+
+type mult_operator = [
+    `Mod of Token.t (* "mod" *)
+  | `Land of Token.t (* "land" *)
+  | `Lor of Token.t (* "lor" *)
+  | `Lxor of Token.t (* "lxor" *)
+  | `Tok_pat_9ed5fa7_rep_pat_2ed1ddf of tok_pat_9ed5fa7_rep_pat_2ed1ddf
+]
+
+type pow_operator = [
+    `Lsl of Token.t (* "lsl" *)
+  | `Lsr of Token.t (* "lsr" *)
+  | `Asr of Token.t (* "asr" *)
+  | `Tok_star_rep_pat_2ed1ddf of tok_starstar_rep_pat_2ed1ddf
+]
+
+type quoted_string_content =
+  [
+      `Imm_tok_pat_dcdac4f of imm_tok_pat_dcdac4f
+    | `Imm_tok_pat_6c51254 of imm_tok_pat_6c51254
+    | `Pat_714c625 of pat_714c625
+    | `Null of null (*tok*)
+    | `Conv_spec of conversion_specification (*tok*)
+    | `Pretty_prin_indi of pretty_printing_indication (*tok*)
+  ]
+    list (* one or more *)
 
 type escape_sequence = [
     `Pat_60fc52b of pat_60fc52b
@@ -153,44 +187,12 @@ type sign_operator = [
   | `Pat_79c7248 of pat_79c7248
 ]
 
-type quoted_string_content =
-  [
-      `Imm_tok_pat_dcdac4f of imm_tok_pat_dcdac4f
-    | `Imm_tok_pat_6c51254 of imm_tok_pat_6c51254
-    | `Pat_714c625 of pat_714c625
-    | `Null of null (*tok*)
-    | `Conv_spec of conversion_specification (*tok*)
-    | `Pretty_prin_indi of pretty_printing_indication (*tok*)
-  ]
-    list (* one or more *)
-
 type tuple_label = (Token.t (* "~" *) * lowercase_identifier (*tok*))
 
 type abstract_type = (
     Token.t (* "type" *)
   * lowercase_identifier (*tok*) list (* one or more *)
 )
-
-type string_content =
-  [
-      `Imm_tok_pat_dcdac4f of imm_tok_pat_dcdac4f
-    | `Imm_tok_pat_6c51254 of imm_tok_pat_6c51254
-    | `Pat_19aaf34 of pat_19aaf34
-    | `Null of null (*tok*)
-    | `Esc_seq of escape_sequence
-    | `Pat_6cdf4be of pat_6cdf4be
-    | `Pat_c122fdd of pat_c122fdd
-    | `Conv_spec of conversion_specification (*tok*)
-    | `Pretty_prin_indi of pretty_printing_indication (*tok*)
-  ]
-    list (* one or more *)
-
-type character_content = [
-    `Imm_tok_pat_dcb14fe of imm_tok_pat_dcb14fe
-  | `Imm_tok_pat_0de46b0 of imm_tok_pat_0de46b0
-  | `Null of null (*tok*)
-  | `Esc_seq of escape_sequence
-]
 
 type anon_choice_module_name_ba4e400 = [
     `Uppe_id of uppercase_identifier (*tok*)
@@ -204,16 +206,14 @@ type module_path = [
     )
 ]
 
-type constructor_name = [
-    `Uppe_id of uppercase_identifier (*tok*)
-  | `LPAR_COLONCOLON_RPAR of (
-        Token.t (* "(" *) * Token.t (* "::" *) * Token.t (* ")" *)
-    )
-]
-
 type module_type_name = [
     `Uppe_id of uppercase_identifier (*tok*)
   | `Lowe_id of lowercase_identifier (*tok*)
+]
+
+type anon_choice_inst_var_name_1804c1b = [
+    `Lowe_id of lowercase_identifier (*tok*)
+  | `Uppe_id of uppercase_identifier (*tok*)
 ]
 
 type extended_module_path = [
@@ -230,39 +230,56 @@ type extended_module_path = [
     )
 ]
 
-type anon_choice_inst_var_name_1804c1b = [
-    `Lowe_id of lowercase_identifier (*tok*)
-  | `Uppe_id of uppercase_identifier (*tok*)
+type constructor_name = [
+    `Uppe_id of uppercase_identifier (*tok*)
+  | `LPAR_COLONCOLON_RPAR of (
+        Token.t (* "(" *) * Token.t (* "::" *) * Token.t (* ")" *)
+    )
 ]
 
-type infix_operator = [
-    `Pow_op of pow_operator (*tok*)
-  | `Mult_op of mult_operator (*tok*)
-  | `Add_op of add_operator
-  | `Concat_op of concat_operator (*tok*)
-  | `Rel_op of rel_operator (*tok*)
-  | `And_op of and_operator (*tok*)
-  | `Or_op of or_operator (*tok*)
-  | `Assign_op of assign_operator (*tok*)
-]
-
-type quoted_string = (
+type quoted_string_ = (
     left_quoted_string_delimiter (*tok*)
   * quoted_string_content option
   * right_quoted_string_delimiter (*tok*)
 )
 
+type character_content = [
+    `Imm_tok_pat_dcb14fe of imm_tok_pat_dcb14fe
+  | `Imm_tok_pat_0de46b0 of imm_tok_pat_0de46b0
+  | `Null of null (*tok*)
+  | `Esc_seq of escape_sequence
+]
+
+type string_content =
+  [
+      `Imm_tok_pat_dcdac4f of imm_tok_pat_dcdac4f
+    | `Imm_tok_pat_6c51254 of imm_tok_pat_6c51254
+    | `Pat_19aaf34 of pat_19aaf34
+    | `Null of null (*tok*)
+    | `Esc_seq of escape_sequence
+    | `Pat_6cdf4be of pat_6cdf4be
+    | `Pat_c122fdd of pat_c122fdd
+    | `Conv_spec of conversion_specification (*tok*)
+    | `Pretty_prin_indi of pretty_printing_indication (*tok*)
+  ]
+    list (* one or more *)
+
+type infix_operator = [
+    `Pow_op of pow_operator
+  | `Mult_op of mult_operator
+  | `Add_op of add_operator
+  | `Concat_op of concat_operator (*tok*)
+  | `Rel_op of rel_operator (*tok*)
+  | `And_op of and_operator
+  | `Or_op of or_operator
+  | `Assign_op of assign_operator (*tok*)
+]
+
 type parenthesized_abstract_type = (
     Token.t (* "(" *) * abstract_type * Token.t (* ")" *)
 )
 
-type string_ = (
-    Token.t (* "\"" *)
-  * string_content option
-  * Token.t (* "\"" *)
-)
-
-type class_path = [
+type field_path = [
     `Lowe_id of lowercase_identifier (*tok*)
   | `Module_path_DOT_lowe_id of (
         module_path * Token.t (* "." *) * lowercase_identifier (*tok*)
@@ -276,17 +293,28 @@ type indexing_operator_path = [
     )
 ]
 
-type field_path = [
+type class_path = [
     `Lowe_id of lowercase_identifier (*tok*)
   | `Module_path_DOT_lowe_id of (
         module_path * Token.t (* "." *) * lowercase_identifier (*tok*)
     )
 ]
 
-type constructor_path = [
-    `Cons_name of constructor_name
-  | `Module_path_DOT_cons_name of (
-        module_path * Token.t (* "." *) * constructor_name
+type tag = (pat_833344d * anon_choice_inst_var_name_1804c1b)
+
+type attribute_id = (
+    anon_choice_inst_var_name_1804c1b
+  * (pat_a1391b9 * anon_choice_inst_var_name_1804c1b) list (* zero or more *)
+)
+
+type directive = (pat_01abfc7 * anon_choice_inst_var_name_1804c1b)
+
+type type_variable = (pat_3590cb8 * anon_choice_inst_var_name_1804c1b)
+
+type module_type_path = [
+    `Choice_uppe_id of module_type_name
+  | `Exte_module_path_DOT_choice_uppe_id of (
+        extended_module_path * Token.t (* "." *) * module_type_name
     )
 ]
 
@@ -306,23 +334,20 @@ type type_constructor_path = [
     )
 ]
 
-type module_type_path = [
-    `Choice_uppe_id of module_type_name
-  | `Exte_module_path_DOT_choice_uppe_id of (
-        extended_module_path * Token.t (* "." *) * module_type_name
+type constructor_path = [
+    `Cons_name of constructor_name
+  | `Module_path_DOT_cons_name of (
+        module_path * Token.t (* "." *) * constructor_name
     )
 ]
 
-type directive = (pat_01abfc7 * anon_choice_inst_var_name_1804c1b)
+type quoted_string = (Token.t (* "{" *) * quoted_string_ * Token.t (* "}" *))
 
-type tag = (pat_833344d * anon_choice_inst_var_name_1804c1b)
-
-type attribute_id = (
-    anon_choice_inst_var_name_1804c1b
-  * (pat_a1391b9 * anon_choice_inst_var_name_1804c1b) list (* zero or more *)
+type string_ = (
+    Token.t (* "\"" *)
+  * string_content option
+  * Token.t (* "\"" *)
 )
-
-type type_variable = (pat_3590cb8 * anon_choice_inst_var_name_1804c1b)
 
 type parenthesized_operator = (
     Token.t (* "(" *)
@@ -359,25 +384,34 @@ type parenthesized_operator = (
   * Token.t (* ")" *)
 )
 
-type polymorphic_variant_pattern = (
-    Token.t (* "#" *) * type_constructor_path
-)
-
 type attribute = (Token.t (* "%" *) * attribute_id)
 
 type type_param = (
     [
-        `PLUS_opt_BANG of (Token.t (* "+" *) * Token.t (* "!" *) option)
-      | `DASH_opt_BANG of (Token.t (* "-" *) * Token.t (* "!" *) option)
-      | `BANG_opt_choice_PLUS of (
-            Token.t (* "!" *)
-          * [ `PLUS of Token.t (* "+" *) | `DASH of Token.t (* "-" *) ]
-              option
-        )
+        `PLUS of Token.t (* "+" *)
+      | `DASH of Token.t (* "-" *)
+      | `BANG of Token.t (* "!" *)
     ]
-      option
+      list (* zero or more *)
   * [ `Type_var of type_variable | `X__ of Token.t (* "_" *) ]
 )
+
+type polymorphic_variant_pattern = (
+    Token.t (* "#" *) * type_constructor_path
+)
+
+type constant = [
+    `Num of number (*tok*)
+  | `Char of (Token.t (* "'" *) * character_content * imm_tok_squot (*tok*))
+  | `Str of string_
+  | `Quoted_str of quoted_string
+  | `Bool of boolean
+]
+
+type anon_choice_str_de93337 = [
+    `Str of string_
+  | `Quoted_str of quoted_string
+]
 
 type value_pattern = [
     `Simple_value_pat of lowercase_identifier (*tok*)
@@ -389,13 +423,13 @@ type value_name = [
   | `Paren_op of parenthesized_operator
 ]
 
-type constant = [
-    `Num of number (*tok*)
-  | `Char of (Token.t (* "'" *) * character_content * imm_tok_squot (*tok*))
-  | `Str of string_
-  | `Quoted_str_ of (Token.t (* "{" *) * quoted_string * Token.t (* "}" *))
-  | `Bool of boolean
-  | `Unit of unit_
+type unit_ = [
+    `LPAR_RPAR of (Token.t (* "(" *) * Token.t (* ")" *))
+  | `Begin_opt_attr_end of (
+        Token.t (* "begin" *)
+      * attribute option
+      * Token.t (* "end" *)
+    )
 ]
 
 type anon_LBRACK_type_param_rep_COMMA_type_param_RBRACK_cea5434 = (
@@ -415,6 +449,15 @@ type type_params = [
     )
 ]
 
+type signed_constant = [
+    `Cst of constant
+  | `Signed_num of (pat_dece469 * tok_choice_pat_4349e4b)
+]
+
+type external_declaration = (
+    Token.t (* "external" *) * anon_choice_str_de93337
+)
+
 type value_path = [
     `Value_name of value_name
   | `Module_path_DOT_value_name of (
@@ -422,10 +465,7 @@ type value_path = [
     )
 ]
 
-type signed_constant = [
-    `Cst of constant
-  | `Signed_num of (pat_dece469 * tok_choice_pat_4349e4b)
-]
+type range_pattern = (signed_constant * Token.t (* ".." *) * signed_constant)
 
 type toplevel_directive = (
     directive
@@ -437,20 +477,26 @@ type toplevel_directive = (
       option
 )
 
-type range_pattern = (signed_constant * Token.t (* ".." *) * signed_constant)
+type anon_choice_bind_pat_71b8185 = [
+    `Bind_pat of binding_pattern
+  | `Or_bind_pat_anon of or_binding_pattern_anonymous
+]
 
-type anon_bind_pat_rep_SEMI_bind_pat_opt_SEMI_ddad36f = (
-    binding_pattern
-  * (Token.t (* ";" *) * binding_pattern) list (* zero or more *)
-  * Token.t (* ";" *) option
-)
+and anon_choice_bind_pat_c359a67 = [
+    `Bind_pat of binding_pattern
+  | `Labe_tuple_elem_bind_pat of labeled_tuple_element_binding_pattern
+  | `Tuple_bind_pat of tuple_binding_pattern
+  | `DOTDOT of Token.t (* ".." *)
+]
 
 and anon_choice_cons_type_771aabb = [
     `Cons_type of (
         Token.t (* "type" *)
       * type_params option
       * type_constructor_path
-      * type_equation
+      * anon_choice_EQ_4ccabd6
+      * Token.t (* "private" *) option
+      * type_
       * type_constraint list (* zero or more *)
     )
   | `Cons_module of (
@@ -464,7 +510,7 @@ and anon_choice_cons_type_771aabb = [
 ]
 
 and anon_choice_meth_type_d8c4bdc = [
-    `Meth_type of (lowercase_identifier (*tok*) * polymorphic_typed)
+    `Meth_type of (lowercase_identifier (*tok*) * maybe_polymorphic_typed)
   | `Simple_type of simple_type
 ]
 
@@ -483,18 +529,6 @@ and anon_cons_decl_rep_BAR_cons_decl_fc0ccc5 = (
   * (Token.t (* "|" *) * constructor_declaration) list (* zero or more *)
 )
 
-and anon_exp_rep_SEMI_exp_opt_SEMI_72c923c = (
-    expression
-  * (Token.t (* ";" *) * expression) list (* zero or more *)
-  * Token.t (* ";" *) option
-)
-
-and anon_pat_rep_SEMI_pat_opt_SEMI_35217e1 = (
-    pattern
-  * (Token.t (* ";" *) * pattern) list (* zero or more *)
-  * Token.t (* ";" *) option
-)
-
 and argument = [
     `Simple_exp of simple_expression
   | `Labe_arg of labeled_argument
@@ -509,19 +543,10 @@ and argument_type = [
       * Token.t (* ":" *)
       * argument_type
     )
+  | `LPAR_poly_type_RPAR of (
+        Token.t (* "(" *) * polymorphic_type * Token.t (* ")" *)
+    )
 ]
-
-and array_binding_pattern = (
-    Token.t (* "[|" *)
-  * anon_bind_pat_rep_SEMI_bind_pat_opt_SEMI_ddad36f option
-  * Token.t (* "|]" *)
-)
-
-and array_expression = (
-    Token.t (* "[|" *)
-  * anon_exp_rep_SEMI_exp_opt_SEMI_72c923c option
-  * Token.t (* "|]" *)
-)
 
 and array_get_expression = (
     simple_expression
@@ -530,12 +555,6 @@ and array_get_expression = (
   * Token.t (* "(" *)
   * sequence_expression
   * Token.t (* ")" *)
-)
-
-and array_pattern = (
-    Token.t (* "[|" *)
-  * anon_pat_rep_SEMI_pat_opt_SEMI_35217e1 option
-  * Token.t (* "|]" *)
 )
 
 and attribute_payload = [
@@ -557,25 +576,47 @@ and bigarray_get_expression = (
 )
 
 and binding_pattern = [
-    `Simple_bind_pat of simple_binding_pattern
+    `Effect_bind_pat of effect_binding_pattern
   | `Alias_bind_pat of (binding_pattern * Token.t (* "as" *) * value_name)
   | `Or_bind_pat_anon of or_binding_pattern_anonymous
-  | `Cons_bind_pat_1ca6430 of (
-        constructor_path
-      * parenthesized_abstract_type option
-      * binding_pattern
-    )
-  | `Tag_bind_pat of (tag * binding_pattern)
   | `Tuple_bind_pat of tuple_binding_pattern
-  | `Cons_bind_pat_f2d0ae9 of (
+  | `Cons_bind_pat of (
         binding_pattern * Token.t (* "::" *) * binding_pattern
     )
   | `Range_pat of range_pattern
-  | `Lazy_bind_pat of (
-        Token.t (* "lazy" *)
+  | `Exc_bind_pat of (
+        Token.t (* "exception" *)
       * attribute option
       * binding_pattern
     )
+  | `Effect_bind_pat_ of (
+        Token.t (* "effect" *) * effect_binding_pattern * Token.t (* "," *)
+      * simple_binding_pattern
+    )
+]
+
+and binding_pattern_no_exn = [
+    `Effect_bind_pat of effect_binding_pattern
+  | `Alias_bind_pat_no_exn of (
+        binding_pattern_no_exn * Token.t (* "as" *) * value_name
+    )
+  | `Or_bind_pat_no_exn_anon of (
+        binding_pattern_no_exn * Token.t (* "|" *)
+      * anon_choice_bind_pat_71b8185
+    )
+  | `Tuple_bind_pat_no_exn of (
+        [
+            `Bind_pat_no_exn of binding_pattern_no_exn
+          | `Labe_tuple_elem_bind_pat of
+              labeled_tuple_element_binding_pattern
+        ]
+      * Token.t (* "," *)
+      * anon_choice_bind_pat_c359a67
+    )
+  | `Cons_bind_pat_no_exn of (
+        binding_pattern_no_exn * Token.t (* "::" *) * binding_pattern
+    )
+  | `Range_pat of range_pattern
 ]
 
 and class_binding = (
@@ -626,8 +667,7 @@ and class_field = [
       * Token.t (* "!" *) option
       * anon_choice_muta_d43fe41 list (* zero or more *)
       * lowercase_identifier (*tok*)
-      * typed option
-      * (Token.t (* ":>" *) * type_) option
+      * type_constrained option
       * (Token.t (* "=" *) * sequence_expression) option
       * item_attribute list (* zero or more *)
     )
@@ -637,7 +677,7 @@ and class_field = [
       * anon_choice_priv_c7cc539 list (* zero or more *)
       * lowercase_identifier (*tok*)
       * parameter_ list (* zero or more *)
-      * polymorphic_typed option
+      * maybe_polymorphic_typed option
       * (Token.t (* "=" *) * sequence_expression) option
       * item_attribute list (* zero or more *)
     )
@@ -667,7 +707,7 @@ and class_field_specification = [
         Token.t (* "method" *)
       * anon_choice_priv_c7cc539 list (* zero or more *)
       * lowercase_identifier (*tok*)
-      * polymorphic_typed
+      * maybe_polymorphic_typed
       * item_attribute list (* zero or more *)
     )
   | `Type_param_cons of type_parameter_constraint
@@ -698,6 +738,8 @@ and class_type_definition = (
 
 and class_typed = (Token.t (* ":" *) * class_type)
 
+and coerced = (Token.t (* ":>" *) * type_)
+
 and constructor_argument = [
     `Simple_type_rep_STAR_simple_type of (
         simple_type
@@ -709,12 +751,7 @@ and constructor_argument = [
 and constructor_declaration = (
     [
         `Cons_name of constructor_name
-      | `Choice_LBRACK_RBRACK of [
-            `LBRACK_RBRACK of (Token.t (* "[" *) * Token.t (* "]" *))
-          | `LPAR_RPAR of (Token.t (* "(" *) * Token.t (* ")" *))
-          | `True of Token.t (* "true" *)
-          | `False of Token.t (* "false" *)
-        ]
+      | `Cons_decl_name of constructor_declaration_name
     ]
   * [
         `Of_cons_arg of (Token.t (* "of" *) * constructor_argument)
@@ -729,11 +766,129 @@ and constructor_declaration = (
       option
 )
 
+and delimited_binding_pattern = [
+    `Unit of unit_
+  | `Record_bind_pat of (
+        Token.t (* "{" *)
+      * field_binding_pattern
+      * (Token.t (* ";" *) * field_binding_pattern) list (* zero or more *)
+      * (Token.t (* ";" *) * Token.t (* "_" *)) option
+      * Token.t (* ";" *) option
+      * Token.t (* "}" *)
+    )
+  | `List_bind_pat of (
+        Token.t (* "[" *)
+      * sequence_binding_pattern_content option
+      * Token.t (* "]" *)
+    )
+  | `Array_bind_pat of (
+        Token.t (* "[|" *)
+      * sequence_binding_pattern_content option
+      * Token.t (* "|]" *)
+    )
+  | `Paren_bind_pat of (
+        Token.t (* "(" *) * binding_pattern * Token.t (* ")" *)
+    )
+]
+
+and delimited_expression = [
+    `Unit of unit_
+  | `List_exp of (
+        Token.t (* "[" *)
+      * sequence_expression_content option
+      * Token.t (* "]" *)
+    )
+  | `Array_exp of (
+        Token.t (* "[|" *)
+      * sequence_expression_content option
+      * Token.t (* "|]" *)
+    )
+  | `Record_exp of (
+        Token.t (* "{" *)
+      * (simple_expression * Token.t (* "with" *)) option
+      * field_expression
+      * (Token.t (* ";" *) * field_expression) list (* zero or more *)
+      * Token.t (* ";" *) option
+      * Token.t (* "}" *)
+    )
+  | `Pack_exp of (
+        Token.t (* "(" *)
+      * Token.t (* "module" *)
+      * attribute option
+      * module_expression
+      * module_typed option
+      * Token.t (* ")" *)
+    )
+  | `Obj_copy_exp of (
+        Token.t (* "{<" *)
+      * (
+            instance_variable_expression
+          * (Token.t (* ";" *) * instance_variable_expression)
+              list (* zero or more *)
+        )
+          option
+      * Token.t (* ";" *) option
+      * Token.t (* ">}" *)
+    )
+  | `Paren_exp of parenthesized_expression
+]
+
+and delimited_pattern = [
+    `Unit of unit_
+  | `Record_pat of (
+        Token.t (* "{" *)
+      * field_pattern
+      * (Token.t (* ";" *) * field_pattern) list (* zero or more *)
+      * (Token.t (* ";" *) * Token.t (* "_" *)) option
+      * Token.t (* ";" *) option
+      * Token.t (* "}" *)
+    )
+  | `List_pat of (
+        Token.t (* "[" *)
+      * sequence_pattern_content option
+      * Token.t (* "]" *)
+    )
+  | `Array_pat of (
+        Token.t (* "[|" *)
+      * sequence_pattern_content option
+      * Token.t (* "|]" *)
+    )
+  | `Paren_pat of (Token.t (* "(" *) * pattern * Token.t (* ")" *))
+]
+
+and delimited_type = [
+    `Poly_vari_type of polymorphic_variant_type
+  | `Pack_type of (
+        Token.t (* "(" *)
+      * Token.t (* "module" *)
+      * attribute option
+      * (uppercase_identifier (*tok*) * Token.t (* ":" *)) option
+      * module_type
+      * Token.t (* ")" *)
+    )
+  | `Paren_type of parenthesized_type
+]
+
 and do_clause = (
     Token.t (* "do" *)
   * sequence_expression option
   * Token.t (* "done" *)
 )
+
+and effect_binding_pattern = [
+    `Simple_bind_pat of simple_binding_pattern
+  | `Cons_bind_pat of (
+        constructor_path
+      * parenthesized_abstract_type option
+      * binding_pattern
+    )
+  | `Tag_bind_pat of (tag * binding_pattern)
+  | `Lazy_bind_pat of (
+        Token.t (* "lazy" *)
+      * attribute option
+      * binding_pattern
+    )
+]
 
 and effect_pattern = [
     `Simple_pat of simple_pattern
@@ -789,7 +944,7 @@ and expression = [
   | `For_exp of (
         Token.t (* "for" *)
       * attribute option
-      * value_pattern
+      * pattern
       * Token.t (* "=" *)
       * sequence_expression
       * [ `To of Token.t (* "to" *) | `Downto of Token.t (* "downto" *) ]
@@ -821,7 +976,18 @@ and expression = [
       * Token.t (* "with" *)
       * match_cases
     )
-  | `Let_exp of (value_definition * Token.t (* "in" *) * sequence_expression)
+  | `Let_exp of (
+        [
+            `Value_defi of value_definition
+          | `Let_opt_attr_local_stru_item of (
+                Token.t (* "let" *)
+              * attribute option
+              * local_structure_item
+            )
+        ]
+      * Token.t (* "in" *)
+      * sequence_expression
+    )
   | `Assert_exp of (
         Token.t (* "assert" *)
       * attribute option
@@ -831,18 +997,6 @@ and expression = [
         Token.t (* "lazy" *)
       * attribute option
       * simple_expression
-    )
-  | `Let_module_exp of (
-        Token.t (* "let" *) * module_definition * Token.t (* "in" *)
-      * sequence_expression
-    )
-  | `Let_open_exp of (
-        Token.t (* "let" *) * open_module * Token.t (* "in" *)
-      * sequence_expression
-    )
-  | `Let_exc_exp of (
-        Token.t (* "let" *) * exception_definition * Token.t (* "in" *)
-      * sequence_expression
     )
 ]
 
@@ -862,7 +1016,7 @@ and extension_ = [
         Token.t (* "{%" *)
       * attribute_id
       * pat_3d340f6 option
-      * quoted_string
+      * quoted_string_
       * Token.t (* "}" *)
     )
 ]
@@ -871,9 +1025,9 @@ and external_ = (
     Token.t (* "external" *)
   * attribute option
   * value_name
-  * polymorphic_typed
+  * maybe_polymorphic_typed
   * Token.t (* "=" *)
-  * string_ list (* one or more *)
+  * anon_choice_str_de93337 list (* one or more *)
   * item_attribute list (* zero or more *)
 )
 
@@ -886,12 +1040,12 @@ and field_binding_pattern = (
 and field_declaration = (
     Token.t (* "mutable" *) option
   * lowercase_identifier (*tok*)
-  * polymorphic_typed
+  * maybe_polymorphic_typed
 )
 
 and field_expression = (
     field_path
-  * typed option
+  * type_constrained option
   * (Token.t (* "=" *) * expression) option
 )
 
@@ -915,13 +1069,13 @@ and floating_attribute = (
 and guard = (Token.t (* "when" *) * sequence_expression)
 
 and infix_expression = [
-    `Exp_pow_op_exp of (expression * pow_operator (*tok*) * expression)
-  | `Exp_mult_op_exp of (expression * mult_operator (*tok*) * expression)
+    `Exp_pow_op_exp of (expression * pow_operator * expression)
+  | `Exp_mult_op_exp of (expression * mult_operator * expression)
   | `Exp_add_op_exp of (expression * add_operator * expression)
   | `Exp_concat_op_exp of (expression * concat_operator (*tok*) * expression)
   | `Exp_rel_op_exp of (expression * rel_operator (*tok*) * expression)
-  | `Exp_and_op_exp of (expression * and_operator (*tok*) * expression)
-  | `Exp_or_op_exp of (expression * or_operator (*tok*) * expression)
+  | `Exp_and_op_exp of (expression * and_operator * expression)
+  | `Exp_or_op_exp of (expression * or_operator * expression)
   | `Exp_assign_op_exp of (expression * assign_operator (*tok*) * expression)
 ]
 
@@ -949,7 +1103,7 @@ and item_extension_ = [
         Token.t (* "{%%" *)
       * attribute_id
       * pat_3d340f6 option
-      * quoted_string
+      * quoted_string_
       * Token.t (* "}" *)
       * item_attribute list (* zero or more *)
     )
@@ -963,9 +1117,9 @@ and labeled_argument = [
         anon_choice_TILDE_72781e5 * lowercase_identifier (*tok*)
       * imm_tok_colon (*tok*) * simple_expression
     )
-  | `Choice_TILDE_LPAR_lowe_id_typed_RPAR of (
+  | `Choice_TILDE_LPAR_lowe_id_type_cons_RPAR of (
         anon_choice_TILDE_72781e5 * Token.t (* "(" *)
-      * lowercase_identifier (*tok*) * typed * Token.t (* ")" *)
+      * lowercase_identifier (*tok*) * type_constrained * Token.t (* ")" *)
     )
 ]
 
@@ -975,9 +1129,9 @@ and labeled_tuple_element = [
         Token.t (* "~" *) * lowercase_identifier (*tok*)
       * imm_tok_colon (*tok*) * simple_expression
     )
-  | `TILDE_LPAR_lowe_id_typed_RPAR of (
+  | `TILDE_LPAR_lowe_id_type_cons_RPAR of (
         Token.t (* "~" *) * Token.t (* "(" *) * lowercase_identifier (*tok*)
-      * typed * Token.t (* ")" *)
+      * type_constrained * Token.t (* ")" *)
     )
 ]
 
@@ -1010,11 +1164,11 @@ and labeled_tuple_element_type = (
 )
 
 and let_binding = (
-    binding_pattern
+    binding_pattern_no_exn
   * (
         parameter_ list (* zero or more *)
-      * polymorphic_typed option
-      * (Token.t (* ":>" *) * type_) option
+      * maybe_polymorphic_typed option
+      * coerced option
       * Token.t (* "=" *)
       * sequence_expression
     )
@@ -1022,38 +1176,26 @@ and let_binding = (
   * item_attribute list (* zero or more *)
 )
 
-and list_binding_pattern = (
-    Token.t (* "[" *)
-  * anon_bind_pat_rep_SEMI_bind_pat_opt_SEMI_ddad36f option
-  * Token.t (* "]" *)
-)
-
-and list_expression = (
-    Token.t (* "[" *)
-  * anon_exp_rep_SEMI_exp_opt_SEMI_72c923c option
-  * Token.t (* "]" *)
-)
-
-and list_pattern = (
-    Token.t (* "[" *)
-  * anon_pat_rep_SEMI_pat_opt_SEMI_35217e1 option
-  * Token.t (* "]" *)
+and local_open_binding_pattern = (
+    module_path * Token.t (* "." *) * delimited_binding_pattern
 )
 
 and local_open_pattern = (
-    module_path
-  * Token.t (* "." *)
-  * [
-        `LPAR_opt_pat_RPAR of (
-            Token.t (* "(" *)
-          * pattern option
-          * Token.t (* ")" *)
-        )
-      | `List_pat of list_pattern
-      | `Array_pat of array_pattern
-      | `Record_pat of record_pattern
-    ]
+    module_path * Token.t (* "." *) * delimited_pattern
 )
+
+and local_structure_item = [
+    `Exte of external_
+  | `Type_defi of type_definition
+  | `Exc_defi of exception_definition
+  | `Module_defi of module_definition
+  | `Module_type_defi of module_type_definition
+  | `Open_module of open_module
+  | `Class_defi of class_definition
+  | `Class_type_defi of class_type_definition
+  | `Floa_attr of floating_attribute
+  | `Choice_item_exte of item_extension_
+]
 
 and match_case = (
     pattern
@@ -1067,6 +1209,8 @@ and match_cases = (
   * match_case
   * (Token.t (* "|" *) * match_case) list (* zero or more *)
 )
+
+and maybe_polymorphic_typed = (Token.t (* ":" *) * polymorphic_type_)
 
 and module_binding = (
     anon_choice_module_name_ba4e400
@@ -1155,18 +1299,6 @@ and module_type_definition = (
 
 and module_typed = (Token.t (* ":" *) * module_type)
 
-and object_copy_expression = (
-    Token.t (* "{<" *)
-  * (
-        instance_variable_expression
-      * (Token.t (* ";" *) * instance_variable_expression)
-          list (* zero or more *)
-    )
-      option
-  * Token.t (* ";" *) option
-  * Token.t (* ">}" *)
-)
-
 and object_expression = (
     Token.t (* "object" *)
   * attribute option
@@ -1185,12 +1317,7 @@ and open_module = (
 )
 
 and or_binding_pattern_anonymous = (
-    binding_pattern
-  * Token.t (* "|" *)
-  * [
-        `Bind_pat of binding_pattern
-      | `Or_bind_pat_anon of or_binding_pattern_anonymous
-    ]
+    binding_pattern * Token.t (* "|" *) * anon_choice_bind_pat_71b8185
 )
 
 and or_pattern_anonymous = (
@@ -1199,29 +1326,12 @@ and or_pattern_anonymous = (
   * [ `Pat of pattern | `Or_pat_anon of or_pattern_anonymous ]
 )
 
-and package_expression = (
-    Token.t (* "(" *)
-  * Token.t (* "module" *)
-  * attribute option
-  * module_expression
-  * module_typed option
-  * Token.t (* ")" *)
-)
-
 and package_pattern = (
     Token.t (* "(" *)
   * Token.t (* "module" *)
   * attribute option
   * anon_choice_module_name_ba4e400
   * module_typed option
-  * Token.t (* ")" *)
-)
-
-and package_type = (
-    Token.t (* "(" *)
-  * Token.t (* "module" *)
-  * attribute option
-  * module_type
   * Token.t (* ")" *)
 )
 
@@ -1234,23 +1344,34 @@ and parameter = [
         anon_choice_TILDE_72781e5 * lowercase_identifier (*tok*)
       * imm_tok_colon (*tok*) * simple_pattern
     )
-  | `Choice_TILDE_LPAR_simple_value_pat_opt_typed_opt_EQ_seq_exp_RPAR of (
+  | `Choice_TILDE_LPAR_simple_value_pat_opt_maybe_poly_typed_opt_EQ_seq_exp_RPAR of (
         anon_choice_TILDE_72781e5
       * Token.t (* "(" *)
       * lowercase_identifier (*tok*)
-      * typed option
+      * maybe_polymorphic_typed option
       * (Token.t (* "=" *) * sequence_expression) option
       * Token.t (* ")" *)
     )
-  | `Choice_TILDE_lowe_id_imm_tok_colon_LPAR_pat_opt_typed_EQ_seq_exp_RPAR of (
+  | `Choice_TILDE_lowe_id_imm_tok_colon_LPAR_pat_opt_maybe_poly_typed_EQ_seq_exp_RPAR of (
         anon_choice_TILDE_72781e5
       * lowercase_identifier (*tok*)
       * imm_tok_colon (*tok*)
       * Token.t (* "(" *)
       * pattern
-      * typed option
+      * maybe_polymorphic_typed option
       * Token.t (* "=" *)
       * sequence_expression
+      * Token.t (* ")" *)
+    )
+  | `Opt_choice_TILDE_lowe_id_imm_tok_colon_LPAR_pat_poly_typed_RPAR of (
+        (
+            anon_choice_TILDE_72781e5 * lowercase_identifier (*tok*)
+          * imm_tok_colon (*tok*)
+        )
+          option
+      * Token.t (* "(" *)
+      * pattern
+      * polymorphic_typed
       * Token.t (* ")" *)
     )
 ]
@@ -1272,8 +1393,6 @@ and parenthesized_expression = [
     )
 ]
 
-and parenthesized_pattern = (Token.t (* "(" *) * pattern * Token.t (* ")" *))
-
 and parenthesized_type = (Token.t (* "(" *) * type_ * Token.t (* ")" *))
 
 and pattern = [
@@ -1290,17 +1409,16 @@ and pattern = [
     )
 ]
 
-and polymorphic_type = [
-    `Poly_type_ of (
-        [
-            `Rep1_type_var of type_variable list (* one or more *)
-          | `Abst_type of abstract_type
-        ]
-      * Token.t (* "." *)
-      * type_
-    )
-  | `Type of type_
-]
+and polymorphic_type = (
+    [
+        `Rep1_type_var of type_variable list (* one or more *)
+      | `Abst_type of abstract_type
+    ]
+  * Token.t (* "." *)
+  * type_
+)
+
+and polymorphic_type_ = [ `Poly_type of polymorphic_type | `Type of type_ ]
 
 and polymorphic_typed = (Token.t (* ":" *) * polymorphic_type)
 
@@ -1335,15 +1453,6 @@ and polymorphic_variant_type = [
 
 and proper_tuple_type = (simple_type * Token.t (* "*" *) * tuple_type_rhs)
 
-and record_binding_pattern = (
-    Token.t (* "{" *)
-  * field_binding_pattern
-  * (Token.t (* ";" *) * field_binding_pattern) list (* zero or more *)
-  * (Token.t (* ";" *) * Token.t (* "_" *)) option
-  * Token.t (* ";" *) option
-  * Token.t (* "}" *)
-)
-
 and record_declaration = (
     Token.t (* "{" *)
   * field_declaration
@@ -1352,22 +1461,10 @@ and record_declaration = (
   * Token.t (* "}" *)
 )
 
-and record_expression = (
-    Token.t (* "{" *)
-  * (simple_expression * Token.t (* "with" *)) option
-  * field_expression
-  * (Token.t (* ";" *) * field_expression) list (* zero or more *)
+and sequence_binding_pattern_content = (
+    binding_pattern
+  * (Token.t (* ";" *) * binding_pattern) list (* zero or more *)
   * Token.t (* ";" *) option
-  * Token.t (* "}" *)
-)
-
-and record_pattern = (
-    Token.t (* "{" *)
-  * field_pattern
-  * (Token.t (* ";" *) * field_pattern) list (* zero or more *)
-  * (Token.t (* ";" *) * Token.t (* "_" *)) option
-  * Token.t (* ";" *) option
-  * Token.t (* "}" *)
 )
 
 and sequence_expression = [
@@ -1379,6 +1476,18 @@ and sequence_expression = [
     )
 ]
 
+and sequence_expression_content = (
+    expression
+  * (Token.t (* ";" *) * expression) list (* zero or more *)
+  * Token.t (* ";" *) option
+)
+
+and sequence_pattern_content = (
+    pattern
+  * (Token.t (* ";" *) * pattern) list (* zero or more *)
+  * Token.t (* ";" *) option
+)
+
 and signature = [
     `Rep1_SEMISEMI of Token.t (* ";;" *) list (* one or more *)
   | `Rep1_rep_SEMISEMI_sign_item_rep_SEMISEMI of (
@@ -1389,13 +1498,7 @@ and signature = [
 ]
 
 and signature_item = [
-    `Value_spec of (
-        Token.t (* "val" *)
-      * attribute option
-      * value_name
-      * polymorphic_typed
-      * item_attribute list (* zero or more *)
-    )
+    `Value_spec of value_specification
   | `Exte of external_
   | `Type_defi of type_definition
   | `Exc_defi of exception_definition
@@ -1415,36 +1518,19 @@ and signature_item = [
 ]
 
 and simple_binding_pattern = [
-    `Value_name of value_name
-  | `Signed_cst of signed_constant
-  | `Typed_bind_pat of (
-        Token.t (* "(" *) * binding_pattern * typed * Token.t (* ")" *)
-    )
-  | `Cons_path of constructor_path
-  | `Tag of tag
-  | `Poly_vari_pat of polymorphic_variant_pattern
-  | `Record_bind_pat of record_binding_pattern
-  | `List_bind_pat of list_binding_pattern
-  | `Array_bind_pat of array_binding_pattern
-  | `Local_open_bind_pat of (
-        module_path
-      * Token.t (* "." *)
-      * [
-            `LPAR_opt_bind_pat_RPAR of (
-                Token.t (* "(" *)
-              * binding_pattern option
-              * Token.t (* ")" *)
-            )
-          | `List_bind_pat of list_binding_pattern
-          | `Array_bind_pat of array_binding_pattern
-          | `Record_bind_pat of record_binding_pattern
-        ]
-    )
-  | `Pack_pat of package_pattern
-  | `Paren_bind_pat of (
-        Token.t (* "(" *) * binding_pattern * Token.t (* ")" *)
-    )
-  | `Choice_exte of extension_
+    `Choice_deli_bind_pat of [
+        `Deli_bind_pat of delimited_binding_pattern
+      | `Value_name of value_name
+      | `Signed_cst of signed_constant
+      | `Typed_bind_pat of typed_binding_pattern
+      | `Cons_path of constructor_path
+      | `Tag of tag
+      | `Poly_vari_pat of polymorphic_variant_pattern
+      | `Local_open_bind_pat of local_open_binding_pattern
+      | `Pack_pat of package_pattern
+      | `Choice_exte of extension_
+    ]
+  | `Effect of Token.t (* "effect" *)
 ]
 
 and simple_class_expression = [
@@ -1494,16 +1580,15 @@ and simple_class_type = [
 ]
 
 and simple_expression = [
-    `Value_path of value_path
+    `Deli_exp of delimited_expression
+  | `Value_path of value_path
   | `Cst of constant
   | `Typed_exp of (
-        Token.t (* "(" *) * sequence_expression * typed * Token.t (* ")" *)
+        Token.t (* "(" *) * sequence_expression * type_constrained
+      * Token.t (* ")" *)
     )
   | `Cons_path of constructor_path
   | `Tag of tag
-  | `List_exp of list_expression
-  | `Array_exp of array_expression
-  | `Record_exp of record_expression
   | `Prefix_exp of (prefix_operator (*tok*) * simple_expression)
   | `Hash_exp of (
         simple_expression * hash_operator (*tok*) * simple_expression
@@ -1512,38 +1597,14 @@ and simple_expression = [
   | `Array_get_exp of array_get_expression
   | `Str_get_exp of string_get_expression
   | `Biga_get_exp of bigarray_get_expression
-  | `Coer_exp of (
-        Token.t (* "(" *)
-      * sequence_expression
-      * typed option
-      * Token.t (* ":>" *)
-      * type_
-      * Token.t (* ")" *)
-    )
   | `Local_open_exp of (
-        module_path
-      * Token.t (* "." *)
-      * [
-            `LPAR_opt_seq_exp_RPAR of (
-                Token.t (* "(" *)
-              * sequence_expression option
-              * Token.t (* ")" *)
-            )
-          | `List_exp of list_expression
-          | `Array_exp of array_expression
-          | `Record_exp of record_expression
-          | `Obj_copy_exp of object_copy_expression
-          | `Pack_exp of package_expression
-        ]
+        module_path * Token.t (* "." *) * delimited_expression
     )
-  | `Pack_exp of package_expression
   | `New_exp of (Token.t (* "new" *) * attribute option * class_path)
-  | `Obj_copy_exp of object_copy_expression
   | `Meth_invo of (
         simple_expression * Token.t (* "#" *) * lowercase_identifier (*tok*)
     )
   | `Obj_exp of object_expression
-  | `Paren_exp of parenthesized_expression
   | `Ocam_value of ocamlyacc_value (*tok*)
   | `Choice_exte of extension_
 ]
@@ -1568,39 +1629,29 @@ and simple_module_expression = [
 ]
 
 and simple_pattern = [
-    `Choice_choice_simple_value_pat of [
-        `Choice_simple_value_pat of value_pattern
+    `Choice_deli_pat of [
+        `Deli_pat of delimited_pattern
+      | `Choice_simple_value_pat of value_pattern
       | `Signed_cst of signed_constant
       | `Typed_pat of typed_pattern
       | `Cons_path of constructor_path
       | `Tag of tag
       | `Poly_vari_pat of polymorphic_variant_pattern
-      | `Record_pat of record_pattern
-      | `List_pat of list_pattern
-      | `Array_pat of array_pattern
       | `Local_open_pat of local_open_pattern
       | `Pack_pat of package_pattern
-      | `Paren_pat of parenthesized_pattern
       | `Choice_exte of extension_
     ]
   | `Effect of Token.t (* "effect" *)
 ]
 
 and simple_type = [
-    `Type_var of type_variable
+    `Deli_type of delimited_type
+  | `Type_var of type_variable
   | `Type_cons_path of type_constructor_path
   | `Cons_type of (anon_choice_simple_type_9a0619a * type_constructor_path)
   | `Local_open_type of (
-        extended_module_path
-      * Token.t (* "." *)
-      * [
-            `LPAR_type_RPAR of parenthesized_type
-          | `Pack_type of package_type
-          | `Poly_vari_type of polymorphic_variant_type
-        ]
+        extended_module_path * Token.t (* "." *) * delimited_type
     )
-  | `Poly_vari_type of polymorphic_variant_type
-  | `Pack_type of package_type
   | `Hash_type of (
         anon_choice_simple_type_9a0619a option
       * Token.t (* "#" *)
@@ -1620,7 +1671,6 @@ and simple_type = [
           option
       * Token.t (* ">" *)
     )
-  | `Paren_type of parenthesized_type
   | `Choice_exte of extension_
 ]
 
@@ -1663,23 +1713,15 @@ and structure = [
 ]
 
 and structure_item = [
-    `Value_defi of value_definition
-  | `Exte of external_
-  | `Type_defi of type_definition
-  | `Exc_defi of exception_definition
-  | `Module_defi of module_definition
-  | `Module_type_defi of module_type_definition
-  | `Open_module of open_module
+    `Local_stru_item of local_structure_item
+  | `Value_defi of value_definition
+  | `Value_spec of value_specification
   | `Incl_module of (
         Token.t (* "include" *)
       * attribute option
       * module_expression
       * item_attribute list (* zero or more *)
     )
-  | `Class_defi of class_definition
-  | `Class_type_defi of class_type_definition
-  | `Floa_attr of floating_attribute
-  | `Choice_item_exte of item_extension_
 ]
 
 and tag_spec = [ `Type of type_ | `Tag_spec of tag_specification ]
@@ -1703,11 +1745,7 @@ and tuple_binding_pattern = (
       | `Labe_tuple_elem_bind_pat of labeled_tuple_element_binding_pattern
     ]
   * Token.t (* "," *)
-  * [
-        `Bind_pat of binding_pattern
-      | `Labe_tuple_elem_bind_pat of labeled_tuple_element_binding_pattern
-      | `Tuple_bind_pat of tuple_binding_pattern
-    ]
+  * anon_choice_bind_pat_c359a67
 )
 
 and tuple_expression = (
@@ -1730,6 +1768,7 @@ and tuple_pattern = (
         `Pat of pattern
       | `Labe_tuple_elem_pat of labeled_tuple_element_pattern
       | `Tuple_pat of tuple_pattern
+      | `DOTDOT of Token.t (* ".." *)
     ]
 )
 
@@ -1754,19 +1793,30 @@ and type_ = [
 and type_binding = (
     type_params option
   * [
-        `Lowe_id_opt_type_equa_opt_EQ_opt_priv_choice_vari_decl_rep_type_cons of (
+        `Lowe_id_opt_choice_EQ_choice_opt_priv_type_rep_type_cons of (
             lowercase_identifier (*tok*)
-          * type_equation option
           * (
-                Token.t (* "=" *)
-              * Token.t (* "private" *) option
+                anon_choice_EQ_4ccabd6
               * [
-                    `Vari_decl of variant_declaration
-                  | `Record_decl of record_declaration
-                  | `DOTDOT of Token.t (* ".." *)
+                    `Opt_priv_type of (Token.t (* "private" *) option * type_)
+                  | `Opt_type_EQ_opt_priv_choice_vari_decl of (
+                        (type_ * Token.t (* "=" *)) option
+                      * Token.t (* "private" *) option
+                      * [
+                            `Vari_decl of variant_declaration
+                          | `Record_decl of record_declaration
+                          | `DOTDOT of Token.t (* ".." *)
+                        ]
+                    )
                 ]
             )
               option
+          * type_constraint list (* zero or more *)
+        )
+      | `Lowe_id_EQ_exte_decl_rep_type_cons of (
+            lowercase_identifier (*tok*)
+          * Token.t (* "=" *)
+          * external_declaration
           * type_constraint list (* zero or more *)
         )
       | `Type_cons_path_PLUSEQ_opt_priv_vari_decl of (
@@ -1778,6 +1828,11 @@ and type_binding = (
     ]
   * item_attribute list (* zero or more *)
 )
+
+and type_constrained = [
+    `Typed_opt_coer of (typed * coerced option)
+  | `Coer of coerced
+]
 
 and type_constraint = (
     Token.t (* "constraint" *) * type_ * Token.t (* "=" *) * type_
@@ -1791,12 +1846,6 @@ and type_definition = (
   * (Token.t (* "and" *) * type_binding) list (* zero or more *)
 )
 
-and type_equation = (
-    anon_choice_EQ_4ccabd6
-  * Token.t (* "private" *) option
-  * type_
-)
-
 and type_parameter_constraint = (
     Token.t (* "constraint" *)
   * type_
@@ -1806,6 +1855,10 @@ and type_parameter_constraint = (
 )
 
 and typed = (Token.t (* ":" *) * type_)
+
+and typed_binding_pattern = (
+    Token.t (* "(" *) * binding_pattern * typed * Token.t (* ")" *)
+)
 
 and typed_pattern = (Token.t (* "(" *) * pattern * typed * Token.t (* ")" *))
 
@@ -1829,6 +1882,14 @@ and value_definition = (
       list (* zero or more *)
 )
 
+and value_specification = (
+    Token.t (* "val" *)
+  * attribute option
+  * value_name
+  * maybe_polymorphic_typed
+  * item_attribute list (* zero or more *)
+)
+
 and variant_declaration = [
     `BAR_opt_cons_decl_rep_BAR_cons_decl of (
         Token.t (* "|" *)
@@ -1842,29 +1903,29 @@ type compilation_unit = [
   | `Sign of signature
 ]
 
+type refutation_case (* inlined *) = Token.t (* "." *)
+
+type comment (* inlined *) = Token.t
+
 type line_number_directive (* inlined *) = Token.t
 
 type error_sentinel (* inlined *) = Token.t
 
-type comment (* inlined *) = Token.t
+type instance_variable_name (* inlined *) = lowercase_identifier (*tok*)
 
-type refutation_case (* inlined *) = Token.t (* "." *)
+type simple_value_pattern (* inlined *) = lowercase_identifier (*tok*)
+
+type class_type_name (* inlined *) = lowercase_identifier (*tok*)
+
+type label_name (* inlined *) = lowercase_identifier (*tok*)
 
 type class_name (* inlined *) = lowercase_identifier (*tok*)
 
 type type_constructor (* inlined *) = lowercase_identifier (*tok*)
 
-type simple_value_pattern (* inlined *) = lowercase_identifier (*tok*)
-
 type method_name (* inlined *) = lowercase_identifier (*tok*)
 
 type field_name (* inlined *) = lowercase_identifier (*tok*)
-
-type label_name (* inlined *) = lowercase_identifier (*tok*)
-
-type instance_variable_name (* inlined *) = lowercase_identifier (*tok*)
-
-type class_type_name (* inlined *) = lowercase_identifier (*tok*)
 
 type module_name (* inlined *) = uppercase_identifier (*tok*)
 
@@ -1874,24 +1935,20 @@ type label (* inlined *) = (
     anon_choice_TILDE_72781e5 * lowercase_identifier (*tok*)
 )
 
-type character (* inlined *) = (
-    Token.t (* "'" *) * character_content * imm_tok_squot (*tok*)
-)
-
 type constrain_module (* inlined *) = (
     Token.t (* "module" *) * module_path * anon_choice_EQ_4ccabd6
   * extended_module_path
 )
 
-type quoted_string_ (* inlined *) = (
-    Token.t (* "{" *) * quoted_string * Token.t (* "}" *)
+type character (* inlined *) = (
+    Token.t (* "'" *) * character_content * imm_tok_squot (*tok*)
 )
 
 type quoted_extension (* inlined *) = (
     Token.t (* "{%" *)
   * attribute_id
   * pat_3d340f6 option
-  * quoted_string
+  * quoted_string_
   * Token.t (* "}" *)
 )
 
@@ -1903,6 +1960,10 @@ type new_expression (* inlined *) = (
 
 type alias_binding_pattern (* inlined *) = (
     binding_pattern * Token.t (* "as" *) * value_name
+)
+
+type alias_binding_pattern_no_exn (* inlined *) = (
+    binding_pattern_no_exn * Token.t (* "as" *) * value_name
 )
 
 type alias_pattern (* inlined *) = (
@@ -1923,6 +1984,24 @@ type anon_LPAR_type_rep_COMMA_type_RPAR_429f44d (* inlined *) = (
 type application_expression (* inlined *) = (
     simple_expression
   * argument list (* one or more *)
+)
+
+type array_binding_pattern (* inlined *) = (
+    Token.t (* "[|" *)
+  * sequence_binding_pattern_content option
+  * Token.t (* "|]" *)
+)
+
+type array_expression (* inlined *) = (
+    Token.t (* "[|" *)
+  * sequence_expression_content option
+  * Token.t (* "|]" *)
+)
+
+type array_pattern (* inlined *) = (
+    Token.t (* "[|" *)
+  * sequence_pattern_content option
+  * Token.t (* "|]" *)
 )
 
 type assert_expression (* inlined *) = (
@@ -1964,17 +2043,12 @@ type class_initializer (* inlined *) = (
   * item_attribute list (* zero or more *)
 )
 
-type coercion_expression (* inlined *) = (
-    Token.t (* "(" *)
-  * sequence_expression
-  * typed option
-  * Token.t (* ":>" *)
-  * type_
-  * Token.t (* ")" *)
-)
-
 type cons_binding_pattern (* inlined *) = (
     binding_pattern * Token.t (* "::" *) * binding_pattern
+)
+
+type cons_binding_pattern_no_exn (* inlined *) = (
+    binding_pattern_no_exn * Token.t (* "::" *) * binding_pattern
 )
 
 type cons_expression (* inlined *) = (
@@ -1992,7 +2066,9 @@ type constrain_type (* inlined *) = (
     Token.t (* "type" *)
   * type_params option
   * type_constructor_path
-  * type_equation
+  * anon_choice_EQ_4ccabd6
+  * Token.t (* "private" *) option
+  * type_
   * type_constraint list (* zero or more *)
 )
 
@@ -2012,9 +2088,20 @@ type constructor_pattern (* inlined *) = (
   * pattern
 )
 
+type effect_binding_pattern_ (* inlined *) = (
+    Token.t (* "effect" *) * effect_binding_pattern * Token.t (* "," *)
+  * simple_binding_pattern
+)
+
 type effect_pattern_ (* inlined *) = (
     Token.t (* "effect" *) * effect_pattern * Token.t (* "," *)
   * simple_pattern
+)
+
+type exception_binding_pattern (* inlined *) = (
+    Token.t (* "exception" *)
+  * attribute option
+  * binding_pattern
 )
 
 type exception_pattern (* inlined *) = (
@@ -2033,7 +2120,7 @@ type extension (* inlined *) = (
 type for_expression (* inlined *) = (
     Token.t (* "for" *)
   * attribute option
-  * value_pattern
+  * pattern
   * Token.t (* "=" *)
   * sequence_expression
   * [ `To of Token.t (* "to" *) | `Downto of Token.t (* "downto" *) ]
@@ -2130,8 +2217,7 @@ type instance_variable_definition (* inlined *) = (
   * Token.t (* "!" *) option
   * anon_choice_muta_d43fe41 list (* zero or more *)
   * lowercase_identifier (*tok*)
-  * typed option
-  * (Token.t (* ":>" *) * type_) option
+  * type_constrained option
   * (Token.t (* "=" *) * sequence_expression) option
   * item_attribute list (* zero or more *)
 )
@@ -2201,17 +2287,16 @@ type let_class_expression (* inlined *) = (
     value_definition * Token.t (* "in" *) * class_expression
 )
 
-type let_exception_expression (* inlined *) = (
-    Token.t (* "let" *) * exception_definition * Token.t (* "in" *)
-  * sequence_expression
-)
-
 type let_expression (* inlined *) = (
-    value_definition * Token.t (* "in" *) * sequence_expression
-)
-
-type let_module_expression (* inlined *) = (
-    Token.t (* "let" *) * module_definition * Token.t (* "in" *)
+    [
+        `Value_defi of value_definition
+      | `Let_opt_attr_local_stru_item of (
+            Token.t (* "let" *)
+          * attribute option
+          * local_structure_item
+        )
+    ]
+  * Token.t (* "in" *)
   * sequence_expression
 )
 
@@ -2224,51 +2309,30 @@ type let_open_class_type (* inlined *) = (
   * simple_class_type
 )
 
-type let_open_expression (* inlined *) = (
-    Token.t (* "let" *) * open_module * Token.t (* "in" *)
-  * sequence_expression
+type list_binding_pattern (* inlined *) = (
+    Token.t (* "[" *)
+  * sequence_binding_pattern_content option
+  * Token.t (* "]" *)
 )
 
-type local_open_binding_pattern (* inlined *) = (
-    module_path
-  * Token.t (* "." *)
-  * [
-        `LPAR_opt_bind_pat_RPAR of (
-            Token.t (* "(" *)
-          * binding_pattern option
-          * Token.t (* ")" *)
-        )
-      | `List_bind_pat of list_binding_pattern
-      | `Array_bind_pat of array_binding_pattern
-      | `Record_bind_pat of record_binding_pattern
-    ]
+type list_expression (* inlined *) = (
+    Token.t (* "[" *)
+  * sequence_expression_content option
+  * Token.t (* "]" *)
+)
+
+type list_pattern (* inlined *) = (
+    Token.t (* "[" *)
+  * sequence_pattern_content option
+  * Token.t (* "]" *)
 )
 
 type local_open_expression (* inlined *) = (
-    module_path
-  * Token.t (* "." *)
-  * [
-        `LPAR_opt_seq_exp_RPAR of (
-            Token.t (* "(" *)
-          * sequence_expression option
-          * Token.t (* ")" *)
-        )
-      | `List_exp of list_expression
-      | `Array_exp of array_expression
-      | `Record_exp of record_expression
-      | `Obj_copy_exp of object_copy_expression
-      | `Pack_exp of package_expression
-    ]
+    module_path * Token.t (* "." *) * delimited_expression
 )
 
 type local_open_type (* inlined *) = (
-    extended_module_path
-  * Token.t (* "." *)
-  * [
-        `LPAR_type_RPAR of parenthesized_type
-      | `Pack_type of package_type
-      | `Poly_vari_type of polymorphic_variant_type
-    ]
+    extended_module_path * Token.t (* "." *) * delimited_type
 )
 
 type match_expression (* inlined *) = (
@@ -2287,7 +2351,7 @@ type method_definition (* inlined *) = (
   * anon_choice_priv_c7cc539 list (* zero or more *)
   * lowercase_identifier (*tok*)
   * parameter_ list (* zero or more *)
-  * polymorphic_typed option
+  * maybe_polymorphic_typed option
   * (Token.t (* "=" *) * sequence_expression) option
   * item_attribute list (* zero or more *)
 )
@@ -2300,12 +2364,12 @@ type method_specification (* inlined *) = (
     Token.t (* "method" *)
   * anon_choice_priv_c7cc539 list (* zero or more *)
   * lowercase_identifier (*tok*)
-  * polymorphic_typed
+  * maybe_polymorphic_typed
   * item_attribute list (* zero or more *)
 )
 
 type method_type (* inlined *) = (
-    lowercase_identifier (*tok*) * polymorphic_typed
+    lowercase_identifier (*tok*) * maybe_polymorphic_typed
 )
 
 type module_application (* inlined *) = (
@@ -2329,6 +2393,18 @@ type module_type_of (* inlined *) = (
   * module_expression
 )
 
+type object_copy_expression (* inlined *) = (
+    Token.t (* "{<" *)
+  * (
+        instance_variable_expression
+      * (Token.t (* ";" *) * instance_variable_expression)
+          list (* zero or more *)
+    )
+      option
+  * Token.t (* ";" *) option
+  * Token.t (* ">}" *)
+)
+
 type object_type (* inlined *) = (
     Token.t (* "<" *)
   * [
@@ -2342,6 +2418,28 @@ type object_type (* inlined *) = (
     ]
       option
   * Token.t (* ">" *)
+)
+
+type or_binding_pattern_no_exn_anonymous (* inlined *) = (
+    binding_pattern_no_exn * Token.t (* "|" *) * anon_choice_bind_pat_71b8185
+)
+
+type package_expression (* inlined *) = (
+    Token.t (* "(" *)
+  * Token.t (* "module" *)
+  * attribute option
+  * module_expression
+  * module_typed option
+  * Token.t (* ")" *)
+)
+
+type package_type (* inlined *) = (
+    Token.t (* "(" *)
+  * Token.t (* "module" *)
+  * attribute option
+  * (uppercase_identifier (*tok*) * Token.t (* ":" *)) option
+  * module_type
+  * Token.t (* ")" *)
 )
 
 type packed_module (* inlined *) = (
@@ -2369,13 +2467,8 @@ type parenthesized_module_type (* inlined *) = (
     Token.t (* "(" *) * module_type * Token.t (* ")" *)
 )
 
-type polymorphic_type_ (* inlined *) = (
-    [
-        `Rep1_type_var of type_variable list (* one or more *)
-      | `Abst_type of abstract_type
-    ]
-  * Token.t (* "." *)
-  * type_
+type parenthesized_pattern (* inlined *) = (
+    Token.t (* "(" *) * pattern * Token.t (* ")" *)
 )
 
 type prefix_expression (* inlined *) = (
@@ -2386,9 +2479,36 @@ type quoted_item_extension (* inlined *) = (
     Token.t (* "{%%" *)
   * attribute_id
   * pat_3d340f6 option
-  * quoted_string
+  * quoted_string_
   * Token.t (* "}" *)
   * item_attribute list (* zero or more *)
+)
+
+type record_binding_pattern (* inlined *) = (
+    Token.t (* "{" *)
+  * field_binding_pattern
+  * (Token.t (* ";" *) * field_binding_pattern) list (* zero or more *)
+  * (Token.t (* ";" *) * Token.t (* "_" *)) option
+  * Token.t (* ";" *) option
+  * Token.t (* "}" *)
+)
+
+type record_expression (* inlined *) = (
+    Token.t (* "{" *)
+  * (simple_expression * Token.t (* "with" *)) option
+  * field_expression
+  * (Token.t (* ";" *) * field_expression) list (* zero or more *)
+  * Token.t (* ";" *) option
+  * Token.t (* "}" *)
+)
+
+type record_pattern (* inlined *) = (
+    Token.t (* "{" *)
+  * field_pattern
+  * (Token.t (* ";" *) * field_pattern) list (* zero or more *)
+  * (Token.t (* ";" *) * Token.t (* "_" *)) option
+  * Token.t (* ";" *) option
+  * Token.t (* "}" *)
 )
 
 type sequence_expression_anonymous (* inlined *) = (
@@ -2435,8 +2555,13 @@ type try_expression (* inlined *) = (
   * match_cases
 )
 
-type typed_binding_pattern (* inlined *) = (
-    Token.t (* "(" *) * binding_pattern * typed * Token.t (* ")" *)
+type tuple_binding_pattern_no_exn (* inlined *) = (
+    [
+        `Bind_pat_no_exn of binding_pattern_no_exn
+      | `Labe_tuple_elem_bind_pat of labeled_tuple_element_binding_pattern
+    ]
+  * Token.t (* "," *)
+  * anon_choice_bind_pat_c359a67
 )
 
 type typed_class_expression (* inlined *) = (
@@ -2444,19 +2569,12 @@ type typed_class_expression (* inlined *) = (
 )
 
 type typed_expression (* inlined *) = (
-    Token.t (* "(" *) * sequence_expression * typed * Token.t (* ")" *)
+    Token.t (* "(" *) * sequence_expression * type_constrained
+  * Token.t (* ")" *)
 )
 
 type typed_module_expression (* inlined *) = (
     Token.t (* "(" *) * module_expression * module_typed * Token.t (* ")" *)
-)
-
-type value_specification (* inlined *) = (
-    Token.t (* "val" *)
-  * attribute option
-  * value_name
-  * polymorphic_typed
-  * item_attribute list (* zero or more *)
 )
 
 type while_expression (* inlined *) = (

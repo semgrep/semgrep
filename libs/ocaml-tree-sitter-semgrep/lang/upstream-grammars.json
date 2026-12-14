@@ -225,7 +225,7 @@
     "url": "https://github.com/tree-sitter-grammars/tree-sitter-objc.git"
   },
   "ocaml": {
-    "commit": "0cc270ff90ca09c29d0f2f9dec69ddfef55a3eff",
+    "commit": "6902a86ab5b3b80c622030210aae2d8cb95eb775",
     "regen": [
       "ocaml"
     ],

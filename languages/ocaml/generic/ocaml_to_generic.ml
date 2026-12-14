@@ -43,7 +43,7 @@ let _error = G.error
  * AST_generic.ml or ast_ml.ml *)
 let fake = G.fake
 let fb = Tok.unsafe_fake_bracket
-let add_attrs ent attrs = { ent with G.attrs }
+let add_attrs ent attrs = { ent with G.attrs = ent.G.attrs @ attrs }
 
 let mk_var_or_func tlet params tret body =
   (* coupling: with stmt() and what is generated for simple expressions *)
@@ -142,6 +142,9 @@ and type_kind = function
   | TyLocalOpen (path, dot, ty) ->
       G.OtherType
         (("LocalOpen", dot), [ G.E (type_open_path path); G.T (type_ ty) ])
+  | TyNamedPackage (tok, binder, mty) ->
+      G.OtherType
+        (("NamedPackage", tok), G.I (ident binder) :: module_type_args mty)
   | TyTuple v1 ->
       let v1 = list type_ v1 in
       G.TyTuple (fb v1)
@@ -191,26 +194,23 @@ and stmt e : G.stmt =
   | While (t, v1, v2) ->
       let v1 = expr v1 and v2 = stmt v2 in
       G.While (t, G.Cond v1, v2) |> G.s
-  | For (t, v1, v2, v3, v4, v5) ->
-      let v1 = ident v1
-      and v2 = expr v2
-      and tok, nextop, condop = for_direction v3
-      and v4 = expr v4
-      and v5 = stmt v5 in
-      let ent = G.basic_entity v1 in
-      let var = { G.vinit = Some v2; vtype = None; vtok = G.no_sc } in
-      let n = G.N (G.Id (v1, G.empty_id_info ())) |> G.e in
-      let next =
-        G.AssignOp (n, (nextop, tok), G.L (G.Int (Some 1L, tok)) |> G.e) |> G.e
-      in
-      let cond =
-        G.Call (G.Special (G.Op condop, tok) |> G.e, fb [ G.Arg n; G.Arg v4 ])
-        |> G.e
-      in
-      let header =
-        G.ForClassic ([ G.ForInitVar (ent, var) ], Some cond, Some next)
-      in
-      G.For (t, header, v5) |> G.s
+  | For (t, id, first, direction, last, body) ->
+      for_loop t id None first direction last body
+  | ForPattern (t, PatTyped (PatVar id, _, ty), first, direction, last, body) ->
+      for_loop t id (Some (type_ ty)) first direction last body
+  | ForPattern (t, pat, first, direction, last, body) ->
+      let dir, _, _ = for_direction direction in
+      G.OtherStmt
+        ( G.OS_Todo,
+          [
+            G.TodoK ("ForPattern", t);
+            G.P (pattern pat);
+            G.E (expr first);
+            G.Tk dir;
+            G.E (expr last);
+            G.S (stmt body);
+          ] )
+      |> G.s
   | Match (t, v1, v2) ->
       let v1 = expr v1
       and v2 = list (fun a -> a |> match_case |> G.case_of_pat_and_expr) v2 in
@@ -235,6 +235,27 @@ and stmt e : G.stmt =
           G.exprstmt e
       | _ -> G.OtherStmt (G.OS_ExprStmt2, [ G.E e ]) |> G.s)
 
+and for_loop t v1 vtype v2 v3 v4 v5 =
+  let v1 = ident v1
+  and v2 = expr v2
+  and tok, nextop, condop = for_direction v3
+  and v4 = expr v4
+  and v5 = stmt v5 in
+  let ent = G.basic_entity v1 in
+  let var = { G.vinit = Some v2; vtype; vtok = G.no_sc } in
+  let n = G.N (G.Id (v1, G.empty_id_info ())) |> G.e in
+  let next =
+    G.AssignOp (n, (nextop, tok), G.L (G.Int (Some 1L, tok)) |> G.e) |> G.e
+  in
+  let cond =
+    G.Call (G.Special (G.Op condop, tok) |> G.e, fb [ G.Arg n; G.Arg v4 ])
+    |> G.e
+  in
+  let header =
+    G.ForClassic ([ G.ForInitVar (ent, var) ], Some cond, Some next)
+  in
+  G.For (t, header, v5) |> G.s
+
 and option_expr_to_ctor_arguments v =
   match v with
   | None -> fb []
@@ -255,6 +276,11 @@ and expr e =
       let dotted = module_name n in
       let e = expr e in
       G.LocalImportAll (G.DottedName dotted, tlet, e) |> G.e
+  | KeywordExtension (tok, name, e) ->
+      G.OtherExpr
+        ( ("KeywordExtension", tok),
+          [ G.Name (H.name_of_ids name); G.E (expr e) ] )
+      |> G.e
   | LocalOpen (n, tdot, e) ->
       let dotted = module_name n in
       let e = expr e in
@@ -385,15 +411,9 @@ and expr e =
   | LetIn (tlet, v1, v2, v3) ->
       let _v1 = rec_opt v1 in
       let v2 = list let_binding v2 in
-      let v3 = expr v3 in
       let defs = defs_of_bindings tlet [] v2 in
-      let st = G.Block (fb (defs @ [ G.exprstmt v3 ])) |> G.s in
-      (* Fix: explicitly set the range on the Block statement to include the
-       * 'let' token and the body expression. Without this, the range starts
-       * from the first binding (missing "let "), which breaks autofix. *)
-      H.set_s_range_with_anys [ G.Tk tlet; G.E v3 ] st;
-      let x = G.stmt_to_expr st in
-      x.G.e |> G.e
+      let_scope tlet defs v3
+  | LetLocal (tlet, decl, body) -> let_scope tlet (item decl) body
   | Fun (t, v1, v2) ->
       let v1 = list parameter v1 and v2 = expr v2 in
       let def =
@@ -429,12 +449,20 @@ and expr e =
   | If _
   | Try _
   | For _
+  | ForPattern _
   | While _
   | Sequence _
   | Match _ ->
       let s = stmt e in
       let x = G.stmt_to_expr s in
       x.G.e |> G.e
+
+and let_scope tlet defs body =
+  let body = expr body in
+  let st = G.Block (fb (defs @ [ G.exprstmt body ])) |> G.s in
+  (* Include the 'let' token in the range so autofix replaces the whole expression. *)
+  H.set_s_range_with_anys [ G.Tk tlet; G.E body ] st;
+  G.stmt_to_expr st
 
 and literal = function
   | Int v1 -> G.Int v1
@@ -528,6 +556,10 @@ and pattern = function
   | PatTuple v1 ->
       let v1 = bracket (list pattern) v1 in
       G.PatTuple v1
+  | PatTupleRest tok -> G.OtherPat (("TupleRest", tok), [])
+  | PatLocalOpen (path, dot, pat) ->
+      G.OtherPat
+        (("LocalOpen", dot), [ G.Name (H.name_of_ids path); G.P (pattern pat) ])
   | PatList v1 ->
       let v1 = bracket (list pattern) v1 in
       G.PatList v1
@@ -596,6 +628,21 @@ and parameter = function
       | G.PatTyped (G.PatId (id, _idinfo), ty) ->
           G.Param { (G.param_of_id id) with G.ptype = Some ty }
       | _ -> G.ParamPattern v)
+  | ParamLabeled ((label_kind, label), pat, default) -> (
+      let kind =
+        match label_kind with
+        | LabelRequired tok -> ("Label", tok)
+        | LabelOptional tok -> ("OptionalLabel", tok)
+      in
+      let label = G.I (ident label) in
+      let pdefault = option expr default in
+      match parameter (Param pat) with
+      | G.Param param ->
+          let pattrs = [ G.OtherAttribute (kind, [ label ]) ] in
+          G.Param { param with G.pdefault; G.pattrs }
+      | param ->
+          let defaults = List.map (fun e -> G.E e) (Option.to_list pdefault) in
+          G.OtherParam (kind, label :: G.Pa param :: defaults))
   | ParamTodo x -> G.OtherParam (x, [])
 
 and class_field (fld : class_field) : G.field =
@@ -630,8 +677,14 @@ and type_declaration x =
   | TyDecl { tname; tparams; tbody } ->
       let id = ident tname in
       let tparams = option (bracket (list type_parameter)) tparams in
-      let tbody = type_def_kind tbody in
-      let entity = { (G.basic_entity id) with G.tparams } in
+      let attrs, tbody =
+        match tbody with
+        | ManifestType (ty, eq, repr) ->
+            ( [ G.OtherAttribute (("Manifest", eq), [ G.T (type_ ty) ]) ],
+              type_def_kind repr )
+        | _ -> ([], type_def_kind tbody)
+      in
+      let entity = G.basic_entity ~attrs ?tparams id in
       let def = { G.tbody } in
       Either.Left (entity, def)
   | TyDeclTodo categ -> Either.Right categ
@@ -639,10 +692,32 @@ and type_declaration x =
 and type_parameter v =
   match v with
   | TyParam v -> G.tparam_of_id (ident v)
+  | TyParamModifiers (id, modifiers) ->
+      let tp_variance, tp_attrs =
+        List.fold_left
+          (fun (variance, attrs) modifier ->
+            match (modifier, variance) with
+            | Plus tok, None -> (Some (G.Covariant, tok), attrs)
+            | Minus tok, None -> (Some (G.Contravariant, tok), attrs)
+            | Plus tok, Some _ ->
+                (variance, G.OtherAttribute (("+", tok), []) :: attrs)
+            | Minus tok, Some _ ->
+                (variance, G.OtherAttribute (("-", tok), []) :: attrs)
+            | Bang tok, _ ->
+                (variance, G.OtherAttribute (("Injective", tok), []) :: attrs))
+          (None, []) modifiers
+      in
+      G.tparam_of_id ?tp_variance ~tp_attrs:(List.rev tp_attrs) (ident id)
   | TyParamTodo (s, t) -> G.OtherTypeParam ((s, t), [])
 
 and type_def_kind = function
   | AbstractType -> G.AbstractType (fake "")
+  | ExtensibleType tok -> G.OtherTypeKind (("ExtensibleType", tok), [])
+  | ManifestType (_, _, repr) -> type_def_kind repr
+  | ExternalType (tok, primitive) ->
+      G.OtherTypeKind
+        ( ("ExternalType", tok),
+          [ G.E (G.L (literal (String primitive)) |> G.e) ] )
   | TdTodo categ -> G.OtherTypeKind (categ, [])
   | CoreType v1 ->
       let v1 = type_ v1 in
@@ -788,8 +863,16 @@ and item { i; iattrs } =
       let def = G.Exception (v1, v2) in
       [ G.DefStmt (ent, G.TypeDef { G.tbody = def }) |> G.s ]
   | External (texternal, v1, v2, v3) ->
-      let id = ident v1 and ty = type_ v2 and _strs = list (wrap string) v3 in
-      let attrs = [ G.KeywordAttr (G.Extern, texternal) ] @ attrs in
+      let id = ident v1 and ty = type_ v2 in
+      let primitives =
+        list
+          (fun str ->
+            G.OtherAttribute
+              ( ("ExternalPrimitive", texternal),
+                [ G.E (G.L (literal (String str)) |> G.e) ] ))
+          v3
+      in
+      let attrs = (G.KeywordAttr (G.Extern, texternal) :: primitives) @ attrs in
       let ent = G.basic_entity id ~attrs in
       let def = G.Signature { sig_tok = texternal; sig_type = ty } in
       [ G.DefStmt (ent, def) |> G.s ]
@@ -797,6 +880,16 @@ and item { i; iattrs } =
       let v1 = module_name v1 in
       let dir =
         { G.d = G.ImportAll (t, G.DottedName v1, fake "*"); d_attrs = attrs }
+      in
+      [ G.DirectiveStmt dir |> G.s ]
+  | OpenModuleExpr (tok, mexpr) ->
+      let dir =
+        {
+          G.d =
+            G.OtherDirective
+              (("OpenModuleExpr", tok), [ G.ModDk (module_expr mexpr) ]);
+          d_attrs = attrs;
+        }
       in
       [ G.DirectiveStmt dir |> G.s ]
   | Val (tval, v1, v2) ->

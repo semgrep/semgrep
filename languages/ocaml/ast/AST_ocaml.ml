@@ -79,6 +79,7 @@ type type_ =
   | TyApp of type_ list bracket * name (* less: could be merged with TyName *)
   | TyLabeled of ident * type_ (* labeled tuple component *)
   | TyLocalOpen of type_open_path * Tok.t * type_
+  | TyNamedPackage of Tok.t * ident * module_type (* (module M : S) *)
   | TyTuple of type_ list (* at least 2 *)
   (* sgrep-ext: *)
   | TyEllipsis of Tok.t
@@ -89,14 +90,11 @@ type type_ =
    * - Package (first-class module?)
    *)
   | TyTodo of todo_category * type_ list
-[@@deriving show { with_path = false }]
 
 (*****************************************************************************)
 (* Expressions *)
 (*****************************************************************************)
-
-(* start of big recursive type *)
-type expr =
+and expr =
   | L of literal
   | Name of name
   (* note that Foo(1,2) is represented as Constructor(Foo, Some Tuple ...).
@@ -140,11 +138,14 @@ type expr =
   | Try of Tok.t * expr * match_case list
   | While of Tok.t * expr * expr
   | For of Tok.t * ident * expr * for_direction * expr * expr
+  | ForPattern of Tok.t * pattern * expr * for_direction * expr * expr
   (* regular construct but also semgrep-ext: for Typed metavariables *)
   | TypedExpr of expr * Tok.t (* : *) * type_
   (* OCaml 4.?? *)
   | LetOpen of Tok.t (* 'let' *) * name * Tok.t (* 'in' *) * expr
+  | LetLocal of Tok.t (* 'let' *) * item * expr
   | LocalOpen of name * Tok.t (* '.' *) * expr
+  | KeywordExtension of Tok.t * dotted_ident * expr
   (* In most ASTs, and in most parsers, we get rid of those Paren
    * constructs because they are more useful in CSTs than ASTs. However,
    * for semgrep, and especially for autofix, parenthesis matter.
@@ -160,12 +161,10 @@ type expr =
   | Ellipsis of Tok.t
   | DeepEllipsis of expr bracket
   (* TODO:
-   * - LocalModule
    * - Array, BigArray (literals, access, set)
    * - Lazy, Assert,
    * - Object, ObjCopy
    * - Package (first-class module?)
-   * - Coerce
    * - OCamlYacc value ($1)
    *)
   | ExprTodo of todo_category * expr list
@@ -226,7 +225,6 @@ and instance_variable = {
   inst_tok : Tok.t; (* 'val' *)
   inst_name : ident;
   inst_type : type_ option;
-  (* TODO: :> *)
   inst_expr : expr option;
 }
 
@@ -245,6 +243,8 @@ and pattern =
   | PatEffect of Tok.t * pattern * pattern (* effect and continuation *)
   (* some brackets are fake_info *)
   | PatTuple of pattern list bracket
+  | PatTupleRest of Tok.t (* native '..' at the end of an open tuple pattern *)
+  | PatLocalOpen of qualifier * Tok.t * pattern
   | PatList of pattern list bracket
   | PatUnderscore of Tok.t
   (* TODO: can also have just ; _ and can have typed name *)
@@ -257,7 +257,6 @@ and pattern =
   (* sgrep-ext: *)
   | PatEllipsis of Tok.t
   (* TODO:
-   * - PatLocalOpen,
    * - Array, BigArray,
    * - Lazy
    *)
@@ -290,8 +289,10 @@ and let_def = {
 and parameter =
   | Param of pattern
   (* ParamEllipsis can be done via ParamPat (PatEllipsis) *)
-  (* TODO: Label parameter ~xxx ?xxx *)
+  | ParamLabeled of (label_kind * ident) * pattern * expr option
   | ParamTodo of todo_category
+
+and label_kind = LabelRequired of Tok.t | LabelOptional of Tok.t
 [@@deriving show { with_path = false }]
 
 (* ------------------------------------------------------------------------- *)
@@ -317,7 +318,10 @@ and type_declaration_classic = {
 (* TODO: can be far more complex now, with constraints on the type parameter *)
 and type_parameter =
   | TyParam of ident (* a TyVar, e.g., 'a *)
+  | TyParamModifiers of ident * type_param_modifier list
   | TyParamTodo of todo_category
+
+and type_param_modifier = Plus of Tok.t | Minus of Tok.t | Bang of Tok.t
 
 (* alt: we could be more precise with
  * and type_parameters =
@@ -337,6 +341,9 @@ and type_def_kind =
   | AlgebraicType of constructor_decl list
   (* and type *)
   | RecordType of field_decl list bracket
+  | ExtensibleType of Tok.t (* '..' *)
+  | ManifestType of type_ * Tok.t (* second '=' *) * type_def_kind
+  | ExternalType of Tok.t * string wrap
   | TdTodo of todo_category
 
 and constructor_decl = ident * constructor_decl_kind
@@ -426,9 +433,9 @@ and item_kind =
   | Type of Tok.t * type_declaration list (* mutually recursive *)
   | Exception of Tok.t * ident * type_ list
   | External of Tok.t * ident * type_ * string wrap list (* primitive decls *)
-  (* TODO: '!' option, and the general open module_expr *)
+  (* TODO: '!' option *)
   | Open of Tok.t * name
-  (* only in sig_item *)
+  | OpenModuleExpr of Tok.t * module_expr
   | Val of Tok.t * ident * type_
   (* only in struct_item *)
   | Let of Tok.t * rec_opt * let_binding list

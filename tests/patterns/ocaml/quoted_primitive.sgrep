@@ -1,0 +1,1 @@
+external $FUNCTION : int -> int = "c_primitive"
