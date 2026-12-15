@@ -1,0 +1,2 @@
+Interfile taint analysis now resolves extensionless imports to .tsx and .jsx files,
+matching TypeScript's standard module resolution order.
