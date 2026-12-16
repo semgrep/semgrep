@@ -885,9 +885,24 @@ type very_slow_stats = Semgrep_output_v1_t.very_slow_stats = {
   count_ratio: float (** Ratio "very slow count" / "total count" *)
 }
 
+type version_notice_status = Semgrep_output_v1_t.version_notice_status = 
+    VersionWarning | VersionDeprecated
+
+
 (** e.g., '1.1.0' *)
 type version = Semgrep_output_v1_t.version
   [@@deriving show]
+
+(**
+  Advisory for semgrep ci. Omit absent fields. Neither status stops the scan.
+*)
+type version_notice = Semgrep_output_v1_t.version_notice = {
+  status: version_notice_status;
+  minors_until_deprecation: int option option
+    (** Remaining minor releases before deprecation, for warnings only. *);
+  upgrade_version: version option option
+    (** Exact stable release to install, when verified. *)
+}
 
 type uuid = Semgrep_output_v1_t.uuid [@@deriving ord]
 
@@ -1709,7 +1724,8 @@ type scan_info = Semgrep_output_v1_t.scan_info = {
   id: int option (** the scan id, null for dry-runs *);
   enabled_products: product list;
   deployment_id: int;
-  deployment_name: string
+  deployment_name: string;
+  version_notice: version_notice option
 }
 
 (** config specific to the scan *)
@@ -12493,6 +12509,37 @@ let read_very_slow_stats = (
 )
 let very_slow_stats_of_string s =
   read_very_slow_stats (Yojson.Safe.init_lexer ()) (Lexing.from_string s)
+let write_version_notice_status : _ -> version_notice_status -> _ = (
+  fun ob (x : version_notice_status) ->
+    match x with
+      | VersionWarning -> Buffer.add_string ob "\"warning\""
+      | VersionDeprecated -> Buffer.add_string ob "\"deprecated\""
+)
+let string_of_version_notice_status ?(len = 1024) x =
+  let ob = Buffer.create len in
+  write_version_notice_status ob x;
+  Buffer.contents ob
+let read_version_notice_status = (
+  fun p lb ->
+    Yojson.Safe.read_space p lb;
+    match Atdgen_runtime.Yojson_extra.start_any_variant p lb with
+      | `Double_quote -> (
+          match Yojson.Safe.finish_string p lb with
+            | "warning" ->
+              (VersionWarning : version_notice_status)
+            | "deprecated" ->
+              (VersionDeprecated : version_notice_status)
+            | x ->
+              Atdgen_runtime.Oj_run.invalid_variant_tag p x
+        )
+      | `Square_bracket -> (
+          match Atdgen_runtime.Oj_run.read_string p lb with
+            | x ->
+              Atdgen_runtime.Oj_run.invalid_variant_tag p x
+        )
+)
+let version_notice_status_of_string s =
+  read_version_notice_status (Yojson.Safe.init_lexer ()) (Lexing.from_string s)
 let write_version = (
   Yojson.Safe.write_string
 )
@@ -12505,6 +12552,330 @@ let read_version = (
 )
 let version_of_string s =
   read_version (Yojson.Safe.init_lexer ()) (Lexing.from_string s)
+let write__version_nullable = (
+  Atdgen_runtime.Oj_run.write_nullable (
+    write_version
+  )
+)
+let string_of__version_nullable ?(len = 1024) x =
+  let ob = Buffer.create len in
+  write__version_nullable ob x;
+  Buffer.contents ob
+let read__version_nullable = (
+  fun p lb ->
+    Yojson.Safe.read_space p lb;
+    (if Yojson.Safe.read_null_if_possible p lb then None
+    else Some ((
+      read_version
+    ) p lb) : _ option)
+)
+let _version_nullable_of_string s =
+  read__version_nullable (Yojson.Safe.init_lexer ()) (Lexing.from_string s)
+let write__version_nullable_option = (
+  Atdgen_runtime.Oj_run.write_std_option (
+    write__version_nullable
+  )
+)
+let string_of__version_nullable_option ?(len = 1024) x =
+  let ob = Buffer.create len in
+  write__version_nullable_option ob x;
+  Buffer.contents ob
+let read__version_nullable_option = (
+  fun p lb ->
+    Yojson.Safe.read_space p lb;
+    match Atdgen_runtime.Yojson_extra.start_any_variant p lb with
+      | `Double_quote -> (
+          match Yojson.Safe.finish_string p lb with
+            | "None" ->
+              (None : _ option)
+            | x ->
+              Atdgen_runtime.Oj_run.invalid_variant_tag p x
+        )
+      | `Square_bracket -> (
+          match Atdgen_runtime.Oj_run.read_string p lb with
+            | "Some" ->
+              Yojson.Safe.read_space p lb;
+              Yojson.Safe.read_comma p lb;
+              Yojson.Safe.read_space p lb;
+              let x = (
+                  read__version_nullable
+                ) p lb
+              in
+              Yojson.Safe.read_space p lb;
+              Yojson.Safe.read_rbr p lb;
+              (Some x : _ option)
+            | x ->
+              Atdgen_runtime.Oj_run.invalid_variant_tag p x
+        )
+)
+let _version_nullable_option_of_string s =
+  read__version_nullable_option (Yojson.Safe.init_lexer ()) (Lexing.from_string s)
+let write__int_nullable = (
+  Atdgen_runtime.Oj_run.write_nullable (
+    Yojson.Safe.write_int
+  )
+)
+let string_of__int_nullable ?(len = 1024) x =
+  let ob = Buffer.create len in
+  write__int_nullable ob x;
+  Buffer.contents ob
+let read__int_nullable = (
+  fun p lb ->
+    Yojson.Safe.read_space p lb;
+    (if Yojson.Safe.read_null_if_possible p lb then None
+    else Some ((
+      Atdgen_runtime.Oj_run.read_int
+    ) p lb) : _ option)
+)
+let _int_nullable_of_string s =
+  read__int_nullable (Yojson.Safe.init_lexer ()) (Lexing.from_string s)
+let write__int_nullable_option = (
+  Atdgen_runtime.Oj_run.write_std_option (
+    write__int_nullable
+  )
+)
+let string_of__int_nullable_option ?(len = 1024) x =
+  let ob = Buffer.create len in
+  write__int_nullable_option ob x;
+  Buffer.contents ob
+let read__int_nullable_option = (
+  fun p lb ->
+    Yojson.Safe.read_space p lb;
+    match Atdgen_runtime.Yojson_extra.start_any_variant p lb with
+      | `Double_quote -> (
+          match Yojson.Safe.finish_string p lb with
+            | "None" ->
+              (None : _ option)
+            | x ->
+              Atdgen_runtime.Oj_run.invalid_variant_tag p x
+        )
+      | `Square_bracket -> (
+          match Atdgen_runtime.Oj_run.read_string p lb with
+            | "Some" ->
+              Yojson.Safe.read_space p lb;
+              Yojson.Safe.read_comma p lb;
+              Yojson.Safe.read_space p lb;
+              let x = (
+                  read__int_nullable
+                ) p lb
+              in
+              Yojson.Safe.read_space p lb;
+              Yojson.Safe.read_rbr p lb;
+              (Some x : _ option)
+            | x ->
+              Atdgen_runtime.Oj_run.invalid_variant_tag p x
+        )
+)
+let _int_nullable_option_of_string s =
+  read__int_nullable_option (Yojson.Safe.init_lexer ()) (Lexing.from_string s)
+let write_version_notice : _ -> version_notice -> _ = (
+  fun ob (x : version_notice) ->
+    Buffer.add_char ob '{';
+    let is_first = ref true in
+    if !is_first then
+      is_first := false
+    else
+      Buffer.add_char ob ',';
+      Buffer.add_string ob "\"status\":";
+    (
+      write_version_notice_status
+    )
+      ob x.status;
+    (match x.minors_until_deprecation with None -> () | Some x ->
+      if !is_first then
+        is_first := false
+      else
+        Buffer.add_char ob ',';
+        Buffer.add_string ob "\"minors_until_deprecation\":";
+      (
+        write__int_nullable
+      )
+        ob x;
+    );
+    (match x.upgrade_version with None -> () | Some x ->
+      if !is_first then
+        is_first := false
+      else
+        Buffer.add_char ob ',';
+        Buffer.add_string ob "\"upgrade_version\":";
+      (
+        write__version_nullable
+      )
+        ob x;
+    );
+    Buffer.add_char ob '}';
+)
+let string_of_version_notice ?(len = 1024) x =
+  let ob = Buffer.create len in
+  write_version_notice ob x;
+  Buffer.contents ob
+let read_version_notice = (
+  fun p lb ->
+    Yojson.Safe.read_space p lb;
+    Yojson.Safe.read_lcurl p lb;
+    let field_status = ref (None) in
+    let field_minors_until_deprecation = ref (None) in
+    let field_upgrade_version = ref (None) in
+    try
+      Yojson.Safe.read_space p lb;
+      Yojson.Safe.read_object_end lb;
+      Yojson.Safe.read_space p lb;
+      let f =
+        fun s pos len ->
+          if pos < 0 || len < 0 || pos + len > String.length s then
+            invalid_arg (Printf.sprintf "out-of-bounds substring position or length: string = %S, requested position = %i, requested length = %i" s pos len);
+          match len with
+            | 6 -> (
+                if String.unsafe_get s pos = 's' && String.unsafe_get s (pos+1) = 't' && String.unsafe_get s (pos+2) = 'a' && String.unsafe_get s (pos+3) = 't' && String.unsafe_get s (pos+4) = 'u' && String.unsafe_get s (pos+5) = 's' then (
+                  0
+                )
+                else (
+                  -1
+                )
+              )
+            | 15 -> (
+                if String.unsafe_get s pos = 'u' && String.unsafe_get s (pos+1) = 'p' && String.unsafe_get s (pos+2) = 'g' && String.unsafe_get s (pos+3) = 'r' && String.unsafe_get s (pos+4) = 'a' && String.unsafe_get s (pos+5) = 'd' && String.unsafe_get s (pos+6) = 'e' && String.unsafe_get s (pos+7) = '_' && String.unsafe_get s (pos+8) = 'v' && String.unsafe_get s (pos+9) = 'e' && String.unsafe_get s (pos+10) = 'r' && String.unsafe_get s (pos+11) = 's' && String.unsafe_get s (pos+12) = 'i' && String.unsafe_get s (pos+13) = 'o' && String.unsafe_get s (pos+14) = 'n' then (
+                  2
+                )
+                else (
+                  -1
+                )
+              )
+            | 24 -> (
+                if String.unsafe_get s pos = 'm' && String.unsafe_get s (pos+1) = 'i' && String.unsafe_get s (pos+2) = 'n' && String.unsafe_get s (pos+3) = 'o' && String.unsafe_get s (pos+4) = 'r' && String.unsafe_get s (pos+5) = 's' && String.unsafe_get s (pos+6) = '_' && String.unsafe_get s (pos+7) = 'u' && String.unsafe_get s (pos+8) = 'n' && String.unsafe_get s (pos+9) = 't' && String.unsafe_get s (pos+10) = 'i' && String.unsafe_get s (pos+11) = 'l' && String.unsafe_get s (pos+12) = '_' && String.unsafe_get s (pos+13) = 'd' && String.unsafe_get s (pos+14) = 'e' && String.unsafe_get s (pos+15) = 'p' && String.unsafe_get s (pos+16) = 'r' && String.unsafe_get s (pos+17) = 'e' && String.unsafe_get s (pos+18) = 'c' && String.unsafe_get s (pos+19) = 'a' && String.unsafe_get s (pos+20) = 't' && String.unsafe_get s (pos+21) = 'i' && String.unsafe_get s (pos+22) = 'o' && String.unsafe_get s (pos+23) = 'n' then (
+                  1
+                )
+                else (
+                  -1
+                )
+              )
+            | _ -> (
+                -1
+              )
+      in
+      let i = Yojson.Safe.map_ident p f lb in
+      Atdgen_runtime.Oj_run.read_until_field_value p lb;
+      (
+        match i with
+          | 0 ->
+            field_status := (
+              Some (
+                (
+                  read_version_notice_status
+                ) p lb
+              )
+            );
+          | 1 ->
+            if not (Yojson.Safe.read_null_if_possible p lb) then (
+              field_minors_until_deprecation := (
+                Some (
+                  (
+                    read__int_nullable
+                  ) p lb
+                )
+              );
+            )
+          | 2 ->
+            if not (Yojson.Safe.read_null_if_possible p lb) then (
+              field_upgrade_version := (
+                Some (
+                  (
+                    read__version_nullable
+                  ) p lb
+                )
+              );
+            )
+          | _ -> (
+              Yojson.Safe.skip_json p lb
+            )
+      );
+      while true do
+        Yojson.Safe.read_space p lb;
+        Yojson.Safe.read_object_sep p lb;
+        Yojson.Safe.read_space p lb;
+        let f =
+          fun s pos len ->
+            if pos < 0 || len < 0 || pos + len > String.length s then
+              invalid_arg (Printf.sprintf "out-of-bounds substring position or length: string = %S, requested position = %i, requested length = %i" s pos len);
+            match len with
+              | 6 -> (
+                  if String.unsafe_get s pos = 's' && String.unsafe_get s (pos+1) = 't' && String.unsafe_get s (pos+2) = 'a' && String.unsafe_get s (pos+3) = 't' && String.unsafe_get s (pos+4) = 'u' && String.unsafe_get s (pos+5) = 's' then (
+                    0
+                  )
+                  else (
+                    -1
+                  )
+                )
+              | 15 -> (
+                  if String.unsafe_get s pos = 'u' && String.unsafe_get s (pos+1) = 'p' && String.unsafe_get s (pos+2) = 'g' && String.unsafe_get s (pos+3) = 'r' && String.unsafe_get s (pos+4) = 'a' && String.unsafe_get s (pos+5) = 'd' && String.unsafe_get s (pos+6) = 'e' && String.unsafe_get s (pos+7) = '_' && String.unsafe_get s (pos+8) = 'v' && String.unsafe_get s (pos+9) = 'e' && String.unsafe_get s (pos+10) = 'r' && String.unsafe_get s (pos+11) = 's' && String.unsafe_get s (pos+12) = 'i' && String.unsafe_get s (pos+13) = 'o' && String.unsafe_get s (pos+14) = 'n' then (
+                    2
+                  )
+                  else (
+                    -1
+                  )
+                )
+              | 24 -> (
+                  if String.unsafe_get s pos = 'm' && String.unsafe_get s (pos+1) = 'i' && String.unsafe_get s (pos+2) = 'n' && String.unsafe_get s (pos+3) = 'o' && String.unsafe_get s (pos+4) = 'r' && String.unsafe_get s (pos+5) = 's' && String.unsafe_get s (pos+6) = '_' && String.unsafe_get s (pos+7) = 'u' && String.unsafe_get s (pos+8) = 'n' && String.unsafe_get s (pos+9) = 't' && String.unsafe_get s (pos+10) = 'i' && String.unsafe_get s (pos+11) = 'l' && String.unsafe_get s (pos+12) = '_' && String.unsafe_get s (pos+13) = 'd' && String.unsafe_get s (pos+14) = 'e' && String.unsafe_get s (pos+15) = 'p' && String.unsafe_get s (pos+16) = 'r' && String.unsafe_get s (pos+17) = 'e' && String.unsafe_get s (pos+18) = 'c' && String.unsafe_get s (pos+19) = 'a' && String.unsafe_get s (pos+20) = 't' && String.unsafe_get s (pos+21) = 'i' && String.unsafe_get s (pos+22) = 'o' && String.unsafe_get s (pos+23) = 'n' then (
+                    1
+                  )
+                  else (
+                    -1
+                  )
+                )
+              | _ -> (
+                  -1
+                )
+        in
+        let i = Yojson.Safe.map_ident p f lb in
+        Atdgen_runtime.Oj_run.read_until_field_value p lb;
+        (
+          match i with
+            | 0 ->
+              field_status := (
+                Some (
+                  (
+                    read_version_notice_status
+                  ) p lb
+                )
+              );
+            | 1 ->
+              if not (Yojson.Safe.read_null_if_possible p lb) then (
+                field_minors_until_deprecation := (
+                  Some (
+                    (
+                      read__int_nullable
+                    ) p lb
+                  )
+                );
+              )
+            | 2 ->
+              if not (Yojson.Safe.read_null_if_possible p lb) then (
+                field_upgrade_version := (
+                  Some (
+                    (
+                      read__version_nullable
+                    ) p lb
+                  )
+                );
+              )
+            | _ -> (
+                Yojson.Safe.skip_json p lb
+              )
+        );
+      done;
+      assert false;
+    with Yojson.End_of_object -> (
+        (
+          {
+            status = (match !field_status with Some x -> x | None -> Atdgen_runtime.Oj_run.missing_field p "status");
+            minors_until_deprecation = !field_minors_until_deprecation;
+            upgrade_version = !field_upgrade_version;
+          }
+         : version_notice)
+      )
+)
+let version_notice_of_string s =
+  read_version_notice (Yojson.Safe.init_lexer ()) (Lexing.from_string s)
 let write__x_cb4d315 = (
   fun ob x -> (
     let x = ( ATD_string_wrap.Uuidm.unwrap ) x in (
@@ -25795,6 +26166,45 @@ let read_scanned_and_skipped = (
 )
 let scanned_and_skipped_of_string s =
   read_scanned_and_skipped (Yojson.Safe.init_lexer ()) (Lexing.from_string s)
+let write__version_notice_option = (
+  Atdgen_runtime.Oj_run.write_std_option (
+    write_version_notice
+  )
+)
+let string_of__version_notice_option ?(len = 1024) x =
+  let ob = Buffer.create len in
+  write__version_notice_option ob x;
+  Buffer.contents ob
+let read__version_notice_option = (
+  fun p lb ->
+    Yojson.Safe.read_space p lb;
+    match Atdgen_runtime.Yojson_extra.start_any_variant p lb with
+      | `Double_quote -> (
+          match Yojson.Safe.finish_string p lb with
+            | "None" ->
+              (None : _ option)
+            | x ->
+              Atdgen_runtime.Oj_run.invalid_variant_tag p x
+        )
+      | `Square_bracket -> (
+          match Atdgen_runtime.Oj_run.read_string p lb with
+            | "Some" ->
+              Yojson.Safe.read_space p lb;
+              Yojson.Safe.read_comma p lb;
+              Yojson.Safe.read_space p lb;
+              let x = (
+                  read_version_notice
+                ) p lb
+              in
+              Yojson.Safe.read_space p lb;
+              Yojson.Safe.read_rbr p lb;
+              (Some x : _ option)
+            | x ->
+              Atdgen_runtime.Oj_run.invalid_variant_tag p x
+        )
+)
+let _version_notice_option_of_string s =
+  read__version_notice_option (Yojson.Safe.init_lexer ()) (Lexing.from_string s)
 let write_scan_info : _ -> scan_info -> _ = (
   fun ob (x : scan_info) ->
     Buffer.add_char ob '{';
@@ -25837,6 +26247,17 @@ let write_scan_info : _ -> scan_info -> _ = (
       Yojson.Safe.write_string
     )
       ob x.deployment_name;
+    (match x.version_notice with None -> () | Some x ->
+      if !is_first then
+        is_first := false
+      else
+        Buffer.add_char ob ',';
+        Buffer.add_string ob "\"version_notice\":";
+      (
+        write_version_notice
+      )
+        ob x;
+    );
     Buffer.add_char ob '}';
 )
 let string_of_scan_info ?(len = 1024) x =
@@ -25851,6 +26272,7 @@ let read_scan_info = (
     let field_enabled_products = ref (None) in
     let field_deployment_id = ref (None) in
     let field_deployment_name = ref (None) in
+    let field_version_notice = ref (None) in
     try
       Yojson.Safe.read_space p lb;
       Yojson.Safe.read_object_end lb;
@@ -25871,6 +26293,14 @@ let read_scan_info = (
             | 13 -> (
                 if String.unsafe_get s pos = 'd' && String.unsafe_get s (pos+1) = 'e' && String.unsafe_get s (pos+2) = 'p' && String.unsafe_get s (pos+3) = 'l' && String.unsafe_get s (pos+4) = 'o' && String.unsafe_get s (pos+5) = 'y' && String.unsafe_get s (pos+6) = 'm' && String.unsafe_get s (pos+7) = 'e' && String.unsafe_get s (pos+8) = 'n' && String.unsafe_get s (pos+9) = 't' && String.unsafe_get s (pos+10) = '_' && String.unsafe_get s (pos+11) = 'i' && String.unsafe_get s (pos+12) = 'd' then (
                   2
+                )
+                else (
+                  -1
+                )
+              )
+            | 14 -> (
+                if String.unsafe_get s pos = 'v' && String.unsafe_get s (pos+1) = 'e' && String.unsafe_get s (pos+2) = 'r' && String.unsafe_get s (pos+3) = 's' && String.unsafe_get s (pos+4) = 'i' && String.unsafe_get s (pos+5) = 'o' && String.unsafe_get s (pos+6) = 'n' && String.unsafe_get s (pos+7) = '_' && String.unsafe_get s (pos+8) = 'n' && String.unsafe_get s (pos+9) = 'o' && String.unsafe_get s (pos+10) = 't' && String.unsafe_get s (pos+11) = 'i' && String.unsafe_get s (pos+12) = 'c' && String.unsafe_get s (pos+13) = 'e' then (
+                  4
                 )
                 else (
                   -1
@@ -25934,6 +26364,16 @@ let read_scan_info = (
                 ) p lb
               )
             );
+          | 4 ->
+            if not (Yojson.Safe.read_null_if_possible p lb) then (
+              field_version_notice := (
+                Some (
+                  (
+                    read_version_notice
+                  ) p lb
+                )
+              );
+            )
           | _ -> (
               Yojson.Safe.skip_json p lb
             )
@@ -25958,6 +26398,14 @@ let read_scan_info = (
               | 13 -> (
                   if String.unsafe_get s pos = 'd' && String.unsafe_get s (pos+1) = 'e' && String.unsafe_get s (pos+2) = 'p' && String.unsafe_get s (pos+3) = 'l' && String.unsafe_get s (pos+4) = 'o' && String.unsafe_get s (pos+5) = 'y' && String.unsafe_get s (pos+6) = 'm' && String.unsafe_get s (pos+7) = 'e' && String.unsafe_get s (pos+8) = 'n' && String.unsafe_get s (pos+9) = 't' && String.unsafe_get s (pos+10) = '_' && String.unsafe_get s (pos+11) = 'i' && String.unsafe_get s (pos+12) = 'd' then (
                     2
+                  )
+                  else (
+                    -1
+                  )
+                )
+              | 14 -> (
+                  if String.unsafe_get s pos = 'v' && String.unsafe_get s (pos+1) = 'e' && String.unsafe_get s (pos+2) = 'r' && String.unsafe_get s (pos+3) = 's' && String.unsafe_get s (pos+4) = 'i' && String.unsafe_get s (pos+5) = 'o' && String.unsafe_get s (pos+6) = 'n' && String.unsafe_get s (pos+7) = '_' && String.unsafe_get s (pos+8) = 'n' && String.unsafe_get s (pos+9) = 'o' && String.unsafe_get s (pos+10) = 't' && String.unsafe_get s (pos+11) = 'i' && String.unsafe_get s (pos+12) = 'c' && String.unsafe_get s (pos+13) = 'e' then (
+                    4
                   )
                   else (
                     -1
@@ -26021,6 +26469,16 @@ let read_scan_info = (
                   ) p lb
                 )
               );
+            | 4 ->
+              if not (Yojson.Safe.read_null_if_possible p lb) then (
+                field_version_notice := (
+                  Some (
+                    (
+                      read_version_notice
+                    ) p lb
+                  )
+                );
+              )
             | _ -> (
                 Yojson.Safe.skip_json p lb
               )
@@ -26034,6 +26492,7 @@ let read_scan_info = (
             enabled_products = (match !field_enabled_products with Some x -> x | None -> Atdgen_runtime.Oj_run.missing_field p "enabled_products");
             deployment_id = (match !field_deployment_id with Some x -> x | None -> Atdgen_runtime.Oj_run.missing_field p "deployment_id");
             deployment_name = (match !field_deployment_name with Some x -> x | None -> Atdgen_runtime.Oj_run.missing_field p "deployment_name");
+            version_notice = !field_version_notice;
           }
          : scan_info)
       )

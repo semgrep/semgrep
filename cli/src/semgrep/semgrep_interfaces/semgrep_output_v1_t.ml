@@ -890,8 +890,21 @@ type very_slow_stats = {
   count_ratio: float (** Ratio "very slow count" / "total count" *)
 }
 
+type version_notice_status =  VersionWarning | VersionDeprecated 
+
 (** e.g., '1.1.0' *)
 type version = string [@@deriving show]
+
+(**
+  Advisory for semgrep ci. Omit absent fields. Neither status stops the scan.
+*)
+type version_notice = {
+  status: version_notice_status;
+  minors_until_deprecation: int option option
+    (** Remaining minor releases before deprecation, for warnings only. *);
+  upgrade_version: version option option
+    (** Exact stable release to install, when verified. *)
+}
 
 type uuid = ATD_string_wrap.Uuidm.t [@@deriving ord]
 
@@ -1706,7 +1719,8 @@ type scan_info = {
   id: int option (** the scan id, null for dry-runs *);
   enabled_products: product list;
   deployment_id: int;
-  deployment_name: string
+  deployment_name: string;
+  version_notice: version_notice option
 }
 
 (** config specific to the scan *)
