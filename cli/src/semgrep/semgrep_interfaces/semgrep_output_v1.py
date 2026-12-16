@@ -4477,6 +4477,75 @@ class VerySlowStats:
 
 
 @dataclass
+class VersionWarning:
+    """Original type: version_notice_status = [ ... | VersionWarning | ... ]
+    """
+
+    @property
+    def kind(self) -> str:
+        """Name of the class representing this variant."""
+        return 'VersionWarning'
+
+    @staticmethod
+    def to_json() -> Any:
+        return 'warning'
+
+    def to_json_string(self, **kw: Any) -> str:
+        return json.dumps(self.to_json(), **kw)
+
+
+@dataclass
+class VersionDeprecated:
+    """Original type: version_notice_status = [ ... | VersionDeprecated | ... ]
+    """
+
+    @property
+    def kind(self) -> str:
+        """Name of the class representing this variant."""
+        return 'VersionDeprecated'
+
+    @staticmethod
+    def to_json() -> Any:
+        return 'deprecated'
+
+    def to_json_string(self, **kw: Any) -> str:
+        return json.dumps(self.to_json(), **kw)
+
+
+@dataclass
+class VersionNoticeStatus:
+    """Original type: version_notice_status = [ ... ]
+    """
+
+    value: Union[VersionWarning, VersionDeprecated]
+
+    @property
+    def kind(self) -> str:
+        """Name of the class representing this variant."""
+        return self.value.kind
+
+    @classmethod
+    def from_json(cls, x: Any) -> 'VersionNoticeStatus':
+        if isinstance(x, str):
+            if x == 'warning':
+                return cls(VersionWarning())
+            if x == 'deprecated':
+                return cls(VersionDeprecated())
+            _atd_bad_json('VersionNoticeStatus', x)
+        _atd_bad_json('VersionNoticeStatus', x)
+
+    def to_json(self) -> Any:
+        return self.value.to_json()
+
+    @classmethod
+    def from_json_string(cls, x: str) -> 'VersionNoticeStatus':
+        return cls.from_json(json.loads(x))
+
+    def to_json_string(self, **kw: Any) -> str:
+        return json.dumps(self.to_json(), **kw)
+
+
+@dataclass
 class Version:
     """Original type: version
 
@@ -4494,6 +4563,50 @@ class Version:
 
     @classmethod
     def from_json_string(cls, x: str) -> 'Version':
+        return cls.from_json(json.loads(x))
+
+    def to_json_string(self, **kw: Any) -> str:
+        return json.dumps(self.to_json(), **kw)
+
+
+@dataclass
+class VersionNotice:
+    """Original type: version_notice = { ... }
+
+    Advisory for semgrep ci. Omit absent fields. Neither status stops the
+    scan.
+
+    :param minors_until_deprecation: Remaining minor releases before
+    deprecation, for warnings only.
+    :param upgrade_version: Exact stable release to install, when verified.
+    """
+
+    status: VersionNoticeStatus
+    minors_until_deprecation: Optional[Optional[int]] = None
+    upgrade_version: Optional[Optional[Version]] = None
+
+    @classmethod
+    def from_json(cls, x: Any) -> 'VersionNotice':
+        if isinstance(x, dict):
+            return cls(
+                status=VersionNoticeStatus.from_json(x['status']) if 'status' in x else _atd_missing_json_field('VersionNotice', 'status'),
+                minors_until_deprecation=_atd_read_nullable(_atd_read_int)(x['minors_until_deprecation']) if 'minors_until_deprecation' in x else None,
+                upgrade_version=_atd_read_nullable(Version.from_json)(x['upgrade_version']) if 'upgrade_version' in x else None,
+            )
+        else:
+            _atd_bad_json('VersionNotice', x)
+
+    def to_json(self) -> Any:
+        res: Dict[str, Any] = {}
+        res['status'] = (lambda x: x.to_json())(self.status)
+        if self.minors_until_deprecation is not None:
+            res['minors_until_deprecation'] = _atd_write_nullable(_atd_write_int)(self.minors_until_deprecation)
+        if self.upgrade_version is not None:
+            res['upgrade_version'] = _atd_write_nullable((lambda x: x.to_json()))(self.upgrade_version)
+        return res
+
+    @classmethod
+    def from_json_string(cls, x: str) -> 'VersionNotice':
         return cls.from_json(json.loads(x))
 
     def to_json_string(self, **kw: Any) -> str:
@@ -9632,6 +9745,7 @@ class ScanInfo:
     deployment_id: int
     deployment_name: str
     id: Optional[int] = None
+    version_notice: Optional[VersionNotice] = None
 
     @classmethod
     def from_json(cls, x: Any) -> 'ScanInfo':
@@ -9641,6 +9755,7 @@ class ScanInfo:
                 deployment_id=_atd_read_int(x['deployment_id']) if 'deployment_id' in x else _atd_missing_json_field('ScanInfo', 'deployment_id'),
                 deployment_name=_atd_read_string(x['deployment_name']) if 'deployment_name' in x else _atd_missing_json_field('ScanInfo', 'deployment_name'),
                 id=_atd_read_int(x['id']) if 'id' in x else None,
+                version_notice=VersionNotice.from_json(x['version_notice']) if 'version_notice' in x else None,
             )
         else:
             _atd_bad_json('ScanInfo', x)
@@ -9652,6 +9767,8 @@ class ScanInfo:
         res['deployment_name'] = _atd_write_string(self.deployment_name)
         if self.id is not None:
             res['id'] = _atd_write_int(self.id)
+        if self.version_notice is not None:
+            res['version_notice'] = (lambda x: x.to_json())(self.version_notice)
         return res
 
     @classmethod

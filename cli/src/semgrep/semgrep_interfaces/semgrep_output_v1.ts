@@ -641,7 +641,18 @@ export type ScanInfo = {
   enabled_products: Product[];
   deployment_id: number /*int*/;
   deployment_name: string;
+  version_notice?: VersionNotice;
 }
+
+export type VersionNotice = {
+  status: VersionNoticeStatus;
+  minors_until_deprecation?: (number /*int*/ | null);
+  upgrade_version?: (Version | null);
+}
+
+export type VersionNoticeStatus =
+| { kind: 'VersionWarning' /* JSON: "warning" */ }
+| { kind: 'VersionDeprecated' /* JSON: "deprecated" */ }
 
 export type ScanConfiguration = {
   rules: RawJson;
@@ -3489,6 +3500,7 @@ export function writeScanInfo(x: ScanInfo, context: any = x): any {
     'enabled_products': _atd_write_required_field('ScanInfo', 'enabled_products', _atd_write_array(writeProduct), x.enabled_products, x),
     'deployment_id': _atd_write_required_field('ScanInfo', 'deployment_id', _atd_write_int, x.deployment_id, x),
     'deployment_name': _atd_write_required_field('ScanInfo', 'deployment_name', _atd_write_string, x.deployment_name, x),
+    'version_notice': _atd_write_optional_field(writeVersionNotice, x.version_notice, x),
   };
 }
 
@@ -3498,7 +3510,45 @@ export function readScanInfo(x: any, context: any = x): ScanInfo {
     enabled_products: _atd_read_required_field('ScanInfo', 'enabled_products', _atd_read_array(readProduct), x['enabled_products'], x),
     deployment_id: _atd_read_required_field('ScanInfo', 'deployment_id', _atd_read_int, x['deployment_id'], x),
     deployment_name: _atd_read_required_field('ScanInfo', 'deployment_name', _atd_read_string, x['deployment_name'], x),
+    version_notice: _atd_read_optional_field(readVersionNotice, x['version_notice'], x),
   };
+}
+
+export function writeVersionNotice(x: VersionNotice, context: any = x): any {
+  return {
+    'status': _atd_write_required_field('VersionNotice', 'status', writeVersionNoticeStatus, x.status, x),
+    'minors_until_deprecation': _atd_write_optional_field(_atd_write_nullable(_atd_write_int), x.minors_until_deprecation, x),
+    'upgrade_version': _atd_write_optional_field(_atd_write_nullable(writeVersion), x.upgrade_version, x),
+  };
+}
+
+export function readVersionNotice(x: any, context: any = x): VersionNotice {
+  return {
+    status: _atd_read_required_field('VersionNotice', 'status', readVersionNoticeStatus, x['status'], x),
+    minors_until_deprecation: _atd_read_optional_field(_atd_read_nullable(_atd_read_int), x['minors_until_deprecation'], x),
+    upgrade_version: _atd_read_optional_field(_atd_read_nullable(readVersion), x['upgrade_version'], x),
+  };
+}
+
+export function writeVersionNoticeStatus(x: VersionNoticeStatus, context: any = x): any {
+  switch (x.kind) {
+    case 'VersionWarning':
+      return 'warning'
+    case 'VersionDeprecated':
+      return 'deprecated'
+  }
+}
+
+export function readVersionNoticeStatus(x: any, context: any = x): VersionNoticeStatus {
+  switch (x) {
+    case 'warning':
+      return { kind: 'VersionWarning' }
+    case 'deprecated':
+      return { kind: 'VersionDeprecated' }
+    default:
+      _atd_bad_json('VersionNoticeStatus', x, context)
+      throw new Error('impossible')
+  }
 }
 
 export function writeScanConfiguration(x: ScanConfiguration, context: any = x): any {
