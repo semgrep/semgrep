@@ -139,6 +139,7 @@ module Make (F : Flow) = struct
   let fixpoint_worker ~timeout eq_env mapping trans flow succs workset =
     let t0 = Sys.time () in
     let rec loop i work =
+      Time_limit.check_timeout ();
       if NodeiSet.is_empty work then (mapping, `Ok)
       else if
         (* 'Time_limit.set_timeout' cannot be nested and we want to make sure that

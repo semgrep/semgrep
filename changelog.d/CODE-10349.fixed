@@ -1,0 +1,1 @@
+Improved per-file and per-rule timeout responsiveness during matching and dataflow analysis, particularly on large scans with high memory usage.
