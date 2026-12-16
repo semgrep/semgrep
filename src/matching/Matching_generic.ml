@@ -595,6 +595,7 @@ let rec m_list_prefix f a b =
   | _ :: _, _ -> fail ()
 
 let rec m_list_subsequence f a b =
+  Time_limit.check_timeout ();
   match (a, b) with
   | xa :: aas, xb :: bbs ->
       f xa xb
@@ -604,6 +605,7 @@ let rec m_list_subsequence f a b =
   | _ -> fail ()
 
 let rec m_list_with_dots ~less_is_ok f is_dots xsa xsb =
+  Time_limit.check_timeout ();
   match (xsa, xsb) with
   | [], [] -> return ()
   (* less-is-ok: empty list can sometimes match non-empty list *)
@@ -628,12 +630,18 @@ let m_list_with_dots ~less_is_ok f is_dots xsa xsb =
   (* Optimization: [..., PAT, ...] *)
   | [ start_dots; xa; end_dots ] when is_dots start_dots && is_dots end_dots ->
       (* We just need to match PAT against every element in 'xsb'! *)
-      xsb |> List.fold_left (fun acc xb -> acc >||> f xa xb) (fail ())
+      xsb
+      |> List.fold_left
+           (fun acc xb ->
+             Time_limit.check_timeout ();
+             acc >||> f xa xb)
+           (fail ())
   | __else__ -> m_list_with_dots ~less_is_ok f is_dots xsa xsb
 
 let m_list_with_dots_and_metavar_ellipsis ~less_is_ok ~f ~is_dots
     ~is_metavar_ellipsis xsa xsb =
   let rec aux xsa xsb =
+    Time_limit.check_timeout ();
     match (xsa, xsb) with
     | [], [] -> return ()
     (* less-is-ok: empty list can sometimes match non-empty list *)
@@ -653,6 +661,7 @@ let m_list_with_dots_and_metavar_ellipsis ~less_is_ok ~f ~is_dots
             (* can match 0 or more arguments (just like ...) *)
             let candidates = inits_and_rest_of_list_empty_ok xsb in
             let rec aux2 xs =
+              Time_limit.check_timeout ();
               match xs with
               | [] -> fail ()
               | (inits, rest) :: xs ->
@@ -688,6 +697,7 @@ let rec m_list_in_any_order ~less_is_ok f xsa xsb =
       let candidates = all_elem_and_rest_of_list xsb in
       (* less: could use a fold *)
       let rec aux xs =
+        Time_limit.check_timeout ();
         match xs with
         | [] -> fail ()
         | (b, xsb) :: xs ->
@@ -711,6 +721,7 @@ let m_comb_bind (comb_result : _ comb_result) f : _ comb_result =
   let rec loop = function
     | [] -> []
     | (bs, tout) :: comb_matches' ->
+        Time_limit.check_timeout ();
         let bs_matches = tout |> List.concat_map (fun tin -> f bs tin) in
         bs_matches @ loop comb_matches'
   in

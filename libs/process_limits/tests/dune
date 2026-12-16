@@ -8,6 +8,7 @@
    alcotest
    eio_main
    unix
+   mtime.clock
    opentelemetry
    opentelemetry.emitter
    opentelemetry.proto

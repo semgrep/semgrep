@@ -41,3 +41,12 @@ val set_timeout :
 *)
 val set_timeout_opt :
   name:string -> ?sigalrm:bool -> float option -> (unit -> 'a) -> 'a option
+
+(*
+   Lightweight cooperative timeout poll for hot loops (AST traversal, ellipsis
+   matching, dataflow fixpoints). Checks the current domain's active monotonic
+   deadline every 256 calls and raises [Timeout] if expired on the guarded
+   stack, avoiding delays waiting for a major GC cycle on large heaps
+   (CODE-10349).
+*)
+val check_timeout : unit -> unit
