@@ -1,0 +1,1 @@
+Supply Chain scans with transitive reachability enabled now report pnpm packages that have no dependencies of their own in lockfileVersion 5.x and 6.0 lockfiles. Previously they were missing from the results.
