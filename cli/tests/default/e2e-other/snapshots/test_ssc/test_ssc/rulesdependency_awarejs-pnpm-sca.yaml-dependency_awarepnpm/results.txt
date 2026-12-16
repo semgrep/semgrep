@@ -51,7 +51,7 @@
                 }
               ],
               "ecosystem": "npm",
-              "line_number": 44,
+              "line_number": 46,
               "lockfile_path": "targets/dependency_aware/pnpm/pnpm-lock.yaml",
               "package": "axios",
               "transitivity": "direct",

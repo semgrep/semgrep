@@ -4,7 +4,7 @@
     "version": "3.3.2",
     "ecosystem": "npm",
     "allowed_hashes": {},
-    "transitivity": "direct",
+    "transitivity": "transitive",
     "lockfile_path": "targets/dependency_aware/osv_parsing/pnpm/multiple-versions/pnpm-lock.yaml",
     "line_number": 13,
     "children": []

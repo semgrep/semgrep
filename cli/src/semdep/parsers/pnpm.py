@@ -15,12 +15,13 @@ Parsers for pnpm-lock.yaml files
 Based on https://github.com/pnpm/spec/blob/master/lockfile/5.2.md
 """
 import re
-from dataclasses import dataclass
 from pathlib import Path
+from typing import Callable
+from typing import Iterator
 from typing import List
+from typing import Mapping
 from typing import Optional
 from typing import Tuple
-from typing import Union
 
 import semgrep.semgrep_interfaces.semgrep_output_v1 as out
 from semdep.parsers.util import DependencyFileToParse
@@ -167,102 +168,214 @@ def extract_base_version(version_string: str) -> str:
     return match.group("version") if match else version_string
 
 
-@dataclass
-class ParseResult:
-    package: str
-    version: str
-
-
-def parse_dependency_version(version_str: str) -> ParseResult:
-    """
-    Parses a dependency version string into its components.
-
-    Examples:
-    - "4.2.3" -> ParseResult("", "4.2.3")
-    - "string-width@4.2.3" -> ParseResult("string-width", "4.2.3")
-    - "@docusaurus/react-loadable@6.0.0" -> ParseResult("@docusaurus/react-loadable", "6.0.0")
-    - "/@pnpm/node-fetch@1.0.0" -> ParseResult("@pnpm/node-fetch", "1.0.0")
-    """
-    if not version_str:
-        return ParseResult("", "")
-
-    base_version = version_str.split("(")[0]
-
-    if base_version.startswith("/"):
-        base_version = base_version[1:]
-
-    if "_" in base_version:
-        base_version = base_version.split("_")[0]
-
-    if "@" not in base_version:
-        return ParseResult("", base_version)
-
-    if base_version.startswith("@"):
-        package_end = base_version.rindex("@")
-        return ParseResult(
-            package=base_version[:package_end], version=base_version[package_end + 1 :]
-        )
-    else:
-        package, version = base_version.split("@", 1)
-        return ParseResult(package=package, version=version)
-
-
-def sanitize_dependency_post_v9(dependency: DependencyChild) -> DependencyChild:
-    """
-    Sanitizes a DependencyChild object by resolving aliases and removing contexts.
-
-    Examples:
-    1. Regular package:
-       Input:  DependencyChild(package="string-width", version="4.2.3")
-       Output: DependencyChild(package="string-width", version="4.2.3")
-
-    2. Aliased package:
-       Input:  DependencyChild(package="string-width-cjs", version="string-width@4.2.3")
-       Output: DependencyChild(package="string-width", version="4.2.3")
-
-    3. Scoped package:
-       Input:  DependencyChild(package="react-loadable", version="@docusaurus/react-loadable@6.0.0")
-       Output: DependencyChild(package="@docusaurus/react-loadable", version="6.0.0")
-    """
-    # Parse the version string to extract any embedded package name
-    result = parse_dependency_version(dependency.version)
-
-    # Use the package name from the version string if present, as it's the canonical name from the registry
-    # (e.g. "@docusaurus/react-loadable" in "react-loadable: '@docusaurus/react-loadable@6.0.0'")
-    canonical_package = result.package or dependency.package
-
-    # Use the parsed version
-    canonical_version = result.version
-
-    return DependencyChild(package=canonical_package, version=canonical_version)
-
-
 # Direct dependencies
-def parse_direct_pre_v6(yaml: YamlTree[YamlMap]) -> List[str]:
+def extract_dependency_names_and_versions(
+    yaml: YamlTree[YamlMap], field: str, *, nested_version: bool
+) -> Iterator[Tuple[str, str]]:
+    """Helper to extract the name and version fields from a dependency section.
+
+    Pre-v6 entries store the version directly; v6+ entries nest it under
+    "version". Skip missing or malformed entries.
     """
-    Extracts direct dependencies for pnpm-lock.yaml version <=5.4.
+    dependencies = yaml.value.get(field)
+    if not dependencies or not isinstance(dependencies.value, YamlMap):
+        return
+    for name, entry in dependencies.value.items():
+        if nested_version:
+            # v6/v9: pkg: {specifier: ^1.0.0, version: 1.2.0}
+            if not isinstance(entry.value, YamlMap):
+                continue
+            resolution = entry.value.get("version")
+        else:
+            # Pre-v6: pkg: 1.2.0 (requested ranges live in specifiers).
+            resolution = entry
+        if resolution and isinstance(resolution.value, str):
+            yield name.value, resolution.value
 
-    Args:
-        yaml: A YamlTree[YamlMap] for the package section.
 
-    Returns:
-        A list of strings representing direct dependencies.
+def strip_peer_and_patch_suffixes(key: str) -> str:
     """
-    return get_key_values(yaml, "specifiers")
+    Remove patch hash and peer suffixes from the key of the form
+    <name>@<version>[(patch_hash=<hash>)][(<peer>)...] -> <name>@<version>
 
-
-def parse_direct_post_v6(yaml: YamlTree[YamlMap]) -> List[str]:
+    Scan backwards from the final ')' instead of cutting at the first '(' in a file path or URL since
+    parenthesis are allowed in file paths and URLs.
     """
-    Extracts direct dependencies for pnpm-lock.yaml version >5.4 <9.0.
+    if not key.endswith(")"):
+        return key
 
-    Args:
-        yaml: A YamlTree[YamlMap] for the package section.
+    depth = 0
+    for index in range(len(key) - 1, -1, -1):
+        char = key[index]
+        if char == ")":
+            depth += 1
+        elif char == "(":
+            depth -= 1
+        elif depth == 0:
+            return key[: index + 1]
 
-    Returns:
-        A list of strings representing direct and dev dependencies.
+    return key
+
+
+# References
+#
+# A reference is the value of a "name: reference" pair under "dependencies"
+# (in an importer, in a "packages" entry before v9, or in a "snapshots" entry
+# from v9). The key_of_reference_* functions turn a reference to the package
+# declared as [name] into the key of its "packages" entry, as specified here:
+# https://pnpm.io/lockfile-format
+
+
+def is_plain_version(reference: str) -> bool:
     """
-    return get_key_values(yaml, "dependencies") + get_key_values(
-        yaml, "devDependencies"
+    Shared by <=5.4 and v6 (v9 uses is_alias_v9 instead).
+    (Ordinary) version: no "/" before the first "(", e.g. 1.2.0, 1.2.0_peer@2.0.0 (<=5.4)
+    or 1.2.0(@scope/peer@3.0.0) (v6).
+    file:<path> can also lack a "/" (file:pkg.tgz), so rule it out first.
+    """
+    return not reference.startswith("file:") and "/" not in reference.split("(", 1)[0]
+
+
+def is_alias_v9(reference: str) -> bool:
+    """
+    v9 only: replaces the "/" check, since v9 aliases have no leading "/".
+    <name>@<version> aliased dependency: a package name comes before the version, so
+    it starts with @, or it contains an @ before any ( or :.
+    """
+    at_index = reference.find("@")
+    colon_index = reference.find(":")
+    paren_index = reference.find("(")
+    return reference.startswith("@") or (
+        at_index != -1
+        and (colon_index == -1 or at_index < colon_index)
+        and (paren_index == -1 or at_index < paren_index)
+    )
+
+
+def key_of_reference_pre_v6(name: str, reference: str) -> str:
+    """
+    <=5.4: the key separates name and version with "/".
+    (Ordinary) version: /<name>/<version>, e.g. 1.2.0 -> /pkg/1.2.0.
+    Like v6, the key keeps the peer suffix (1.2.0_peer@2.0.0 -> /pkg/1.2.0_peer@2.0.0).
+    Alias, tarball, git, non-default registry, or file:<path>: already the key.
+    """
+    return f"/{name}/{reference}" if is_plain_version(reference) else reference
+
+
+def key_of_reference_post_v6(name: str, reference: str) -> str:
+    """
+    v6: the key separates name and version with "@".
+    (Ordinary) version: /<name>@<version>, e.g. 1.2.0 -> /pkg@1.2.0.
+    Unlike v9, v6 does not strip peer and patch suffixes: the key keeps them
+    (1.2.0(@scope/peer@3.0.0) -> /pkg@1.2.0(@scope/peer@3.0.0)).
+    Alias, tarball, git, non-default registry, or file:<path>: already the key.
+    """
+    return f"/{name}@{reference}" if is_plain_version(reference) else reference
+
+
+def key_of_reference_post_v9(name: str, reference: str) -> str:
+    """
+    v9: the key is <name>@<version> with no leading "/".
+    <name>@<version> aliased dependency: already the key, minus suffixes.
+    file:<path>, URL, or (ordinary) version: <name>@<reference>, e.g. 1.2.0 -> pkg@1.2.0,
+    file:pkg.tgz -> pkg@file:pkg.tgz.
+    v9 keys have no peer or patch suffixes (those live in "snapshots"), so strip them:
+    1.2.0(@types/react@18.0.0) -> pkg@1.2.0.
+    """
+    key = reference if is_alias_v9(reference) else f"{name}@{reference}"
+    return strip_peer_and_patch_suffixes(key)
+
+
+def resolve_reference(
+    name: str,
+    reference: str,
+    packages: Mapping[str, YamlTree],
+    key_of_reference: Callable[[str, str], str],
+    parse_key: Callable[[str], Optional[Tuple[str, str]]],
+) -> Optional[Tuple[str, str]]:
+    """
+    Identify the package that [name: reference] resolves to, exactly as its "packages"
+    entry is identified (parse_package_identity), so the two compare as-is.
+    link:<path>: No version to parse. The linked project doesn't appear in the packages section
+    and is not proposed as a dependency anyways, we can skip here.
+    """
+    if reference.startswith("link:"):
+        return None
+    key = key_of_reference(name, reference)
+    return parse_package_identity(key, packages.get(key), parse_key)
+
+
+def _parse_direct(
+    yaml: YamlTree[YamlMap],
+    packages: Mapping[str, YamlTree],
+    *,
+    nested_version: bool,
+    key_of_reference: Callable[[str, str], str],
+    parse_key: Callable[[str], Optional[Tuple[str, str]]],
+) -> set[Tuple[str, str]]:
+    direct = set()
+    for field in ("dependencies", "devDependencies", "optionalDependencies"):
+        for name, reference in extract_dependency_names_and_versions(
+            yaml, field, nested_version=nested_version
+        ):
+            identity = resolve_reference(
+                name, reference, packages, key_of_reference, parse_key
+            )
+            if identity is not None:
+                direct.add(identity)
+    return direct
+
+
+def parse_direct_pre_v6(
+    yaml: YamlTree[YamlMap],
+    packages: Mapping[str, YamlTree],
+) -> set[Tuple[str, str]]:
+    """
+    Collect (dependency, version) pairs from the "dependencies", "devDependencies" and "optionalDependencies" sections of a <=5.4 lockfile.
+    Expects to parse the following structure: pkg: 1.2.0 (requested ranges live in the separate specifiers section)
+    The version keeps its peer suffix (1.2.0_peer@2.0.0), exactly as the packages section reports it.
+    """
+    return _parse_direct(
+        yaml,
+        packages,
+        nested_version=False,
+        key_of_reference=key_of_reference_pre_v6,
+        parse_key=parse_package_key_pre_v6,
+    )
+
+
+def parse_direct_post_v6(
+    yaml: YamlTree[YamlMap],
+    packages: Mapping[str, YamlTree],
+) -> set[Tuple[str, str]]:
+    """
+    Collect (dependency, version) pairs from the "dependencies", "devDependencies" and "optionalDependencies" sections of a v6 lockfile.
+    Expects to parse the following structure: pkg: {specifier: ^1.0.0, version: 1.2.0}
+    """
+    return _parse_direct(
+        yaml,
+        packages,
+        nested_version=True,
+        key_of_reference=key_of_reference_post_v6,
+        parse_key=parse_package_key_post_v6,
+    )
+
+
+def parse_direct_post_v9(
+    yaml: YamlTree[YamlMap],
+    packages: Mapping[str, YamlTree],
+) -> set[Tuple[str, str]]:
+    """
+    Collect (dependency, version) pairs from the "dependencies", "devDependencies" and "optionalDependencies" sections of a v9 lockfile.
+    Expects to parse the following structure: pkg: {specifier: ^1.0.0, version: 1.2.0}
+    Parses five different version formats, as specified here: https://pnpm.io/lockfile-format
+    """
+    return _parse_direct(
+        yaml,
+        packages,
+        nested_version=True,
+        key_of_reference=key_of_reference_post_v9,
+        parse_key=parse_package_key_post_v9,
     )
 
 
@@ -310,28 +423,27 @@ def parse_package_key_post_v9(key: str) -> Optional[Tuple[str, str]]:
     return match.groups() if match else None  # type: ignore
 
 
+def parse_package_identity(
+    key: str,
+    metadata: Optional[YamlTree[YamlMap]],
+    parse_key: Callable[[str], Optional[Tuple[str, str]]],
+) -> Optional[Tuple[str, str]]:
+    """Use both metadata identity fields when present, otherwise parse the key.
+
+    The caller supplies the key parser for its lockfile version. Keeping this
+    precedence shared makes direct identities agree with FoundDependency.
+    """
+    if (
+        metadata
+        and isinstance(metadata.value, YamlMap)
+        and "name" in metadata.value
+        and "version" in metadata.value
+    ):
+        return (metadata.value["name"].value, metadata.value["version"].value)
+    return parse_key(key)
+
+
 # Dependency children
-def parse_dependencies(
-    dependencies: Union[YamlTree[YamlMap], None],
-) -> List[DependencyChild]:
-    """
-    Parses a YamlMap of dependencies into a list of DependencyChild objects.
-
-    Args:
-        dependencies: A YamlMap where keys are dependency names and values are versions.
-
-    Returns:
-        A list of DependencyChild objects with package names and versions.
-    """
-    if not dependencies or not isinstance(dependencies.value, YamlMap):
-        return []
-
-    return [
-        DependencyChild(package=package.value, version=version.value)
-        for package, version in dependencies.value.items()
-    ]
-
-
 def parse_peer_dependencies(package_info: YamlTree[YamlMap]) -> List[str]:
     """
     Parses the peer dependencies of a package from a pnpm-lock.yaml file.
@@ -358,122 +470,77 @@ def parse_peer_dependencies(package_info: YamlTree[YamlMap]) -> List[str]:
     return get_key_values(package_info, "peerDependencies")
 
 
+ResolveReference = Callable[[str, str], Optional[Tuple[str, str]]]
+
+
+def _resolve_children(
+    section: YamlTree[YamlMap], resolve: ResolveReference
+) -> List[DependencyChild]:
+    """
+    Resolve each "name: reference" under [section]'s "dependencies" exactly like a direct
+    dependency (resolve_reference), so every child is identified as its "packages" entry is
+    and its edge points at that package. A reference that resolves to nothing (link:) adds no
+    child.
+    """
+    children = []
+    for name, reference in extract_dependency_names_and_versions(
+        section, "dependencies", nested_version=False
+    ):
+        identity = resolve(name, reference)
+        if identity is not None:
+            package, version = identity
+            children.append(DependencyChild(package=package, version=version))
+    return children
+
+
 def parse_dep_children_pre_v9(
     package_info: YamlTree[YamlMap],
     full_file: YamlTree[YamlMap],
     package_key: str,
+    resolve: ResolveReference,
 ) -> List[DependencyChild]:
     """
-    Parses the dependencies of a package from a pnpm-lock.yaml file (version >5.4 <9.0).
-
-    Args:
-        package_info: YamlMap containing the package information under "packages"
-        full_file: The complete pnpm-lock.yaml file
-        package_key: The key of the current package
-
-    Returns:
-        List of DependencyChild objects representing the dependencies
+    Parses the dependencies of a package from a pnpm-lock.yaml file (version <9.0), which are
+    stored under the package's own entry in "packages".
 
     Example package_info:
         dependencies:
-          string-width-cjs: string-width@4.2.3
-          react-loadable: @docusaurus/react-loadable@6.0.0
+          string-width-cjs: /string-width@4.2.3
           node-fetch: /@pnpm/node-fetch@1.0.0
           core-loggers: 10.0.4(@pnpm/logger@5.2.0)
     """
-    if not package_info.value or "dependencies" not in package_info.value:
+    if not package_info.value or not isinstance(package_info.value, YamlMap):
         return []
-
-    all_dependencies = parse_dependencies(package_info.value.get("dependencies"))
-
-    sanitized_deps = []
-    for dep in all_dependencies:
-        parsed = parse_dependency_version(dep.version)
-        sanitized_deps.append(
-            DependencyChild(
-                package=parsed.package or dep.package, version=parsed.version
-            )
-        )
-
-    return sanitized_deps
+    return _resolve_children(package_info, resolve)
 
 
 def parse_dep_children_post_v9(
     package_info: YamlTree[YamlMap],
     full_file: YamlTree[YamlMap],
     package_key: str,
+    resolve: ResolveReference,
 ) -> List[DependencyChild]:
     """
-    Logic to parse the yaml tree of a pnpm-lock.yaml file version >=9.0.
-    The provided package_info is a YamlMap containing the package information of a single package under the key "packages".
-    The provided full_file is the entire parsed yaml file.
-    full_file is required because dependency relationships in pnpm-lock.yaml >9.0 are not stored under the package key.
-    They are, instead, defined separately under the "snapshots" key.
-    Logic will need to search the "snapshots" for the key that matches the package_key, and then parse the dependencies from there.
-    This logic will parse the dependencies of the package and return a list of DependencyChild objects.
-    """
-    """
-    Parses the dependencies of a package in a `pnpm-lock.yaml` file (version >=9.0).
+    Parses the dependencies of a package in a pnpm-lock.yaml file (version >=9.0).
 
-    In pnpm-lock.yaml files version >=9.0, dependencies are structured in the "snapshots" section, which holds
-    context-specific resolutions (e.g., peer dependencies, aliased packages). This function retrieves the true
-    dependencies for a given package, filters out peer dependencies, and normalizes aliased and contextual versions.
+    In v9, dependency relationships are not stored under the package's "packages" entry but
+    in "snapshots", keyed by the raw package key with its peer suffixes
+    (e.g. `@babel/core@7.21.0(eslint@8.57.0)`); package_key is that raw key.
 
-    Args:
-        package_info: A `YamlTree[YamlMap]` containing the package-specific information
-                      under the "packages" key of the lockfile. Not used directly but included for API consistency.
-        full_file: A `YamlTree[YamlMap]` representing the entire parsed YAML structure of the lockfile.
-                   This is needed to access the "snapshots" section where dependency relationships are stored.
-        canonical_package_key: The canonical package key (e.g., `@babel/core@7.21.0`) used to match peer dependencies
-                               in the "packages" section.
-        raw_package_key: The raw package key (e.g., `@babel/core@7.21.0(eslint@8.57.0)`) used to retrieve the
-                         appropriate entry from the "snapshots" section.
-
-    Returns:
-        A list of `DependencyChild` objects representing the dependencies of the package.
-
-    Example Workflow:
-        - The function retrieves the relevant snapshot using the `raw_package_key` from the "snapshots" section.
-        - Dependencies are parsed from the snapshot's "dependencies" field using `parse_dependencies`.
-        - Peer dependencies are retrieved using `parse_peer_dependencies_post_9` and filtered out.
-        - Aliased/contextual versions (e.g., `string-width@4.2.3(eslint@8.57.0)`) are sanitized
-          to their canonical forms using `sanitize_dependency_post_9`.
-
-    Example Input:
-        raw_package_key = "@babel/core@7.21.0(eslint@8.57.0)"
-        canonical_package_key = "@babel/core@7.21.0"
-
-        Snapshot in lockfile:
-        ```
+    Example snapshot:
         '@babel/core@7.21.0(eslint@8.57.0)':
             dependencies:
                 '@babel/runtime': 7.21.0(eslint@8.57.0)
                 chalk: 4.1.0
-        ```
-
-    Example Output:
-        [
-            DependencyChild(package="@babel/runtime", version="7.21.0"),
-            DependencyChild(package="chalk", version="4.1.0"),
-        ]
-
-    Notes:
-        - Peer dependencies are included in the "dependencies" field of the snapshot but are filtered out for correctness.
-        - Aliased and contextual versions are normalized to their canonical forms.
     """
     all_snapshots: YamlTree[YamlMap] | None = full_file.value.get("snapshots")
-
     if not all_snapshots or not isinstance(all_snapshots.value, YamlMap):
         return []
 
     snapshot = all_snapshots.value.get(package_key)
-    if not snapshot or "dependencies" not in snapshot.value:
+    if not snapshot or not isinstance(snapshot.value, YamlMap):
         return []
-
-    all_dependencies: List[DependencyChild] = parse_dependencies(
-        snapshot.value.get("dependencies")
-    )
-    return [sanitize_dependency_post_v9(dep) for dep in all_dependencies]
+    return _resolve_children(snapshot, resolve)
 
 
 def parse_pnpm_lockfile_yaml(text: str, lockfile_path: Path) -> Optional[YamlTree]:
@@ -530,78 +597,97 @@ def parse_pnpm(
 
     # Select the appropriate parsing functions based on the lockfile version
     if lockfile_version <= 5.4:
-        parse_direct, parse_package_key, parse_dep_children = (
+        parse_direct, parse_package_key, parse_dep_children, key_of_reference = (
             parse_direct_pre_v6,
             parse_package_key_pre_v6,
             parse_dep_children_pre_v9,
+            key_of_reference_pre_v6,
         )
-    elif lockfile_version < 9.0:
-        parse_direct, parse_package_key, parse_dep_children = (
+    elif lockfile_version < 7.0:
+        parse_direct, parse_package_key, parse_dep_children, key_of_reference = (
             parse_direct_post_v6,
             parse_package_key_post_v6,
             parse_dep_children_pre_v9,
+            key_of_reference_post_v6,
         )
+    # Treat lockfileVersion 7.0 as 9.0. 7.0 was experimental (only written by
+    # pnpm 9 pre-releases) and already uses the 9.0 layout; 9.0 is the next
+    # official format after 6.0.
     else:
-        parse_direct, parse_package_key, parse_dep_children = (
-            parse_direct_post_v6,
+        parse_direct, parse_package_key, parse_dep_children, key_of_reference = (
+            parse_direct_post_v9,
             parse_package_key_post_v9,
             parse_dep_children_post_v9,
+            key_of_reference_post_v9,
         )
         # Build a mapping of canonical package keys to their raw keys for lockfile versions >=9.0
         canonical_package_key_mapping = build_package_key_mapping_post_v9(
             parsed_lockfile
         )
 
-    # Extract direct dependencies
+    # Extract direct dependencies as (package, version) identities, parsed the
+    # same way as the packages section below so transitivity is an exact lookup.
+    # Index the packages section once: YamlMap.get is a linear scan, and an
+    # empty or malformed section (e.g. "packages:" or "packages: []") is
+    # treated as having no entries.
+    package_map = parsed_lockfile.value.get("packages")
+    package_section: Optional[YamlMap] = (
+        package_map.value
+        if package_map is not None and isinstance(package_map.value, YamlMap)
+        else None
+    )
+    package_lookup: dict[str, YamlTree] = (
+        {k.value: v for k, v in package_section.items()}
+        if package_section is not None
+        else {}
+    )
+
+    # Each package's own dependencies are resolved exactly like direct dependencies, so
+    # every edge points at the (package, version) of the "packages" entry it refers to.
+    def resolve_child(name: str, reference: str) -> Optional[Tuple[str, str]]:
+        return resolve_reference(
+            name, reference, package_lookup, key_of_reference, parse_package_key
+        )
+
     if "importers" in parsed_lockfile.value:
         direct_deps = {
             x
             for _, v in parsed_lockfile.value["importers"].value.items()
-            for x in parse_direct(v)
+            for x in parse_direct(v, package_lookup)
         }
     else:
-        direct_deps = set(parse_direct(parsed_lockfile))
+        direct_deps = parse_direct(parsed_lockfile, package_lookup)
 
     # Extract all dependencies
     try:
-        package_map = parsed_lockfile.value.get("packages")
-        if (
-            not package_map
-            or not isinstance(package_map, YamlTree)
-            or not package_map.value
-        ):
+        if package_section is None or not package_lookup:
             return [], errors
 
         all_deps_list: List[Tuple[int, Tuple[str, str]]] = []
         all_deps_set: set[Tuple[str, str]] = set()
         adjacency_map: dict[Tuple[str, str], List[DependencyChild]] = {}
 
-        for key, map in package_map.value.items():
+        for key, map in package_section.items():
             line: int = key.span.start.line
-            if map.value and "name" in map.value and "version" in map.value:
-                data = (map.value["name"].value, map.value["version"].value)
+            data = parse_package_identity(key.value, map, parse_package_key)
+            if data is not None:
                 all_deps_list.append((line, data))
                 all_deps_set.add(data)
             else:
-                data = parse_package_key(key.value)  # type: ignore[assignment]
-                if data:
-                    # re does not have a way for us to refine the type of the match to what we know it is
-                    all_deps_list.append((line, data))
-                    all_deps_set.add(data)
-                else:
-                    errors.append(
-                        DependencyParserError(
-                            path=out.Fpath(str(lockfile_path)),
-                            parser=ScaParserName(out.PPnpmLock()),
-                            reason=f"Could not parse package key {key.value}",
-                            line=line,
-                        )
+                errors.append(
+                    DependencyParserError(
+                        path=out.Fpath(str(lockfile_path)),
+                        parser=ScaParserName(out.PPnpmLock()),
+                        reason=f"Could not parse package key {key.value}",
+                        line=line,
                     )
+                )
             if data:
                 adjacency_map[data] = parse_dep_children(
                     map,
                     parsed_lockfile,
                     canonical_package_key_mapping.get(key.value, key.value),
+                    resolve_child,
                 )
     except KeyError:
         return [], errors
@@ -624,7 +710,7 @@ def parse_pnpm(
                 package=package_str,
                 version=version_str,
                 ecosystem=Ecosystem(Npm()),
-                transitivity=transitivity(direct_deps, [package_str]),
+                transitivity=transitivity(direct_deps, [(package_str, version_str)]),
                 children=adjacency_map.get((package_str, version_str), []),
                 line_number=line_number,
                 allowed_hashes={},
