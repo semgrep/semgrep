@@ -1,0 +1,1 @@
+Semgrep Supply Chain now resolves each pnpm package's own dependencies through the lockfile's packages section, the same way it resolves direct dependencies. Dependency paths no longer miss packages installed from git, a tarball, a local file or another registry, aliased packages, or (in lockfile 5.x) packages installed with peer dependencies.

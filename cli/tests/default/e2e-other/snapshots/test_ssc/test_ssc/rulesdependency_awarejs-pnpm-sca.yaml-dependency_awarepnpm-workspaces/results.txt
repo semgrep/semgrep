@@ -51,7 +51,7 @@
                 }
               ],
               "ecosystem": "npm",
-              "line_number": 70,
+              "line_number": 72,
               "lockfile_path": "targets/dependency_aware/pnpm-workspaces/pnpm-lock.yaml",
               "package": "axios",
               "transitivity": "direct",
@@ -77,7 +77,7 @@
       "check_id": "rules.dependency_aware.js-pnpm-workspaces-sca",
       "end": {
         "col": 1,
-        "line": 120,
+        "line": 122,
         "offset": 0
       },
       "extra": {
@@ -97,7 +97,7 @@
               "allowed_hashes": {},
               "children": [],
               "ecosystem": "npm",
-              "line_number": 120,
+              "line_number": 122,
               "lockfile_path": "targets/dependency_aware/pnpm-workspaces/pnpm-lock.yaml",
               "package": "vercel",
               "transitivity": "direct",
@@ -114,7 +114,7 @@
       "path": "targets/dependency_aware/pnpm-workspaces/pnpm-lock.yaml",
       "start": {
         "col": 1,
-        "line": 120,
+        "line": 122,
         "offset": 0
       }
     }

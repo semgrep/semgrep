@@ -10,14 +10,12 @@
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the file
 # LICENSE for more details.
 #
+import json
+
 import pytest
 
 from semdep.parsers.pnpm import extract_base_version
-from semdep.parsers.pnpm import parse_dependency_version
 from semdep.parsers.pnpm import parse_pnpm
-from semdep.parsers.pnpm import ParseResult
-from semdep.parsers.pnpm import sanitize_dependency_post_v9
-from semgrep.semgrep_interfaces.semgrep_output_v1 import DependencyChild
 from semgrep.semgrep_interfaces.semgrep_output_v1 import DependencyKind
 from semgrep.semgrep_interfaces.semgrep_output_v1 import Direct
 from semgrep.semgrep_interfaces.semgrep_output_v1 import Transitive
@@ -57,183 +55,6 @@ from semgrep.semgrep_interfaces.semgrep_output_v1 import Transitive
 )
 def test_extract_base_version(input_version, expected_base_version):
     assert extract_base_version(input_version) == expected_base_version
-
-
-@pytest.mark.quick
-@pytest.mark.parametrize(
-    "input_dependency, expected_dependency",
-    [
-        # Basic dependency without alias or context
-        (
-            DependencyChild(package="string-width", version="4.2.3"),
-            DependencyChild(package="string-width", version="4.2.3"),
-        ),
-        # Dependency with alias
-        (
-            DependencyChild(package="string-width-cjs", version="string-width@4.2.3"),
-            DependencyChild(package="string-width", version="4.2.3"),
-        ),
-        # Dependency with alias and build metadata
-        (
-            DependencyChild(
-                package="string-width-cjs", version="string-width@4.2.3+build"
-            ),
-            DependencyChild(package="string-width", version="4.2.3+build"),
-        ),
-        # Dependency with alias and context
-        (
-            DependencyChild(
-                package="string-width-cjs", version="string-width@4.2.3(eslint@9.9.1)"
-            ),
-            DependencyChild(package="string-width", version="4.2.3"),
-        ),
-        # Dependency with nested contexts
-        (
-            DependencyChild(
-                package="typescript-eslint",
-                version="8.2.0(eslint@9.9.1)(typescript@5.5.4)",
-            ),
-            DependencyChild(package="typescript-eslint", version="8.2.0"),
-        ),
-        # Dependency with build metadata and nested contexts
-        (
-            DependencyChild(
-                package="typescript-eslint",
-                version="8.2.0+build(eslint@9.9.1)(typescript@5.5.4)",
-            ),
-            DependencyChild(package="typescript-eslint", version="8.2.0+build"),
-        ),
-        # Dependency with no version
-        (
-            DependencyChild(package="some-package", version=""),
-            DependencyChild(package="some-package", version=""),
-        ),
-        # Dependency with empty package and version
-        (
-            DependencyChild(package="", version=""),
-            DependencyChild(package="", version=""),
-        ),
-        (
-            DependencyChild(
-                package="react-loadable",
-                version="@docusaurus/react-loadable@6.0.0(react@18.3.1)",
-            ),
-            DependencyChild(package="@docusaurus/react-loadable", version="6.0.0"),
-        ),
-        (
-            DependencyChild(
-                package="react-loadable-ssr-addon-v5-slorber",
-                version="1.0.1(@docusaurus/react-loadable@6.0.0(react@18.3.1))(webpack@5.96.1(@swc/core@1.6.5))",
-            ),
-            DependencyChild(
-                package="react-loadable-ssr-addon-v5-slorber", version="1.0.1"
-            ),
-        ),
-    ],
-)
-def test_sanitize_dependency_post_v9(input_dependency, expected_dependency):
-    assert sanitize_dependency_post_v9(input_dependency) == expected_dependency
-
-
-@pytest.mark.quick
-@pytest.mark.parametrize(
-    "input_version, expected_result",
-    [
-        # Basic versions
-        (
-            "4.2.3",
-            ParseResult(package="", version="4.2.3"),
-        ),
-        # Build metadata
-        (
-            "4.2.3+build",
-            ParseResult(package="", version="4.2.3+build"),
-        ),
-        # Simple package@version
-        (
-            "string-width@4.2.3",
-            ParseResult(package="string-width", version="4.2.3"),
-        ),
-        # Scoped packages
-        (
-            "@types/node@12.0.0",
-            ParseResult(package="@types/node", version="12.0.0"),
-        ),
-        # Scoped package with build metadata
-        (
-            "@babel/core@7.0.0+build",
-            ParseResult(package="@babel/core", version="7.0.0+build"),
-        ),
-        # Package with context
-        (
-            "10.0.4(@pnpm/logger@5.2.0)",
-            ParseResult(package="", version="10.0.4"),
-        ),
-        # Package with multiple contexts
-        (
-            "8.2.0(eslint@9.9.1)(typescript@5.5.4)",
-            ParseResult(package="", version="8.2.0"),
-        ),
-        # Scoped package with context
-        (
-            "@pnpm/core-loggers@10.0.4(@pnpm/logger@5.2.0)",
-            ParseResult(package="@pnpm/core-loggers", version="10.0.4"),
-        ),
-        # Leading slash in package name
-        (
-            "/@pnpm/node-fetch@1.0.0",
-            ParseResult(package="@pnpm/node-fetch", version="1.0.0"),
-        ),
-        # Empty string
-        (
-            "",
-            ParseResult(package="", version=""),
-        ),
-        # Build metadata with context
-        (
-            "4.2.3+build(dependency@1.0.0)",
-            ParseResult(package="", version="4.2.3+build"),
-        ),
-        # Multiple @ symbols in package name
-        (
-            "@org/pkg@name@1.0.0",
-            ParseResult(package="@org/pkg@name", version="1.0.0"),
-        ),
-        # PNPM v5+ peer dependency hash suffixes
-        (
-            "5.13.0_33fffc354ccfa91fbe7d1677b9395a0a",
-            ParseResult(package="", version="5.13.0"),
-        ),
-        # Scoped package with peer dependency hash
-        (
-            "@typescript-eslint/eslint-plugin@5.13.0_33fffc354ccfa91fbe7d1677b9395a0a",
-            ParseResult(package="@typescript-eslint/eslint-plugin", version="5.13.0"),
-        ),
-        # With context and peer dependency hash
-        (
-            "5.13.0_33fffc354ccfa91fbe7d1677b9395a0a(@typescript-eslint/parser@5.0.0)",
-            ParseResult(package="", version="5.13.0"),
-        ),
-        (
-            "3.21.0_typescript@4.6.2",
-            ParseResult(package="", version="3.21.0"),
-        ),
-    ],
-)
-def test_parse_dependency_version(input_version, expected_result):
-    """
-    Test parsing of dependency versions from pnpm-lock.yaml.
-
-    Tests various formats that can appear in any version of pnpm-lock.yaml:
-    - Basic versions (4.2.3)
-    - Build metadata (4.2.3+build)
-    - Package@version format (string-width@4.2.3)
-    - Scoped packages (@types/node@12.0.0)
-    - Context dependencies (10.0.4(@pnpm/logger@5.2.0))
-    - Leading slash (/@pnpm/node-fetch@1.0.0)
-    - Empty strings
-    """
-    assert parse_dependency_version(input_version) == expected_result
 
 
 # pnpm 11+ may prepend an env document with the same keys as the project
@@ -364,3 +185,296 @@ def test_parse_lockfile_without_lockfile_version(tmp_path):
     assert deps == []
     assert len(errors) == 1
     assert "no lockfileVersion" in errors[0].reason
+
+
+def _lockfile(lockfile_version, declared_name, version, packages):
+    if lockfile_version < 6:
+        # <=5.4 stores the resolved version directly; requested ranges live in specifiers.
+        importer = {
+            "specifiers": {declared_name: "*"},
+            "dependencies": {declared_name: version},
+        }
+    else:
+        importer = {
+            "dependencies": {declared_name: {"specifier": "*", "version": version}}
+        }
+    return json.dumps(
+        {"lockfileVersion": lockfile_version, **importer, "packages": packages}
+    )
+
+
+TARBALL = "@registry.npmjs.org/is-positive/-/is-positive-1.0.0.tgz"
+GIT = "github.com/kevva/is-negative/219c424611ff4a2af15f7deeff4f93c62558c43d"
+GIT_V9 = "https://codeload.github.com/kevva/is-negative/tar.gz/219c424611ff4a2af15f7deeff4f93c62558c43d"
+
+
+# Direct values whose packages key isn't simply <name> + <version>, in the shapes pnpm writes.
+# Sources: pnpm v7.33.7 (lockfile 5.4) and v8.15.9 (lockfile 6.0) fixtures and tests, e.g.
+# __fixtures__/with-aliased-dep, __fixtures__/with-peer, __fixtures__/with-git-protocol-dep,
+# pkg-manager/headless/test/fixtures/has-local-dep/pkg and pkg-manager/core/test/lockfile.ts.
+REFERENCE_SHAPES = [
+    # Before v9, peer suffixes stay in the key; v9 keys drop them. Either way the direct
+    # identity matches the packages-section identity exactly.
+    (
+        5.4,
+        "ajv-keywords",
+        "ajv-keywords",
+        "3.4.1_ajv@6.10.2",
+        "/ajv-keywords/3.4.1_ajv@6.10.2",
+        {},
+    ),
+    (
+        6.0,
+        "pkg",
+        "pkg",
+        "1.0.0(@types/react@18.0.0)",
+        "/pkg@1.0.0(@types/react@18.0.0)",
+        {},
+    ),
+    (9.0, "pkg", "pkg", "1.0.0(@types/react@18.0.0)", "pkg@1.0.0", {}),
+    # Alias: the value names the real package, not the declared one.
+    (
+        5.4,
+        "is-positive",
+        "positive",
+        "/is-positive/1.0.0",
+        "/is-positive/1.0.0",
+        {},
+    ),
+    (
+        6.0,
+        "@scope/pkg",
+        "alias",
+        "/@scope/pkg@1.0.0(peer@2.0.0)",
+        "/@scope/pkg@1.0.0(peer@2.0.0)",
+        {},
+    ),
+    (
+        9.0,
+        "@scope/pkg",
+        "alias",
+        "@scope/pkg@1.0.0(peer@2.0.0)",
+        "@scope/pkg@1.0.0",
+        {},
+    ),
+    # file: without a "/" must not be mistaken for a plain version.
+    (
+        5.4,
+        "tar-pkg",
+        "tar-pkg",
+        "file:tar-pkg-1.0.0.tgz",
+        "file:tar-pkg-1.0.0.tgz",
+        {"name": "tar-pkg", "version": "1.0.0"},
+    ),
+    (
+        6.0,
+        "tar-pkg",
+        "tar-pkg",
+        "file:tar-pkg-1.0.0.tgz",
+        "file:tar-pkg-1.0.0.tgz",
+        {"name": "tar-pkg", "version": "1.0.0"},
+    ),
+    (
+        9.0,
+        "tar-pkg",
+        "tar-pkg",
+        "file:tar-pkg-1.0.0.tgz",
+        "tar-pkg@file:tar-pkg-1.0.0.tgz",
+        {},
+    ),
+    # Tarball: starts with "@" like a scoped name, but is the key itself.
+    (
+        5.4,
+        "is-positive",
+        "is-positive",
+        TARBALL,
+        TARBALL,
+        {"name": "is-positive", "version": "1.0.0"},
+    ),
+    (
+        6.0,
+        "is-positive",
+        "is-positive",
+        TARBALL,
+        TARBALL,
+        {"name": "is-positive", "version": "1.0.0"},
+    ),
+    # Git and non-default registry: the value is the key and the entry holds the identity.
+    (
+        6.0,
+        "is-negative",
+        "is-negative",
+        GIT,
+        GIT,
+        {"name": "is-negative", "version": "2.0.0"},
+    ),
+    (
+        5.4,
+        "is-positive",
+        "is-positive",
+        "registry.npmjs.org/is-positive/3.1.0",
+        "registry.npmjs.org/is-positive/3.1.0",
+        {"name": "is-positive", "version": "3.1.0"},
+    ),
+    # Aliases of names containing "_": the name must not be cut at the "_".
+    (5.4, "foo_bar", "alias", "/foo_bar/1.2.3", "/foo_bar/1.2.3", {}),
+    (9.0, "foo_bar", "alias", "foo_bar@1.2.3", "foo_bar@1.2.3", {}),
+    # v9 git dependency: <name>@<url>. The entry has only "version", so the identity comes
+    # from the key (SC-4638); either way it is the same for references and the package.
+    (
+        9.0,
+        "is-negative",
+        "is-negative",
+        GIT_V9,
+        f"is-negative@{GIT_V9}",
+        {"version": "2.0.0"},
+    ),
+]
+
+
+@pytest.mark.quick
+@pytest.mark.parametrize(
+    "lockfile_version, package, declared_name, version, key, metadata",
+    REFERENCE_SHAPES,
+)
+def test_direct_dependency_reference_shapes(
+    tmp_path, lockfile_version, package, declared_name, version, key, metadata
+):
+    # A second copy of the same package at another version must stay transitive.
+    if lockfile_version < 6:
+        other_key = f"/{package}/9.9.9"
+    elif lockfile_version < 9:
+        other_key = f"/{package}@9.9.9"
+    else:
+        other_key = f"{package}@9.9.9"
+    packages = {key: metadata, other_key: {}}
+
+    deps, errors = _parse_lockfile_text(
+        tmp_path, _lockfile(lockfile_version, declared_name, version, packages)
+    )
+
+    assert errors == []
+    kinds = {(d.package, d.version): d.transitivity for d in deps}
+    assert kinds.pop((package, "9.9.9")) == DependencyKind(Transitive())
+    assert list(kinds.values()) == [DependencyKind(Direct())]
+
+
+# A package's own dependencies use the same reference shapes as an importer's (SC-4736).
+@pytest.mark.quick
+@pytest.mark.parametrize(
+    "lockfile_version, package, declared_name, version, key, metadata",
+    REFERENCE_SHAPES,
+)
+def test_child_reference_shapes(
+    tmp_path, lockfile_version, package, declared_name, version, key, metadata
+):
+    # The importer declares only "parent"; parent depends on [declared_name: version].
+    if lockfile_version < 6:
+        parent_key, other_key = "/parent/1.0.0", f"/{package}/9.9.9"
+    elif lockfile_version < 9:
+        parent_key, other_key = "/parent@1.0.0", f"/{package}@9.9.9"
+    else:
+        parent_key, other_key = "parent@1.0.0", f"{package}@9.9.9"
+    dependencies = {"dependencies": {declared_name: version}}
+    if lockfile_version < 9:
+        # <9: a package's dependencies are under its own "packages" entry.
+        packages = {parent_key: dependencies, key: metadata, other_key: {}}
+        snapshots = {}
+    else:
+        # v9: they are under its "snapshots" entry.
+        packages = {parent_key: {}, key: metadata, other_key: {}}
+        snapshots = {"snapshots": {parent_key: dependencies, key: {}, other_key: {}}}
+    lockfile = json.loads(_lockfile(lockfile_version, "parent", "1.0.0", packages))
+
+    deps, errors = _parse_lockfile_text(tmp_path, json.dumps({**lockfile, **snapshots}))
+
+    assert errors == []
+    nodes = {(d.package, d.version): d for d in deps}
+    parent = nodes.pop(("parent", "1.0.0"))
+    nodes.pop((package, "9.9.9"))
+    # The only other node is the one [key] identifies; the edge must point at exactly it,
+    # not at the second version of the same package.
+    assert [(c.package, c.version) for c in parent.children] == list(nodes)
+
+
+@pytest.mark.quick
+@pytest.mark.parametrize("lockfile_version", [5.4, 6.0, 9.0])
+def test_link_dependency_is_not_direct(tmp_path, lockfile_version):
+    # A workspace link has no packages entry, so a registry copy of the same name stays transitive.
+    key = {5.4: "/pkg/1.0.0", 6.0: "/pkg@1.0.0", 9.0: "pkg@1.0.0"}[lockfile_version]
+    other_key = {5.4: "/other/2.0.0", 6.0: "/other@2.0.0", 9.0: "other@2.0.0"}[
+        lockfile_version
+    ]
+    lockfile = json.loads(
+        _lockfile(lockfile_version, "pkg", "link:../pkg", {key: {}, other_key: {}})
+    )
+    # Declare a registry dependency alongside the link, as a real importer would.
+    if lockfile_version < 6:
+        lockfile["specifiers"]["other"] = "*"
+        lockfile["dependencies"]["other"] = "2.0.0"
+    else:
+        lockfile["dependencies"]["other"] = {"specifier": "*", "version": "2.0.0"}
+    deps, errors = _parse_lockfile_text(tmp_path, json.dumps(lockfile))
+
+    assert errors == []
+    assert {d.package: d.transitivity for d in deps} == {
+        "pkg": DependencyKind(Transitive()),
+        "other": DependencyKind(Direct()),
+    }
+
+
+@pytest.mark.quick
+@pytest.mark.parametrize("lockfile_version", [5.4, 6.0, 9.0])
+def test_optional_dependency_is_direct(tmp_path, lockfile_version):
+    # The importer declares only an optional dependency. Before it was read, the direct set was
+    # empty and every package came out Unknown.
+    key = {5.4: "/fsevents/2.3.3", 6.0: "/fsevents@2.3.3", 9.0: "fsevents@2.3.3"}[
+        lockfile_version
+    ]
+    other_key = {5.4: "/other/2.0.0", 6.0: "/other@2.0.0", 9.0: "other@2.0.0"}[
+        lockfile_version
+    ]
+    importer: dict[str, object]
+    if lockfile_version < 6:
+        importer = {
+            "specifiers": {"fsevents": "^2.3.2"},
+            "optionalDependencies": {"fsevents": "2.3.3"},
+        }
+    else:
+        importer = {
+            "optionalDependencies": {
+                "fsevents": {"specifier": "^2.3.2", "version": "2.3.3"}
+            }
+        }
+    lockfile = {
+        "lockfileVersion": lockfile_version,
+        **importer,
+        "packages": {key: {"optional": True}, other_key: {}},
+    }
+    deps, errors = _parse_lockfile_text(tmp_path, json.dumps(lockfile))
+
+    assert errors == []
+    assert {d.package: d.transitivity for d in deps} == {
+        "fsevents": DependencyKind(Direct()),
+        "other": DependencyKind(Transitive()),
+    }
+
+
+@pytest.mark.quick
+@pytest.mark.parametrize("lockfile_version", ["5.4", "6.0", "9.0"])
+@pytest.mark.parametrize("packages", [None, []], ids=["null", "list"])
+def test_parse_lockfile_with_non_mapping_packages(tmp_path, lockfile_version, packages):
+    # A direct dependency is looked up in "packages", which must not crash when
+    # that section is null or not a mapping: the lockfile has no dependencies.
+    importer: dict[str, object]
+    if lockfile_version == "5.4":
+        importer = {"specifiers": {"foo": "^1.0.0"}, "dependencies": {"foo": "1.0.0"}}
+    else:
+        importer = {
+            "dependencies": {"foo": {"specifier": "^1.0.0", "version": "1.0.0"}}
+        }
+    if lockfile_version == "9.0":
+        importer = {"importers": {".": importer}}
+    lockfile = {"lockfileVersion": lockfile_version, **importer, "packages": packages}
+
+    assert _parse_lockfile_text(tmp_path, json.dumps(lockfile)) == ([], [])

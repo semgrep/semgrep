@@ -1,12 +1,12 @@
 lockfileVersion: 5.3
 
 specifiers:
-  my-bitbucket-package: ssh://git@bitbucket.org:my-org/my-bitbucket-package#main
+  my-bitbucket-package: ssh://git@bitbucket.org:my-org/my-bitbucket-project#main
   '@my-scope/my-package': git@github.com:my-org/my-package.git
   mocks: github:my-org/mocks#main
 
 dependencies:
-  my-bitbucket-package: git@bitbucket.org+my-org/my-bitbucket-package/6104ae42cd32c3d724036d3964678f197b2c9cdb
+  my-bitbucket-package: git@bitbucket.org+my-org/my-bitbucket-project/6104ae42cd32c3d724036d3964678f197b2c9cdb
   '@my-scope/my-package': github.com/my-org/my-package/267087851ad5fac92a184749c27cd539e2fc862e
   mocks: github.com/my-org/mocks/590f321b4eb3f692bb211bd74e22947639a6f79d
 
