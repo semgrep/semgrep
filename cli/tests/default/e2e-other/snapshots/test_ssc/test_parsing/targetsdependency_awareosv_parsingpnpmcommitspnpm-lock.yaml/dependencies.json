@@ -17,12 +17,7 @@
     "transitivity": "direct",
     "lockfile_path": "targets/dependency_aware/osv_parsing/pnpm/commits/pnpm-lock.yaml",
     "line_number": 20,
-    "children": [
-      {
-        "package": "@my-scope/my-other-package",
-        "version": "github.com/my-org/my-other-package/1b54f894c648dde79b6f2060f9a6b47bb62c1125"
-      }
-    ]
+    "children": []
   },
   {
     "package": "@my-scope/my-other-package",
@@ -60,7 +55,7 @@
     "children": [
       {
         "package": "faker-parser",
-        "version": "github.com/my-org/faker-parser/d2dc42a9351d4d89ec48c525e34f612b6d77993f"
+        "version": "0.0.1"
       }
     ]
   }

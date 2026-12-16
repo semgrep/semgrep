@@ -6,7 +6,7 @@
     "allowed_hashes": {},
     "transitivity": "transitive",
     "lockfile_path": "targets/dependency_aware/pnpm-error-key/pnpm-lock.yaml",
-    "line_number": 21,
+    "line_number": 23,
     "children": []
   },
   {
@@ -16,7 +16,7 @@
     "allowed_hashes": {},
     "transitivity": "transitive",
     "lockfile_path": "targets/dependency_aware/pnpm-error-key/pnpm-lock.yaml",
-    "line_number": 25,
+    "line_number": 27,
     "children": []
   },
   {
@@ -26,7 +26,7 @@
     "allowed_hashes": {},
     "transitivity": "transitive",
     "lockfile_path": "targets/dependency_aware/pnpm-error-key/pnpm-lock.yaml",
-    "line_number": 29,
+    "line_number": 31,
     "children": [
       {
         "package": "@babel/types",
@@ -41,7 +41,7 @@
     "allowed_hashes": {},
     "transitivity": "direct",
     "lockfile_path": "targets/dependency_aware/pnpm-error-key/pnpm-lock.yaml",
-    "line_number": 36,
+    "line_number": 38,
     "children": [
       {
         "package": "@types/node",
@@ -64,7 +64,7 @@
     "allowed_hashes": {},
     "transitivity": "direct",
     "lockfile_path": "targets/dependency_aware/pnpm-error-key/pnpm-lock.yaml",
-    "line_number": 54,
+    "line_number": 56,
     "children": [
       {
         "package": "emitter-component",
@@ -79,7 +79,7 @@
     "allowed_hashes": {},
     "transitivity": "direct",
     "lockfile_path": "targets/dependency_aware/pnpm-error-key/pnpm-lock.yaml",
-    "line_number": 60,
+    "line_number": 62,
     "children": []
   },
   {
@@ -89,7 +89,7 @@
     "allowed_hashes": {},
     "transitivity": "direct",
     "lockfile_path": "targets/dependency_aware/pnpm-error-key/pnpm-lock.yaml",
-    "line_number": 65,
+    "line_number": 67,
     "children": [
       {
         "package": "@vue/devtools-api",
@@ -105,7 +105,7 @@
       },
       {
         "package": "vue-demi",
-        "version": "0.13.11"
+        "version": "0.13.11_vue@3.2.45"
       }
     ]
   },
@@ -116,7 +116,7 @@
     "allowed_hashes": {},
     "transitivity": "transitive",
     "lockfile_path": "targets/dependency_aware/pnpm-error-key/pnpm-lock.yaml",
-    "line_number": 83,
+    "line_number": 85,
     "children": [
       {
         "package": "@tootallnate/once",

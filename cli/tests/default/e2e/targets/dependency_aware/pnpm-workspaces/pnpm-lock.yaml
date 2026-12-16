@@ -8,6 +8,7 @@ importers:
       axios: ^1.2.5
       pinia: ^2.0.28
       stream: 0.0.2
+      npm-run-all: ^4.1.5
       typescript: ~4.7.4
     dependencies:
       axios: 1.2.5
@@ -16,6 +17,7 @@ importers:
     devDependencies:
       '@types/jsdom': 20.0.1
       npm-run-all: 4.1.5
+      typescript: 4.7.4
 
   app/frontend:
     specifiers:
@@ -23,10 +25,10 @@ importers:
       vitest: ^0.25.6
       vue: ^3.2.45
     dependencies:
-      vue: ^3.2.45
+      vue: 3.2.45
     devDependencies:
-      vite: ^4.0.0
-      vitest: ^0.25.6
+      vite: 4.0.0
+      vitest: 0.25.6
 
   app/backend:
     specifiers:
@@ -35,11 +37,11 @@ importers:
       turbo: ^1.8.3
       vercel: ^28
     dependencies:
-      bulma: ^0.9.4
-      groq: ^3.5.0
+      bulma: 0.9.4
+      groq: 3.5.0
     devDependencies:
-      turbo: ^1.8.3
-      vercel: ^28
+      turbo: 1.8.3
+      vercel: 28.16.12
 
 
 packages:
