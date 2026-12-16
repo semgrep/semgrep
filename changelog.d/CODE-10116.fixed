@@ -1,0 +1,1 @@
+Pro: Secrets validation finishes each batch of requests and retries before matching responses or computing secret hashes, so those checks cannot delay active HTTP requests.
