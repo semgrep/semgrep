@@ -6,6 +6,7 @@
    yaml ppx_deriving.runtime re
 
    commons
+   process_limits
    lib_parsing
    pfff-lang_GENERIC-analyze
    pfff_lang_GENERIC_naming
