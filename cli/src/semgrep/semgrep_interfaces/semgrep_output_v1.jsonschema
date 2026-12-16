@@ -1635,8 +1635,28 @@
           "items": { "$ref": "#/definitions/product" }
         },
         "deployment_id": { "type": "integer" },
-        "deployment_name": { "type": "string" }
+        "deployment_name": { "type": "string" },
+        "version_notice": { "$ref": "#/definitions/version_notice" }
       }
+    },
+    "version_notice": {
+      "description": "Advisory for semgrep ci. Omit absent fields. Neither status stops the scan.",
+      "type": "object",
+      "required": [ "status" ],
+      "properties": {
+        "status": { "$ref": "#/definitions/version_notice_status" },
+        "minors_until_deprecation": {
+          "description": "Remaining minor releases before deprecation, for warnings only.",
+          "type": [ "integer", "null" ]
+        },
+        "upgrade_version": {
+          "description": "Exact stable release to install, when verified.",
+          "$ref": "#/definitions/version"
+        }
+      }
+    },
+    "version_notice_status": {
+      "oneOf": [ { "const": "warning" }, { "const": "deprecated" } ]
     },
     "scan_configuration": {
       "description": "config specific to the scan",

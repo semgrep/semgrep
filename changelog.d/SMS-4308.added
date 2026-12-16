@@ -1,0 +1,1 @@
+`semgrep ci` now shows upgrade instructions when Semgrep AppSec Platform reports that the installed CLI version is approaching deprecation or is already deprecated. The notice leaves the scan exit code unchanged.

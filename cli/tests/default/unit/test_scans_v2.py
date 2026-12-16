@@ -11,6 +11,7 @@
 # LICENSE for more details.
 #
 import base64
+import json
 import uuid
 from http.client import HTTPConnection
 
@@ -18,6 +19,7 @@ import pytest
 import requests
 
 import semgrep.semgrep_interfaces.semgrep_output_v1 as out
+from semgrep import __VERSION__
 from semgrep.app.scan_config import _ConfigPollTimeout
 from semgrep.app.scan_config import _poll_for_config_v2
 from semgrep.app.scan_config import fetch_scan_config
@@ -178,7 +180,7 @@ def test_fetch_scan_config_config_failure(
 
 @pytest.mark.quick
 @pytest.mark.no_semgrep_cli
-def test_start_scan_uses_v2(mocker, mock_state, mock_sleep, mock_args):
+def test_start_scan_uses_v2(mocker, mock_state, mock_sleep, mock_args, capsys):
     """start_scan always uses the v2 endpoint."""
     project_metadata, project_config = mock_args
     handler = ScanHandler(enable_transitive_reachability=None)
@@ -191,12 +193,204 @@ def test_start_scan_uses_v2(mocker, mock_state, mock_sleep, mock_args):
 
     handler.start_scan(project_metadata, project_config)
 
+    assert capsys.readouterr() == ("", "")
     post_url = mock_state.app_session.post.call_args[0][0]
     assert post_url == f"{SEMGREP_URL}/api/cli/v2/scans"
     assert mock_state.app_session.get.call_count == 1
     get_url = mock_state.app_session.get.call_args[0][0]
     assert "/api/cli/v2/scans/" in get_url
     assert get_url.endswith("/config")
+
+
+def _with_notice(notice):
+    return {"info": {**CREATE_SCAN_RESPONSE["info"], "version_notice": notice}}
+
+
+@pytest.mark.quick
+@pytest.mark.no_semgrep_cli
+@pytest.mark.parametrize("remaining", [2, 1])
+def test_warning_before_first_poll_only(
+    mocker, mock_state, handler, mock_args, capsys, remaining
+):
+    notice = {
+        "status": "warning",
+        "minors_until_deprecation": remaining,
+        "upgrade_version": "1.200.3",
+    }
+    mock_state.app_session.post.return_value = _make_response(
+        mocker, _with_notice(notice)
+    )
+    attempts = []
+
+    def poll(request_id, info, timeout):
+        attempts.append(capsys.readouterr())
+        if len(attempts) == 1:
+            raise _ConfigPollTimeout("timed out")
+        return out.ScanResponse.from_json(
+            {"info": info.to_json(), **SUCCESS_CONFIG_RESPONSE}
+        )
+
+    mocker.patch("semgrep.app.scan_config._poll_for_config_v2", side_effect=poll)
+    handler.start_scan(*mock_args)
+
+    assert mock_state.app_session.post.call_count == len(attempts) == 2
+    first, second = attempts
+    assert first.out == second.out == ""
+    assert f"WARNING: Support for Semgrep CLI {__VERSION__}" in first.err
+    assert f"in {remaining} minor release{'s' if remaining != 1 else ''}." in first.err
+    assert first.err.count("semgrep/semgrep:1.200.3") == 1
+    assert first.err.count("python -m pip install semgrep==1.200.3") == 1
+    assert "Support for Semgrep" not in second.err
+
+
+@pytest.mark.quick
+@pytest.mark.no_semgrep_cli
+@pytest.mark.parametrize("target", [None, "latest", "1.2.3\nextra", "1.2.3rc1"])
+def test_version_notice_without_verified_pin(
+    mocker, mock_state, handler, mock_args, capsys, target
+):
+    notice = {
+        "status": "deprecated",
+        "minors_until_deprecation": None,
+        "upgrade_version": target,
+    }
+    mock_state.app_session.post.return_value = _make_response(
+        mocker, _with_notice(notice)
+    )
+    mock_state.app_session.get.return_value = _make_response(
+        mocker, SUCCESS_CONFIG_RESPONSE
+    )
+    handler.start_scan(*mock_args)
+    stderr = capsys.readouterr().err
+    assert f"ERROR: Semgrep CLI {__VERSION__} is deprecated" in stderr
+    assert "https://docs.semgrep.dev/update" in stderr
+    assert "semgrep==" not in stderr
+    assert "semgrep/semgrep:" not in stderr
+
+
+@pytest.mark.quick
+@pytest.mark.no_semgrep_cli
+def test_broken_stderr_does_not_prevent_config_poll(
+    mocker, mock_state, handler, mock_args
+):
+    mock_state.app_session.post.return_value = _make_response(
+        mocker, _with_notice({"status": "deprecated"})
+    )
+    mock_state.app_session.get.return_value = _make_response(
+        mocker, SUCCESS_CONFIG_RESPONSE
+    )
+    mocker.patch("semgrep.app.scan_config.click.echo", side_effect=BrokenPipeError)
+    handler.start_scan(*mock_args)
+    assert handler.scan_id == 42
+    assert mock_state.app_session.get.call_count == 1
+
+
+@pytest.mark.quick
+@pytest.mark.no_semgrep_cli
+@pytest.mark.parametrize(
+    "notice",
+    [
+        None,
+        [],
+        {},
+        {"status": "future"},
+        {"status": "warning"},
+        {"status": "warning", "minors_until_deprecation": True},
+        {"status": "warning", "minors_until_deprecation": -1},
+        {"status": "warning", "minors_until_deprecation": "2"},
+        {"status": "deprecated", "upgrade_version": []},
+    ],
+)
+def test_invalid_notice_does_not_relax_scan_validation(
+    mocker, mock_state, handler, mock_args, capsys, notice
+):
+    response = _with_notice(notice)
+    mock_state.app_session.post.return_value = _make_response(mocker, response)
+    mock_state.app_session.get.return_value = _make_response(
+        mocker, SUCCESS_CONFIG_RESPONSE
+    )
+    handler.start_scan(*mock_args)
+    assert handler.scan_id == 42
+    assert capsys.readouterr().err == ""
+
+    del response["info"]["deployment_id"]
+    with pytest.raises(ValueError, match="deployment_id"):
+        handler.start_scan(*mock_args)
+    assert mock_state.app_session.get.call_count == 1
+
+
+@pytest.mark.quick
+@pytest.mark.no_semgrep_cli
+@pytest.mark.parametrize("notice", [{"status": "deprecated"}, {"status": "future"}])
+def test_saved_config_does_not_replay_version_notice(
+    mock_state, handler, mock_args, capsys, tmp_path, notice
+):
+    saved = tmp_path / "saved.json"
+    saved.write_text(json.dumps({**_with_notice(notice), **SUCCESS_CONFIG_RESPONSE}))
+    handler.load_saved_scan_config_path = saved
+    handler.start_scan(*mock_args)
+    assert handler.scan_id == 42
+    mock_state.app_session.post.assert_not_called()
+    assert capsys.readouterr() == ("", "")
+
+
+@pytest.mark.quick
+@pytest.mark.no_semgrep_cli
+@pytest.mark.parametrize(
+    "scan_id,job_context,environment,managed",
+    [
+        ("managed", None, "git", False),
+        (None, '{"version":1,"job_id":"abc"}', "git", False),
+        (None, None, "semgrep-managed-scan", False),
+        (None, None, "github-actions", True),
+    ],
+)
+def test_no_version_notice_for_managed_ci(
+    mocker,
+    monkeypatch,
+    mock_state,
+    handler,
+    mock_args,
+    capsys,
+    scan_id,
+    job_context,
+    environment,
+    managed,
+):
+    mock_state.app_session.post.return_value = _make_response(
+        mocker, _with_notice({"status": "deprecated"})
+    )
+    mock_state.app_session.get.return_value = _make_response(
+        mocker, SUCCESS_CONFIG_RESPONSE
+    )
+    handler.scan_metadata.sms_scan_id = scan_id
+    mock_state.env.job_context = job_context
+    project, config = mock_args
+    project.scan_environment = environment
+    if managed:
+        monkeypatch.setenv("SEMGREP_MANAGED_SCAN", "true")
+        monkeypatch.setenv("GITHUB_ACTIONS", "true")
+
+    handler.start_scan(project, config)
+
+    assert mock_state.app_session.get.call_count == 1
+    assert capsys.readouterr() == ("", "")
+
+
+@pytest.mark.quick
+@pytest.mark.no_semgrep_cli
+def test_shared_config_fetch_is_silent_by_default(
+    mocker, mock_state, handler, mock_args, capsys
+):
+    mock_state.app_session.post.return_value = _make_response(
+        mocker, _with_notice({"status": "deprecated"})
+    )
+    mock_state.app_session.get.return_value = _make_response(
+        mocker, SUCCESS_CONFIG_RESPONSE
+    )
+    project, _ = mock_args
+    fetch_scan_config(out.CreateScanRequestV2(project, handler.scan_metadata))
+    assert capsys.readouterr() == ("", "")
 
 
 @pytest.mark.quick

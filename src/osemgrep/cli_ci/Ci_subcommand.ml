@@ -961,6 +961,7 @@ let run_conf (ci_conf : Ci_CLI.conf) : Exit_code.t =
         (* TODO: use! *)
         enabled_products = _;
         deployment_id = _;
+        version_notice = _;
       };
     config =
       {
