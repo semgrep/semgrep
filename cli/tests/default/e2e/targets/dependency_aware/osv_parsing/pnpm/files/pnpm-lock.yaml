@@ -4,7 +4,7 @@ specifiers:
   my-file-package: file:./projects/package-a.tgz
 
 dependencies:
-  my-file-package: file:./projects/package-a.tgz
+  my-file-package: file:projects/package-a.tgz
 
 packages:
   file:projects/package-a.tgz:
