@@ -433,6 +433,7 @@ let check ~hook ?(has_as_metavariable = false) ?mvar_context
             inherit [_] Matching_visitor.matching_visitor as super
 
             method! visit_expr env x =
+              Time_limit.check_timeout ();
               (* this could be quite slow ... we match many sgrep patterns
                * against an expression recursively
                *)
@@ -503,6 +504,7 @@ let check ~hook ?(has_as_metavariable = false) ?mvar_context
 
             (* mostly copy paste of expr code but with the _st functions *)
             method! visit_stmt env x =
+              Time_limit.check_timeout ();
               (* old:
                *   match_rules_and_recurse (file, hook, matches)
                *   !stmt_rules match_st_st k (fun x -> S x) x

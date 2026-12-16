@@ -10,6 +10,7 @@
    base
    collections
    commons
+   process_limits
    ast_generic
    parallelism
    semgrep.core ; Lang

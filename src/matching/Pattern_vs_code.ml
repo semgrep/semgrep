@@ -884,6 +884,7 @@ and m_expr_root a b = m_expr ~is_root:true a b
    all the other cases.
 *)
 and m_expr ?(is_root = false) ?(arguments_have_changed = true) a b =
+  Time_limit.check_timeout ();
   Trace_matching.(if on then print_expr_pair a b);
   match (a.G.e, b.G.e) with
   (* the order of the matches matters! take care! *)
@@ -2592,6 +2593,7 @@ and m_implicit_return (a : G.expr) (b : B.expr) tin =
  * todo? we could restrict ourselves to only a few forms?
  *)
 and m_stmts_deep ~inside ~less_is_ok (xsa : G.stmt list) (xsb : G.stmt list) =
+  Time_limit.check_timeout ();
   (* opti: this was the old code:
    *   if !Flag.go_deeper_stmt && (has_ellipsis_stmts xsa)
    *   then
