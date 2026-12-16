@@ -13,19 +13,26 @@
 """Fetch scan configurations using asynchronous generation, polling, and retries."""
 import base64
 import json
+import re
 from dataclasses import dataclass
 from datetime import datetime
 from datetime import timedelta
 from time import sleep
+from typing import Any
+from typing import Callable
 from typing import Optional
+from typing import TypeVar
 
+import click
 import requests
 
 import semgrep.semgrep_interfaces.semgrep_output_v1 as out
+from semgrep import __VERSION__
 from semgrep import telemetry
 from semgrep.error import INVALID_API_KEY_EXIT_CODE
 from semgrep.error import SemgrepError
 from semgrep.state import get_state
+from semgrep.structured_logging import log
 from semgrep.verbose_logging import getLogger
 
 logger = getLogger(__name__)
@@ -86,9 +93,70 @@ def _raise_if_request_failed(response: requests.Response) -> None:
         )
 
 
+_Response = TypeVar("_Response", out.CreateScanResponseV2, out.ScanResponse)
+
+
+def parse_scan_response(data: Any, decode: Callable[[Any], _Response]) -> _Response:
+    """Keep validation strict for scan data, even if the advisory is unreadable."""
+    try:
+        return decode(data)
+    except ValueError:
+        info = data.get("info") if isinstance(data, dict) else None
+        if not isinstance(info, dict) or "version_notice" not in info:
+            raise
+        # Older clients may not recognize a new status. Retry just the decode.
+        info = info.copy()
+        del info["version_notice"]
+        return decode({**data, "info": info})
+
+
+def _show_version_notice(notice: out.VersionNotice) -> None:
+    if isinstance(notice.status.value, out.VersionDeprecated):
+        log.error(
+            "semgrep CLI version is deprecated", **{"semgrep.version": __VERSION__}
+        )
+        message = (
+            f"ERROR: Semgrep CLI {__VERSION__} is deprecated. "
+            "Compatibility is no longer guaranteed. The scan will continue."
+        )
+    else:
+        remaining = notice.minors_until_deprecation
+        # The generated int decoder also accepts JSON booleans.
+        if type(remaining) is not int or remaining <= 0:
+            return
+        log.warning(
+            "semgrep CLI version support is ending",
+            **{
+                "semgrep.version": __VERSION__,
+                "semgrep.minors_until_deprecation": remaining,
+            },
+        )
+        releases = "release" if remaining == 1 else "releases"
+        message = (
+            f"WARNING: Support for Semgrep CLI {__VERSION__} will end "
+            f"in {remaining} minor {releases}."
+        )
+
+    target = notice.upgrade_version
+    if target and re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", target.value):
+        message += (
+            f"\nCI image: semgrep/semgrep:{target.value}"
+            f"\nWith pip: python -m pip install semgrep=={target.value}"
+        )
+    message += "\nUpgrade instructions: https://docs.semgrep.dev/update"
+    # The terminal logger can redirect to stdout in GitHub Actions.
+    try:
+        click.echo(message, err=True)
+    except (OSError, ValueError):
+        # A broken pipe or closed stderr must not prevent config polling.
+        logger.debug("Could not display the CLI version notice")
+
+
 # coupling(backend): if you change this you must change poll_scan_config_v2 in Semgrep_App.ml
 @telemetry.trace()
-def fetch_scan_config(request: out.CreateScanRequestV2) -> ScanConfigResponse:
+def fetch_scan_config(
+    request: out.CreateScanRequestV2, *, show_version_notice: bool = False
+) -> ScanConfigResponse:
     """
     Create a scan using the v2 endpoint with async config generation.
 
@@ -143,10 +211,13 @@ def fetch_scan_config(request: out.CreateScanRequestV2) -> ScanConfigResponse:
         )
         _raise_if_request_failed(create_response)
 
-        create_scan_response = out.CreateScanResponseV2.from_json(
-            create_response.json()
+        create_scan_response = parse_scan_response(
+            create_response.json(), out.CreateScanResponseV2.from_json
         )
         scan_info = create_scan_response.info
+        if show_version_notice and scan_info.version_notice:
+            _show_version_notice(scan_info.version_notice)
+            show_version_notice = False
 
         # Note: scan_info.id can be null for dry runs
         if scan_info.id:

@@ -529,8 +529,10 @@ def start_scan_mock_maker(
         product_ignored_files: Mapping[out.Product, List[str]] = {},  # noqa
         project_merge_base: Optional[str] = None,
         enabled_products: Optional[List[str]] = None,
+        version_notice: Optional[dict] = None,
     ):
         scan_info = {
+            **({"version_notice": version_notice} if version_notice else {}),
             **({"id": mocked_scan_id} if mocked_scan_id else {}),
             "enabled_products": (
                 enabled_products if enabled_products is not None else ["sast", "sca"]
@@ -2586,6 +2588,48 @@ def test_fail_finish_scan(run_semgrep: RunSemgrep, mocker, git_tmp_path_with_com
         assert_exit_code=2,
         env={"SEMGREP_APP_TOKEN": "fake-key-from-tests"},
         use_click_runner=True,
+    )
+
+
+@pytest.mark.osemfail
+@pytest.mark.parametrize("blocking", [True, False])
+def test_ci_version_notice_preserves_json_and_exit_code(
+    run_semgrep: RunSemgrep,
+    git_tmp_path_with_commit,
+    start_scan_mock_maker,
+    upload_results_mock_maker,
+    complete_scan_mock_maker,
+    mocked_complete_response,
+    blocking,
+):
+    if not blocking:
+        Path("foo.py").write_text("x = 1\n")
+    mocked_complete_response.app_block_override = False
+    start_scan_mock_maker(version_notice={"status": "deprecated"})
+    upload_results_mock_maker()
+    complete_scan_mock_maker()
+
+    result = run_semgrep(
+        subcommand="ci",
+        options=["--no-suppress-errors", "--oss-only", "--disable-version-check"],
+        output_format=OutputFormat.JSON,
+        assert_exit_code=1 if blocking else 0,
+        env={"SEMGREP_APP_TOKEN": "fake-key-from-tests"},
+        use_click_runner=True,
+    )
+
+    assert result.stderr.count("is deprecated") == 1
+    assert "Compatibility is no longer guaranteed" in result.stderr
+    assert "scan will continue" in result.stderr
+    assert "https://docs.semgrep.dev/update" in result.stderr
+    assert "semgrep==" not in result.stderr
+    assert "deprecated" not in result.stdout
+    assert (
+        any(
+            finding["check_id"] == "eqeq-four"
+            for finding in json.loads(result.stdout)["results"]
+        )
+        == blocking
     )
 
 

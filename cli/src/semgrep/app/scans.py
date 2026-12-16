@@ -37,6 +37,7 @@ from semgrep import __VERSION__
 from semgrep import telemetry
 from semgrep.app.project_config import ProjectConfig
 from semgrep.app.scan_config import fetch_scan_config
+from semgrep.app.scan_config import parse_scan_response
 from semgrep.constants import TOO_MUCH_DATA
 from semgrep.constants import USER_FRIENDLY_PRODUCT_NAMES
 from semgrep.error import INVALID_API_KEY_EXIT_CODE
@@ -423,7 +424,9 @@ class ScanHandler:
                     f"Saved scan config not found: {self.load_saved_scan_config_path}"
                 )
             raw = self.load_saved_scan_config_path.read_text()
-            scan_response = out.ScanResponse.from_json_string(raw)
+            scan_response = parse_scan_response(
+                json.loads(raw), out.ScanResponse.from_json
+            )
             self._handle_scan_response(scan_response)
             logger.info(
                 f"Scan config loaded from {self.load_saved_scan_config_path} (scan_id={self.scan_id})"
@@ -437,7 +440,13 @@ class ScanHandler:
                     scan_metadata=self.scan_metadata,
                     project_metadata=project_metadata,
                     project_config=project_config.to_CiConfigFromRepo(),
-                )
+                ),
+                show_version_notice=(
+                    not self.scan_metadata.sms_scan_id
+                    and get_state().env.job_context is None
+                    and os.getenv("SEMGREP_MANAGED_SCAN") != "true"
+                    and project_metadata.scan_environment != "semgrep-managed-scan"
+                ),
             )
         except SemgrepError as error:
             if error.code == INVALID_API_KEY_EXIT_CODE:

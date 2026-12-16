@@ -885,9 +885,24 @@ type very_slow_stats = Semgrep_output_v1_t.very_slow_stats = {
   count_ratio: float (** Ratio "very slow count" / "total count" *)
 }
 
+type version_notice_status = Semgrep_output_v1_t.version_notice_status = 
+    VersionWarning | VersionDeprecated
+
+
 (** e.g., '1.1.0' *)
 type version = Semgrep_output_v1_t.version
   [@@deriving show]
+
+(**
+  Advisory for semgrep ci. Omit absent fields. Neither status stops the scan.
+*)
+type version_notice = Semgrep_output_v1_t.version_notice = {
+  status: version_notice_status;
+  minors_until_deprecation: int option option
+    (** Remaining minor releases before deprecation, for warnings only. *);
+  upgrade_version: version option option
+    (** Exact stable release to install, when verified. *)
+}
 
 type uuid = Semgrep_output_v1_t.uuid [@@deriving ord]
 
@@ -1709,7 +1724,8 @@ type scan_info = Semgrep_output_v1_t.scan_info = {
   id: int option (** the scan id, null for dry-runs *);
   enabled_products: product list;
   deployment_id: int;
-  deployment_name: string
+  deployment_name: string;
+  version_notice: version_notice option
 }
 
 (** config specific to the scan *)
@@ -3754,6 +3770,26 @@ val very_slow_stats_of_string :
   string -> very_slow_stats
   (** Deserialize JSON data of type {!type:very_slow_stats}. *)
 
+val write_version_notice_status :
+  Buffer.t -> version_notice_status -> unit
+  (** Output a JSON value of type {!type:version_notice_status}. *)
+
+val string_of_version_notice_status :
+  ?len:int -> version_notice_status -> string
+  (** Serialize a value of type {!type:version_notice_status}
+      into a JSON string.
+      @param len specifies the initial length
+                 of the buffer used internally.
+                 Default: 1024. *)
+
+val read_version_notice_status :
+  Yojson.Safe.lexer_state -> Lexing.lexbuf -> version_notice_status
+  (** Input JSON data of type {!type:version_notice_status}. *)
+
+val version_notice_status_of_string :
+  string -> version_notice_status
+  (** Deserialize JSON data of type {!type:version_notice_status}. *)
+
 val write_version :
   Buffer.t -> version -> unit
   (** Output a JSON value of type {!type:version}. *)
@@ -3773,6 +3809,26 @@ val read_version :
 val version_of_string :
   string -> version
   (** Deserialize JSON data of type {!type:version}. *)
+
+val write_version_notice :
+  Buffer.t -> version_notice -> unit
+  (** Output a JSON value of type {!type:version_notice}. *)
+
+val string_of_version_notice :
+  ?len:int -> version_notice -> string
+  (** Serialize a value of type {!type:version_notice}
+      into a JSON string.
+      @param len specifies the initial length
+                 of the buffer used internally.
+                 Default: 1024. *)
+
+val read_version_notice :
+  Yojson.Safe.lexer_state -> Lexing.lexbuf -> version_notice
+  (** Input JSON data of type {!type:version_notice}. *)
+
+val version_notice_of_string :
+  string -> version_notice
+  (** Deserialize JSON data of type {!type:version_notice}. *)
 
 val write_uuid :
   Buffer.t -> uuid -> unit

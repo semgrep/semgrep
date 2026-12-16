@@ -1778,7 +1778,25 @@ type scan_info
      *)
     deployment_id: int;
     deployment_name: string;
+    ?version_notice: version_notice option;
 }
+
+type version_notice
+    <doc text="Advisory for semgrep ci. Omit absent fields. Neither status stops the scan.">
+  = {
+    status: version_notice_status;
+    ?minors_until_deprecation
+      <doc text="Remaining minor releases before deprecation, for warnings only.">
+    : int nullable option;
+    ?upgrade_version
+      <doc text="Exact stable release to install, when verified.">
+    : version nullable option;
+}
+
+type version_notice_status = [
+    | VersionWarning <json name="warning">
+    | VersionDeprecated <json name="deprecated">
+] <ocaml repr="classic">
 
 type scan_configuration
     <doc text="config specific to the scan">
