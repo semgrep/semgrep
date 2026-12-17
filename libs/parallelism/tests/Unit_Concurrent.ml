@@ -81,84 +81,37 @@ let test_fiber_local_concurrent_map () =
   assert (Result.is_ok (Result_.collect res));
   Alcotest.(check int) __LOC__ 0 (H.get h)
 
-type test_t = { x : int; y : string }
+exception Worker_died of int
 
-let search ~term str =
-  try Some (Str.search_forward (Str.regexp_string term) str 0) with
-  | Not_found -> None
+(* Suspend runs the callback on the scheduler's stack, outside both the
+   per-element and per-task exception handlers. *)
+let kill_worker i =
+  Effect.perform
+    (Eio.Private.Effects.Suspend (fun _fiber _enqueue -> raise (Worker_died i)))
 
-let contains ~term str = search ~term str <> None
-
-(* Executor_pool.ml is like the eio executor pool but with the property that if
-   an exception happens not on the normal stack and is not caught, it resolves
-   the promise and restarts the domain, continuing on with more work.
-
-   One example of where this can happen an asynchronous exception being raised
-   in effect code, e.g. a gc alarm in eio scheduling code.
-
-   [gc_alarm_bomb] never returns normally: it loops until a GC alarm fires
-   inside eio scheduling code, killing the worker that way. Since that is the
-   only way to provoke such an exception from a test, it is also the only way
-   to reach [Concurrent.map]'s chunk-poisoning branch. *)
-let gc_alarm_bomb i =
-  (* Use atomic to ensure that we only run the gc alarm in code we can recover
-     and retry on*)
-  let alarm_running = Atomic.make false in
-  let _ =
-    Gc.create_alarm (fun () ->
-        if Atomic.get alarm_running then
-          raise (Failure (Printf.sprintf "GC Alarm triggered: %d" i)))
+(* On Linux, Eio can bundle the worker failure with an io_uring cleanup
+   exception. Require exactly one worker failure with the expected ID. *)
+let worker_failure =
+  let rec ids = function
+    | Worker_died i -> [ i ]
+    | Eio.Exn.Multiple errors -> List.concat_map (fun (e, _) -> ids e) errors
+    | _ -> []
   in
-  (* Functon that will allocate some stuff while yielding a lot in hopes we
-     trigger a gc alarm in eio scheduling code *)
-  let rec f' () =
-    try
-      Atomic.set alarm_running true;
-      let random_list =
-        List.init 1000 (fun _ ->
-            Eio.Fiber.yield ();
-            { x = Random.int 100000; y = string_of_int (Random.int 100000) })
-      in
-      let _sorted = List.sort compare random_list in
-      Eio.Fiber.yield ();
-      Atomic.set alarm_running false;
-      (* if we reach here we haven't triggered the gc alarm so let's retry *)
-      f' ()
-    with
-    | Failure _ ->
-        (* If we reach here we HAVE triggered the gc alarm but not in eio
-         scheduling code so retry *)
-        Atomic.set alarm_running false;
-        f' ()
-  in
-  f' ()
+  Alcotest.testable Fmt.exn (fun expected actual ->
+      match (ids expected, ids actual) with
+      | [ i ], [ j ] -> Int.equal i j
+      | _ -> false)
 
 let test_concurrent_map_async_exception () =
-  let f = gc_alarm_bomb in
   Eio_main.run @@ fun env ->
   let conf = conf_or_die env in
-
-  (* Run 3 jobs on 2 domains to ensure that domains restart *)
-  let l = List.init 3 (fun i -> i + 1) in
-  let res = Concurrent.map ~conf ~domain_count:2 f l in
-  match Result_.collect res with
-  | Ok _ -> Alcotest.fail "Expected exception but got Ok"
-  | Error (_, e) when contains ~term:"GC Alarm triggered" (Printexc.to_string e)
-    ->
-      (* Make sure length of res is 3 exceptions, i.e. we actually restarted a
-         domain and kept trying work *)
-      (* assume that the rest of the exceptions are the same :shrug: *)
-      let exns =
-        (* nosemgrep: no-list-filter-map *)
-        List.filter_map
-          (function
-            | Error e -> Some e
-            | Ok _ -> None)
-          res
-      in
-      Alcotest.(check int) "All 3 jobs returned exceptions" 3 (List.length exns)
-  | Error (_, e) ->
-      Alcotest.failf "Unexpected exception: %s" (Printexc.to_string e)
+  (* Three worker deaths on two domains require a restart. *)
+  let inputs = [ 1; 2; 3 ] in
+  let res = Concurrent.map ~conf ~domain_count:2 kill_worker inputs in
+  Alcotest.(check (list (result unit (pair int worker_failure))))
+    "each job reports its own worker failure"
+    (List.map (fun i -> Error (i, Worker_died i)) inputs)
+    res
 
 let test_concurrent_map_zero_domains () =
   Eio_main.run @@ fun env ->
@@ -416,7 +369,8 @@ let test_concurrent_map_chunk_poisoning () =
     (Concurrent.uniform_chunk_size ~domain_count:1 l);
   let res =
     Concurrent.map ~element_cost:`Cheap_uniform ~conf ~domain_count:1
-      gc_alarm_bomb l
+      (fun i -> if i mod 2 = 1 then kill_worker i)
+      l
   in
   Alcotest.(check int)
     "one result per element even when chunks die" n (List.length res);
@@ -428,10 +382,10 @@ let test_concurrent_map_chunk_poisoning () =
       | Ok _ -> Alcotest.failf "element %d unexpectedly succeeded" i
       | Error (x, e) ->
           Alcotest.(check int) "error attributed to its own element" i x;
-          Alcotest.(check bool)
-            (Printf.sprintf "element %d died from the GC alarm" i)
-            true
-            (contains ~term:"GC Alarm triggered" (Printexc.to_string e)))
+          Alcotest.check worker_failure
+            "both elements inherit the second element's failure"
+            (Worker_died (i lor 1))
+            e)
     res
 
 (* The policy for elements that are cheap on average but vary a lot: smaller
