@@ -1,1 +1,0 @@
-Supply Chain: the `~/.netrc` fallback for pip requirements files whose private index credentials are unset `${NAME}` placeholders now also works when the file has non-ASCII text in comments (an accented name, CJK text or an emoji), as long as pip runs in a UTF-8 locale.

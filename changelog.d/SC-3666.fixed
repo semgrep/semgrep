@@ -1,1 +1,0 @@
-Semgrep Supply Chain now uses resolved package versions when classifying pnpm dependencies as direct or transitive. Declaring one version directly no longer marks other, transitive versions of the same package as direct. Packages declared in a pnpm project's optionalDependencies are now reported as direct in every lockfile version.

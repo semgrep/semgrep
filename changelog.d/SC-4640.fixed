@@ -1,1 +1,0 @@
-Fixed false positive Supply Chain findings for sbt projects resolved without a lockfile. Deeply nested entries in `sbt dependencyTree` output were truncated by sbt and parsed as malformed versions such as `2.14.`, `2..` or `.`, which were then matched against advisory ranges. Truncated output is now rejected rather than parsed.

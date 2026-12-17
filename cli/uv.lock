@@ -1940,7 +1940,7 @@ wheels = [
 
 [[package]]
 name = "semgrep"
-version = "1.189.0"
+version = "1.190.0"
 source = { editable = "." }
 dependencies = [
     { name = "attrs" },
