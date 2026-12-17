@@ -373,8 +373,10 @@ and backslash_escape conf start = parse
   | 'r' { (range start (loc lexbuf), Singleton 0x0D) }
   | 't' { (range start (loc lexbuf), Singleton 0x09) }
 
-  | (['0'-'9']+ as n)
-  | "o{" (['0'-'9']+ as n) "}" {
+  (* Up to three octal digits. Other digits are not part of the escape:
+     PCRE reads [\8] as '8' and \08 as NUL followed by '8'. *)
+  | (['0'-'7'] ['0'-'7']? ['0'-'7']? as n)
+  | "o{" (['0'-'7']+ as n) "}" {
       (range start (loc lexbuf), Singleton (int_of_string ("0o" ^ n)))
     }
 
