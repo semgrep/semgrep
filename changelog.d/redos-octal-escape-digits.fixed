@@ -1,0 +1,4 @@
+The `redos` metavariable analyzer no longer fails on regexps where the
+digits 8 or 9 follow an octal escape, such as `/[\8]/` or `/\08/` in
+JavaScript. It used to raise `Failure: int_of_string`, which made Semgrep
+report the whole file as an error and skip it for every rule.

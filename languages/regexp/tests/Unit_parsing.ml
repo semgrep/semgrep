@@ -77,6 +77,15 @@ let tests =
              class swallow the rest of the pattern (here, the unbalanced
              ')' this leaves behind would raise a syntax error). *)
           t "trailing hyphen in character class" (test_syntax {|(x[a-z_-])y|});
+          (* An octal escape only takes the digits 0-7. '8' and '9' used to
+             be passed to int_of_string as octal digits, raising
+             'Failure "int_of_string"'. In a character class, PCRE treats
+             \8 and \9 as the literal characters '8' and '9'. *)
+          t "\\8 in character class" (test_syntax {|[\8]|});
+          t "\\9 in character class" (test_syntax {|[\9]|});
+          t "\\0 followed by 8" (test_syntax {|\08|});
+          t "octal escape followed by 9" (test_syntax {|[\129]|});
+          t "\\o{} with a non-octal digit" (test_syntax {|\o{8}|});
           (* Check regexps kept in files *)
           t "valid files"
             (test_valid_files Dialect.PCRE (Fpath.v "regexp/pcre/parsing"));
