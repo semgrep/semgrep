@@ -1,5 +1,0 @@
-ocaml grammar update (v0.25.0):
-
-- Support open labeled tuple patterns (`..`), parenthesized `for`-loop indices (`for (i) = …`), and `begin%ext end` unit extensions in target parsing.
-- Preserve coercion source/target types, `let module … in` and local exception declarations, quoted `external` primitive names, and manifest type synonyms (`type t = M.t = …`).
-- Reject unescaped reserved keywords in identifier and field positions (e.g. `x.type`).

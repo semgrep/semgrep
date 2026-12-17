@@ -1,1 +1,0 @@
-Eliminate exponential O(2^D) parent class re-expansion during inheritance matching (CODE-9656) and memoize ancestor lookup per canonical path.
