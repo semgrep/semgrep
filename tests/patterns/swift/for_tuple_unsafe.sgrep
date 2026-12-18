@@ -1,0 +1,3 @@
+for unsafe ($A, $B) in $XS {
+    sink($A)
+}
