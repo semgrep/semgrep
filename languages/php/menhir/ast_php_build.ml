@@ -652,7 +652,7 @@ and func_def env f =
     A.f_return_type = Option.map (fun (_, t) -> hint_type env t) f.f_return_type;
     A.f_body = A.Block (lb, List_.fold_right (stmt_and_def env) body [], rb);
     A.f_kind = (A.Function, f.f_tok);
-    A.m_modifiers = [];
+    A.m_modifiers = List.map (modifier env) f.f_modifiers;
     A.l_uses = [];
   }
 
