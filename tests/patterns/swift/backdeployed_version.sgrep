@@ -1,0 +1,4 @@
+@backDeployed(before: macOS 14.2)
+func $F(...) {
+    ...
+}
