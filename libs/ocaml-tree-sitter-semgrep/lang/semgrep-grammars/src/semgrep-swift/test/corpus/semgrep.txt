@@ -613,3 +613,707 @@ consume(repeat(value))
           (value_pack_expansion
             (tuple_expression
               (simple_identifier))))))))
+
+================================================================================
+Ownership keywords as names and operators
+================================================================================
+
+let consume = f; let copy = g
+consume.$M($...ARGS)
+copy.$M(...)
+consume { ... }
+copy { ... }
+consume $X
+copy <... $Y ...>
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (simple_identifier))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (simple_identifier))
+  (call_expression
+    (navigation_expression
+      (simple_identifier)
+      (navigation_suffix
+        (simple_identifier)))
+    (call_suffix
+      (value_arguments
+        (value_argument
+          (semgrep_ellipsis_metavar)))))
+  (call_expression
+    (navigation_expression
+      (simple_identifier)
+      (navigation_suffix
+        (simple_identifier)))
+    (call_suffix
+      (value_arguments
+        (value_argument
+          (fully_open_range)))))
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (lambda_literal
+        (statements
+          (fully_open_range)))))
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (lambda_literal
+        (statements
+          (fully_open_range)))))
+  (consume_expression
+    (simple_identifier))
+  (consume_expression
+    (semgrep_deep_ellipsis
+      (simple_identifier)
+      (custom_operator))))
+
+================================================================================
+Calls with arguments and a trailing closure versus unsafe closure expressions
+================================================================================
+
+unsafe($ARG) { <... $X ...> }
+unsafe { $X }
+for $X in unsafe $F(...) { ... }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (value_arguments
+        (value_argument
+          (simple_identifier)))
+      (lambda_literal
+        (statements
+          (semgrep_deep_ellipsis
+            (simple_identifier)
+            (custom_operator))))))
+  (unsafe_expression
+    (lambda_literal
+      (statements
+        (simple_identifier))))
+  (for_statement
+    (pattern
+      (simple_identifier))
+    (unsafe_expression
+      (call_expression
+        (simple_identifier)
+        (call_suffix
+          (value_arguments
+            (value_argument
+              (fully_open_range))))))
+    (statements
+      (fully_open_range))))
+
+================================================================================
+Deep ellipsis on new line versus multiline less-than comparison
+================================================================================
+
+$F(...)
+<... $Y ...>
+let $A = $X
+  < $Y
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (value_arguments
+        (value_argument
+          (fully_open_range)))))
+  (semgrep_deep_ellipsis
+    (simple_identifier)
+    (custom_operator))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (comparison_expression
+      (simple_identifier)
+      (simple_identifier))))
+
+================================================================================
+SE-0308 postfix #if member chains and standalone implicit-member directives
+================================================================================
+
+#if hasFeature($FEATURE) && _runtime(_ObjC) && _endian(little) && _ptrauth(_arm64e)
+#warning("example")
+let $X = make()
+#if canImport($P.$M, _version: 01.002.3.4)
+  .$MEMBER(..., $...ARGS)
+#elseif canImport($M, _underlyingVersion: #"2.0"#)
+  .$OTHER(<... $Y ...>)
+#endif
+  .finish()
+render(
+  Text("hi")
+  #if os(iOS)
+    .padding()
+  #endif
+)
+#endif
+func $G() {
+  #if $FLAG
+  .$IMPLICIT(...)
+  #endif
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (directive
+    (simple_identifier)
+    (simple_identifier)
+    (simple_identifier)
+    (simple_identifier))
+  (diagnostic)
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (call_expression
+      (navigation_expression
+        (postfix_ifconfig_expression
+          (call_expression
+            (simple_identifier)
+            (call_suffix
+              (value_arguments)))
+          (simple_identifier)
+          (simple_identifier)
+          (compilation_module_version)
+          (postfix_ifconfig_entry
+            (navigation_suffix
+              (simple_identifier))
+            (postfix_ifconfig_tail
+              (call_suffix
+                (value_arguments
+                  (value_argument
+                    (fully_open_range))
+                  (value_argument
+                    (semgrep_ellipsis_metavar))))))
+          (simple_identifier)
+          (raw_string_literal
+            (raw_str_end_part))
+          (postfix_ifconfig_entry
+            (navigation_suffix
+              (simple_identifier))
+            (postfix_ifconfig_tail
+              (call_suffix
+                (value_arguments
+                  (value_argument
+                    (semgrep_deep_ellipsis
+                      (simple_identifier)
+                      (custom_operator))))))))
+        (navigation_suffix
+          (simple_identifier)))
+      (call_suffix
+        (value_arguments))))
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (value_arguments
+        (value_argument
+          (postfix_ifconfig_expression
+            (call_expression
+              (simple_identifier)
+              (call_suffix
+                (value_arguments
+                  (value_argument
+                    (line_string_literal
+                      (line_str_text))))))
+            (simple_identifier)
+            (postfix_ifconfig_entry
+              (navigation_suffix
+                (simple_identifier))
+              (postfix_ifconfig_tail
+                (call_suffix
+                  (value_arguments)))))))))
+  (directive)
+  (function_declaration
+    (simple_identifier)
+    (function_body
+      (statements
+        (directive
+          (simple_identifier))
+        (call_expression
+          (prefix_expression
+            (simple_identifier))
+          (call_suffix
+            (value_arguments
+              (value_argument
+                (fully_open_range)))))
+        (directive)))))
+
+================================================================================
+Compilation module version components may not be split by trivia
+:error
+================================================================================
+
+#if canImport(Foo, _version: 1 /* gap */ .2)
+#endif
+
+--------------------------------------------------------------------------------
+
+================================================================================
+Compiler directives in statement and switch case patterns
+================================================================================
+
+func $F(...) {
+  #if hasAttribute($ATTR)
+  #warning("before switch")
+  switch $X {
+  #warning("before case")
+  #if $FLAG
+  case $Y: $F($...ARGS)
+  #else
+  case $Y: fallback()
+  #endif
+  case 2:
+    #if DEBUG
+    print("a")
+    #else
+    print("b")
+    #endif
+    return 10
+  default: ...
+  }
+  #endif
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (simple_identifier)
+    (parameter
+      (semgrep_ellipsis))
+    (function_body
+      (statements
+        (directive
+          (simple_identifier))
+        (diagnostic)
+        (switch_statement
+          (simple_identifier)
+          (diagnostic)
+          (directive
+            (simple_identifier))
+          (switch_entry
+            (switch_pattern
+              (pattern
+                (simple_identifier)))
+            (statements
+              (call_expression
+                (simple_identifier)
+                (call_suffix
+                  (value_arguments
+                    (value_argument
+                      (semgrep_ellipsis_metavar)))))
+              (directive)))
+          (switch_entry
+            (switch_pattern
+              (pattern
+                (simple_identifier)))
+            (statements
+              (call_expression
+                (simple_identifier)
+                (call_suffix
+                  (value_arguments)))
+              (directive)))
+          (switch_entry
+            (switch_pattern
+              (pattern
+                (integer_literal)))
+            (statements
+              (directive
+                (simple_identifier))
+              (call_expression
+                (simple_identifier)
+                (call_suffix
+                  (value_arguments
+                    (value_argument
+                      (line_string_literal
+                        (line_str_text))))))
+              (directive)
+              (call_expression
+                (simple_identifier)
+                (call_suffix
+                  (value_arguments
+                    (value_argument
+                      (line_string_literal
+                        (line_str_text))))))
+              (directive)
+              (control_transfer_statement
+                (integer_literal))))
+          (switch_entry
+            (default_keyword)
+            (statements
+              (fully_open_range))))
+        (directive)))))
+
+================================================================================
+Compiler diagnostics in type bodies preserve following members
+================================================================================
+
+class $C {
+  #warning("a class member")
+  ...
+}
+enum $E {
+  #sourceLocation(file: "test.swift", line: 10)
+  ...
+}
+protocol $P {
+  #warning("a protocol member")
+  func $F()
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (class_declaration
+    (type_identifier)
+    (class_body
+      (diagnostic)
+      (semgrep_ellipsis)))
+  (class_declaration
+    (type_identifier)
+    (enum_class_body
+      (diagnostic)
+      (semgrep_ellipsis)))
+  (protocol_declaration
+    (type_identifier)
+    (protocol_body
+      (diagnostic)
+      (protocol_function_declaration
+        (simple_identifier)))))
+
+================================================================================
+Conditional attributes stay attached to the declaration pattern
+================================================================================
+
+#if $FLAG
+@$ATTR
+#elseif $FLAG2
+@$ATTR2
+#else
+@available($OS 1, *)
+#endif
+func $F(...) { ... }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (directive
+    (simple_identifier))
+  (function_declaration
+    (modifiers
+      (attribute
+        (user_type
+          (type_identifier)))
+      (directive
+        (simple_identifier))
+      (attribute
+        (user_type
+          (type_identifier)))
+      (directive)
+      (attribute
+        (user_type
+          (type_identifier))
+        (simple_identifier)
+        (integer_literal))
+      (directive))
+    (simple_identifier)
+    (parameter
+      (semgrep_ellipsis))
+    (function_body
+      (statements
+        (fully_open_range)))))
+
+================================================================================
+Newline macro invocation and diagnostic after statement
+================================================================================
+
+func f() {
+    let iso = #isolation
+    #expect(iso != nil)
+    #warning("check")
+    let raw = #"ok"#
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (simple_identifier)
+    (function_body
+      (statements
+        (property_declaration
+          (value_binding_pattern)
+          (pattern
+            (simple_identifier))
+          (macro_invocation
+            (simple_identifier)))
+        (macro_invocation
+          (simple_identifier)
+          (call_suffix
+            (value_arguments
+              (value_argument
+                (infix_expression
+                  (simple_identifier)
+                  (custom_operator)
+                  (nil_literal))))))
+        (diagnostic)
+        (property_declaration
+          (value_binding_pattern)
+          (pattern
+            (simple_identifier))
+          (raw_string_literal
+            (raw_str_end_part)))))))
+
+================================================================================
+Multiline custom operator starting with <
+================================================================================
+
+let x = a
+  <+- b
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (infix_expression
+      (simple_identifier)
+      (custom_operator)
+      (simple_identifier))))
+
+================================================================================
+Macro invocations with compiler-directive prefixes
+================================================================================
+
+func f() {
+    #if_custom(a)
+    #elsewhere(b)
+    #endif_extra()
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (simple_identifier)
+    (function_body
+      (statements
+        (macro_invocation
+          (simple_identifier)
+          (call_suffix
+            (value_arguments
+              (value_argument
+                (simple_identifier)))))
+        (macro_invocation
+          (simple_identifier)
+          (call_suffix
+            (value_arguments
+              (value_argument
+                (simple_identifier)))))
+        (macro_invocation
+          (simple_identifier)
+          (call_suffix
+            (value_arguments)))))))
+
+================================================================================
+Typed throws, InlineArray, availability, discard, and generic macro patterns
+================================================================================
+
+func $F(...) throws(...) -> some ... {
+  do throws(...) {
+    discard $X
+  }
+}
+var $A: [... of $T]
+var $B: any ...
+let $P1 = #Predicate<Foo.Bar> { ... }
+let $P2 = #Predicate<[$T]> { ... }
+if #available(...) { ... }
+if #unavailable(...) { ... }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (simple_identifier)
+    (parameter
+      (semgrep_ellipsis))
+    (throws_clause
+      (semgrep_ellipsis))
+    (opaque_type
+      (semgrep_ellipsis))
+    (function_body
+      (statements
+        (do_statement
+          (throws_clause
+            (semgrep_ellipsis))
+          (statements
+            (discard_statement
+              (semgrep_metavar)))))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (type_annotation
+      (array_type
+        (semgrep_ellipsis)
+        (user_type
+          (type_identifier)))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (type_annotation
+      (existential_type
+        (semgrep_ellipsis))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (macro_invocation
+      (simple_identifier)
+      (type_arguments
+        (user_type
+          (type_identifier)
+          (type_identifier)))
+      (call_suffix
+        (lambda_literal
+          (statements
+            (fully_open_range))))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (macro_invocation
+      (simple_identifier)
+      (type_arguments
+        (array_type
+          (user_type
+            (type_identifier))))
+      (call_suffix
+        (lambda_literal
+          (statements
+            (fully_open_range))))))
+  (if_statement
+    (availability_condition
+      (semgrep_ellipsis))
+    (statements
+      (fully_open_range)))
+  (if_statement
+    (availability_condition
+      (semgrep_ellipsis))
+    (statements
+      (fully_open_range))))
+
+================================================================================
+Conditional accessors, observers, closure attribute params, and raw # interpolation
+================================================================================
+
+struct S {
+  var a: Int {
+    #if DEBUG
+    mutating get { 1 }
+    set { }
+    #endif
+  }
+  var b: Int = 0 {
+    #if DEBUG
+    didSet { print(b) }
+    #endif
+  }
+}
+let c = { @MainActor ($X: Int) in ... }
+let r = #"line is \#(#line)"#
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (class_declaration
+    (type_identifier)
+    (class_body
+      (property_declaration
+        (value_binding_pattern)
+        (pattern
+          (simple_identifier))
+        (type_annotation
+          (user_type
+            (type_identifier)))
+        (computed_property
+          (directive
+            (simple_identifier))
+          (computed_getter
+            (getter_specifier
+              (mutation_modifier))
+            (statements
+              (integer_literal)))
+          (computed_setter
+            (setter_specifier))
+          (directive)))
+      (property_declaration
+        (value_binding_pattern)
+        (pattern
+          (simple_identifier))
+        (type_annotation
+          (user_type
+            (type_identifier)))
+        (integer_literal)
+        (willset_didset_block
+          (directive
+            (simple_identifier))
+          (didset_clause
+            (statements
+              (call_expression
+                (simple_identifier)
+                (call_suffix
+                  (value_arguments
+                    (value_argument
+                      (simple_identifier)))))))
+          (directive)))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (lambda_literal
+      (attribute
+        (user_type
+          (type_identifier)))
+      (lambda_function_type
+        (lambda_function_type_parameters
+          (lambda_parameter
+            (simple_identifier)
+            (user_type
+              (type_identifier)))))
+      (statements
+        (fully_open_range))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (raw_string_literal
+      (raw_str_part)
+      (raw_str_interpolation
+        (raw_str_interpolation_start)
+        (interpolated_expression
+          (special_literal)))
+      (raw_str_end_part))))
+
