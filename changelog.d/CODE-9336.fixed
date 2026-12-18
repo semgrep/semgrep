@@ -1,0 +1,1 @@
+Fix TypeScript parsing for angle-bracket expressions that contain multiple types.
