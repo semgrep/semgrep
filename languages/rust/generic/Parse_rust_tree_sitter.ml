@@ -2966,8 +2966,10 @@ and map_declaration_list env (v1, v2, v3) : G.stmt list G.bracket =
     token env v1
     (* "{" *)
   in
-  (* TODO: Factor so that the attributes are not droped on the floor here *)
-  let stmts = List.concat_map (map_declaration_statement env []) v2 in
+  let stmts =
+    map_statements_list env
+      (List.map (fun x -> `Choice_choice_const_item x) v2)
+  in
   let rbrace =
     token env v3
     (* "}" *)

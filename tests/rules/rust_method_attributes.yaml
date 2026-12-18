@@ -1,0 +1,18 @@
+rules:
+  - id: guarded-function
+    languages: [rust]
+    message: Function has a GraphQL guard
+    severity: INFO
+    pattern: |
+      #[graphql(guard = "AuthenticationGuard::default()")]
+      async fn $NAME(...) -> $RETURN { ... }
+  - id: missing-guard
+    languages: [rust]
+    message: Function is missing a GraphQL guard
+    severity: WARNING
+    patterns:
+      - pattern: |
+          async fn $NAME(...) -> $RETURN { ... }
+      - pattern-not-inside: |
+          #[graphql(guard = "AuthenticationGuard::default()")]
+          async fn $NAME(...) -> $RETURN { ... }
