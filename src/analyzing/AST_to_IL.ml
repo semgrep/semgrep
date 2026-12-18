@@ -1333,6 +1333,10 @@ and map_expr_aux env ?(ret = `Tmp) g_expr : exp =
   | G.DotAccessEllipsis _ ->
       sgrep_construct (G.E g_expr)
   | G.StmtExpr st -> map_stmt_expr env ~g_expr st
+  (* Swift value-preserving expression prefixes (`try`, `unsafe`, `consume`, `copy`). *)
+  | G.OtherExpr ((("Try" | "unsafe" | "consume" | "copy"), _), [ G.E e1orig ])
+    when env.lang =*= Lang.Swift ->
+      map_expr env e1orig
   | G.OtherExpr ((str, tok), xs) ->
       let es =
         xs
@@ -2376,6 +2380,11 @@ and map_stmt_aux env st : stmt list =
   | G.OtherStmtWithStmt (G.OSWS_Block ("Unsafe", tok), [], stmt1) ->
       let todo_stmt = fixme_stmt ToDo (G.TodoK ("unsafe_block", tok)) in
       todo_stmt @ map_stmt env stmt1
+  (* Swift: `do throws(E)` and `for try/await` statement modifiers *)
+  | G.OtherStmtWithStmt
+      (G.OSWS_Block (("DoThrows" | "Try" | "Await"), _), _, stmt1)
+    when env.lang =*= Lang.Swift ->
+      map_stmt env stmt1
   | G.OtherStmt (OS_Async, [ G.S stmt1 ]) ->
       let todo_stmt = fixme_stmt ToDo (G.TodoK ("async", G.fake "async")) in
       todo_stmt @ map_stmt env stmt1

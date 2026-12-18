@@ -336,7 +336,7 @@
     "url": "https://github.com/JoranHonig/tree-sitter-solidity.git"
   },
   "swift": {
-    "commit": "c9c669b4513479e07a0ff44cf14f72351959ac21",
+    "commit": "171fa3bc343233fe07f5e17205aaada33d778825",
     "regen": [
       "swift"
     ],
