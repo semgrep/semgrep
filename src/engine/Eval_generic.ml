@@ -233,6 +233,37 @@ let eval_regexp_matches ?(base_offset = 0) ~file ~regexp:re str =
   let regexp = Pcre2_.compile_exn ~options:[ `ANCHORED ] re in
   Xpattern_match_regexp.regexp_matcher ~base_offset str file regexp
 
+(* Python string indices count Unicode code points, not bytes. Clamp slice
+ * bounds before converting them to OCaml ints, since a bound may be large. *)
+let string_slice ~code s lower upper =
+  let byte_length = String.length s in
+  let next_offset offset =
+    let decoded = String.get_utf_8_uchar s offset in
+    if not (Uchar.utf_decode_is_valid decoded) then raise (NotHandled code);
+    offset + Uchar.utf_decode_length decoded
+  in
+  let rec count offset n =
+    if offset = byte_length then n else count (next_offset offset) (n + 1)
+  in
+  let length = count 0 0 in
+  let length64 = Int64.of_int length in
+  let normalize default = function
+    | None -> default
+    | Some i ->
+        let i = if i < 0L then Int64.add length64 i else i in
+        Int64.to_int (max 0L (min length64 i))
+  in
+  let first = normalize 0 lower in
+  let last = normalize length upper in
+  let rec advance offset n =
+    if n = 0 then offset else advance (next_offset offset) (n - 1)
+  in
+  if last <= first then ""
+  else
+    let start = advance 0 first in
+    let stop = advance start (last - first) in
+    String.sub s start (stop - start)
+
 let rec eval env code =
   match code.G.e with
   | G.L x -> value_of_lit ~code x
@@ -296,6 +327,18 @@ let rec eval env code =
   | G.Call ({ e = G.N (G.Id (("str", _), _)); _ }, (_, [ G.Arg e ], _)) ->
       let v = eval env e in
       String (eval_str env ~code v)
+  | G.SliceAccess (e, (_, (lower, upper, step), _)) -> (
+      let eval_bound = function
+        | None -> None
+        | Some bound -> (
+            match eval env bound with
+            | Int i -> Some i
+            | _ -> raise (NotHandled code))
+      in
+      match (eval env e, eval_bound step) with
+      | String s, (None | Some 1L) ->
+          String (string_slice ~code s (eval_bound lower) (eval_bound upper))
+      | _ -> raise (NotHandled code))
   (* Convert string to date *)
   | G.Call ({ e = G.N (G.Id (("strptime", _), _)); _ }, (_, [ Arg e ], _)) -> (
       let v = eval env e in

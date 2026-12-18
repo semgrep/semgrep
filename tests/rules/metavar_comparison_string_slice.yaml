@@ -1,0 +1,55 @@
+rules:
+  - id: string-slice-suffix
+    languages: [python]
+    message: Names match after removing suffix
+    severity: WARNING
+    patterns:
+      - pattern: compare_names($F, $FUNCASYNC)
+      - metavariable-comparison:
+          metavariable: $F
+          comparison: str($F) == str($FUNCASYNC)[0:-5]
+  - id: string-slice-bounds
+    languages: [python]
+    message: Slice matches expected string
+    severity: WARNING
+    patterns:
+      - pattern: compare_slice($TEXT, $EXPECTED, $START, $STOP)
+      - metavariable-comparison:
+          metavariable: $TEXT
+          comparison: str($TEXT)[$START:$STOP] == str($EXPECTED)
+  - id: string-slice-omitted-start
+    languages: [python]
+    message: Slice matches expected prefix
+    severity: WARNING
+    patterns:
+      - pattern: compare_prefix($TEXT, $EXPECTED)
+      - metavariable-comparison:
+          metavariable: $TEXT
+          comparison: str($TEXT)[:3] == str($EXPECTED)
+  - id: string-slice-omitted-end
+    languages: [python]
+    message: Slice matches expected suffix
+    severity: WARNING
+    patterns:
+      - pattern: compare_suffix($TEXT, $EXPECTED)
+      - metavariable-comparison:
+          metavariable: $TEXT
+          comparison: str($TEXT)[-3:] == str($EXPECTED)
+  - id: string-slice-full
+    languages: [python]
+    message: Slice matches expected string
+    severity: WARNING
+    patterns:
+      - pattern: compare_full($TEXT, $EXPECTED)
+      - metavariable-comparison:
+          metavariable: $TEXT
+          comparison: str($TEXT)[:] == str($EXPECTED)
+  - id: string-slice-step
+    languages: [python]
+    message: Slice matches expected string
+    severity: WARNING
+    patterns:
+      - pattern: compare_step($TEXT, $EXPECTED, $STEP)
+      - metavariable-comparison:
+          metavariable: $TEXT
+          comparison: str($TEXT)[::$STEP] == str($EXPECTED)
