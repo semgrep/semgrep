@@ -1,0 +1,1 @@
+YAML: files and patterns are no longer rejected with `Other syntax error`, or matched as a different value, when a scalar contains certain non-ASCII characters, such as an accented letter at the start of a value or of a key (`name: Émile`).

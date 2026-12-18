@@ -1,0 +1,29 @@
+# Text that is valid YAML must be parsed whatever the bytes of its
+# characters are.
+# MATCH:
+marker: start
+french: Émile
+icelandic: þorn
+turkish: İstanbul
+polish: Łódź
+czech: Šimon
+romanian: Ștefan
+greek: Ωmega
+cyrillic: Привет
+arabic: مرحبا
+hebrew: שלום
+japanese: 日本
+emoji: 🙂
+single_quoted: 'Łódź'
+double_quoted: "Û"
+été: summer
+sequence:
+  - Österreich
+  - [Émile, José]
+flow: { name: Émile, city: Łódź }
+literal: |
+  Émile
+folded: >
+  Łódź
+# MATCH:
+marker: end
