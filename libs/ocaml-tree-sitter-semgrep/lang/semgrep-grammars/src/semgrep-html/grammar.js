@@ -90,5 +90,9 @@ module.exports = grammar(base_grammar, {
     ),
 
     semgrep_metavariable: $ => token(/\$[A-Z_][A-Z_0-9]*/),
+
+    // A '>' in the text of an element is literal text (`<p>a > b</p>`).
+    // The upstream rule excludes it along with '<' and '&'.
+    text: _ => /[^<&\s]([^<&]*[^<&\s])?/,
   }
 });

@@ -101,3 +101,37 @@ foo="true"
         (attribute_name)
         (quoted_attribute_value
           (attribute_value))))
+
+===================================
+Greater-than sign in text
+===================================
+<p>a > b</p>
+<p>> a</p>
+<p>x -> y <b>z</b> > w</p>
+---
+(document
+      (element
+        (start_tag
+          (tag_name))
+        (text)
+        (end_tag
+          (tag_name)))
+      (element
+        (start_tag
+          (tag_name))
+        (text)
+        (end_tag
+          (tag_name)))
+      (element
+        (start_tag
+          (tag_name))
+        (text)
+        (element
+          (start_tag
+            (tag_name))
+          (text)
+          (end_tag
+            (tag_name)))
+        (text)
+        (end_tag
+          (tag_name))))

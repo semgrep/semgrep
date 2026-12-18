@@ -27,7 +27,7 @@ type erroneous_end_tag_name = Token.t
 
 type raw_text = Token.t
 
-type text = Token.t (* pattern [^<>&\s]([^<>&]*[^<>&\s])? *)
+type text = Token.t (* pattern [^<&\s]([^<&]*[^<&\s])? *)
 
 type pat_98d585a = Token.t (* pattern "[^\"]+" *)
 
