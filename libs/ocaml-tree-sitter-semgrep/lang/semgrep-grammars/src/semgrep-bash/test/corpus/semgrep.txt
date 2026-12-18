@@ -692,3 +692,27 @@ echo ... x
       (word))
     argument: (word)
     argument: (word)))
+
+================================================================================
+Herestring after a file redirect
+================================================================================
+
+rev > out <<< hello
+cat <<< hello
+
+---
+
+(program
+  (redirected_statement
+    (command
+      (command_name
+        (word)))
+    (file_redirect
+      (word))
+    (herestring_redirect
+      (word)))
+  (command
+    (command_name
+      (word))
+    (herestring_redirect
+      (word))))

@@ -2504,21 +2504,34 @@ and map_redirect (env : env) (x : CST.redirect) =
 
 and map_redirected_statement (env : env) (x : CST.redirected_statement) =
   (match x with
-  | `Choice_redi_stmt_rep1_choice_file_redi (v1, v2) -> R.Case ("Choice_redi_stmt_rep1_choice_file_redi",
+  | `Choice_redi_stmt_choice_file_redi_rep_choice_file_redi (v1, v2, v3) -> R.Case ("Choice_redi_stmt_choice_file_redi_rep_choice_file_redi",
       let v1 = map_statement_not_pipeline env v1 in
       let v2 =
+        (match v2 with
+        | `File_redi x -> R.Case ("File_redi",
+            map_file_redirect env x
+          )
+        | `Here_redi x -> R.Case ("Here_redi",
+            map_heredoc_redirect env x
+          )
+        )
+      in
+      let v3 =
         R.List (List.map (fun x ->
           (match x with
           | `File_redi x -> R.Case ("File_redi",
               map_file_redirect env x
             )
-          | `Here_redi x -> R.Case ("Here_redi",
+          | `Here_redi_a9657de x -> R.Case ("Here_redi_a9657de",
               map_heredoc_redirect env x
             )
+          | `Here_redi_7d3292d x -> R.Case ("Here_redi_7d3292d",
+              map_herestring_redirect env x
+            )
           )
-        ) v2)
+        ) v3)
       in
-      R.Tuple [v1; v2]
+      R.Tuple [v1; v2; v3]
     )
   | `Choice_if_stmt_here_redi (v1, v2) -> R.Case ("Choice_if_stmt_here_redi",
       let v1 =

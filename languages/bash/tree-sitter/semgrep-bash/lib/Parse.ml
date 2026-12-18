@@ -2699,10 +2699,15 @@ let children_regexps : (string * Run.exp option) list = [
           Token (Name "function_definition");
           Token (Name "subshell");
         |];
-        Repeat1 (
+        Alt [|
+          Token (Name "file_redirect");
+          Token (Name "heredoc_redirect");
+        |];
+        Repeat (
           Alt [|
             Token (Name "file_redirect");
             Token (Name "heredoc_redirect");
+            Token (Name "herestring_redirect");
           |];
         );
       ];
@@ -11219,9 +11224,9 @@ and trans_redirected_statement ((kind, body) : mt) : CST.redirected_statement =
   | Children v ->
       (match v with
       | Alt (0, v) ->
-          `Choice_redi_stmt_rep1_choice_file_redi (
+          `Choice_redi_stmt_choice_file_redi_rep_choice_file_redi (
             (match v with
-            | Seq [v0; v1] ->
+            | Seq [v0; v1; v2] ->
                 (
                   (match v0 with
                   | Alt (0, v) ->
@@ -11295,7 +11300,19 @@ and trans_redirected_statement ((kind, body) : mt) : CST.redirected_statement =
                   | _ -> assert false
                   )
                   ,
-                  Run.repeat1
+                  (match v1 with
+                  | Alt (0, v) ->
+                      `File_redi (
+                        trans_file_redirect (Run.matcher_token v)
+                      )
+                  | Alt (1, v) ->
+                      `Here_redi (
+                        trans_heredoc_redirect (Run.matcher_token v)
+                      )
+                  | _ -> assert false
+                  )
+                  ,
+                  Run.repeat
                     (fun v ->
                       (match v with
                       | Alt (0, v) ->
@@ -11303,13 +11320,17 @@ and trans_redirected_statement ((kind, body) : mt) : CST.redirected_statement =
                             trans_file_redirect (Run.matcher_token v)
                           )
                       | Alt (1, v) ->
-                          `Here_redi (
+                          `Here_redi_a9657de (
                             trans_heredoc_redirect (Run.matcher_token v)
+                          )
+                      | Alt (2, v) ->
+                          `Here_redi_7d3292d (
+                            trans_herestring_redirect (Run.matcher_token v)
                           )
                       | _ -> assert false
                       )
                     )
-                    v1
+                    v2
                 )
             | _ -> assert false
             )

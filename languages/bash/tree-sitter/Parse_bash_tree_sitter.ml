@@ -1362,18 +1362,28 @@ and statement_not_pipeline (env : env) (x : CST.statement_not_pipeline) :
 
 and redirected_statement (env : env) (x : CST.redirected_statement) : pipeline =
   match x with
-  | `Choice_redi_stmt_rep1_choice_file_redi (v1, v2) ->
+  | `Choice_redi_stmt_choice_file_redi_rep_choice_file_redi (v1, v2, v3) ->
       (* Arguments may follow a file redirect e.g. 'echo a > /tmp/foo b'. *)
+      let add_file_redirect pip x =
+        let redirect, args = file_redirect env x in
+        AST_bash_builder.add_redirects_to_last_command_of_pipeline ~args pip
+          [ redirect ]
+      in
+      let pip = pipeline_of_tmp_stmt (statement_not_pipeline env v1) in
+      let pip =
+        match v2 with
+        | `File_redi x -> add_file_redirect pip x
+        | `Here_redi x -> heredoc_redirect env pip x
+      in
       List.fold_left
         (fun pip x ->
           match x with
-          | `File_redi x ->
-              let redirect, args = file_redirect env x in
-              AST_bash_builder.add_redirects_to_last_command_of_pipeline ~args
-                pip [ redirect ]
-          | `Here_redi x -> heredoc_redirect env pip x)
-        (pipeline_of_tmp_stmt (statement_not_pipeline env v1))
-        v2
+          | `File_redi x -> add_file_redirect pip x
+          | `Here_redi_a9657de x -> heredoc_redirect env pip x
+          | `Here_redi_7d3292d x ->
+              AST_bash_builder.add_redirects_to_last_command_of_pipeline pip
+                [ Read_herestring (herestring_redirect env x) ])
+        pip v3
   | `Choice_if_stmt_here_redi (v1, v2) ->
       let command =
         match v1 with

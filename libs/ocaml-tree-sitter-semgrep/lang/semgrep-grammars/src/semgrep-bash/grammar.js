@@ -84,6 +84,9 @@ module.exports = grammar(base_grammar, {
     // pipelines from the body. List _statement's members (minus pipeline)
     // rather than use _statement_not_pipeline: its prec(1) breaks e.g.
     // `done 3<<<"$X"`.
+    // Upstream accepts a herestring before a file redirect only. Accept it
+    // after one too, as in `cmd > out <<< "$X"`. A herestring that comes
+    // first still belongs to the command, as upstream has it.
     redirected_statement: $ => prec.dynamic(-1, prec.right(-1, choice(
       seq(
         field('body', choice(
@@ -93,7 +96,12 @@ module.exports = grammar(base_grammar, {
           $.while_statement, $.if_statement, $.case_statement, $.list,
           $.compound_statement, $.function_definition, $.subshell,
         )),
-        field('redirect', repeat1(choice($.file_redirect, $.heredoc_redirect))),
+        field('redirect', seq(
+          choice($.file_redirect, $.heredoc_redirect),
+          repeat(choice(
+            $.file_redirect, $.heredoc_redirect, $.herestring_redirect,
+          )),
+        )),
       ),
       seq(
         field('body', choice($.if_statement, $.while_statement)),

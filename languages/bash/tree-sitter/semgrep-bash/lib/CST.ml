@@ -1129,10 +1129,15 @@ and redirect = [
 ]
 
 and redirected_statement = [
-    `Choice_redi_stmt_rep1_choice_file_redi of (
+    `Choice_redi_stmt_choice_file_redi_rep_choice_file_redi of (
         statement_not_pipeline
       * [ `File_redi of file_redirect | `Here_redi of heredoc_redirect ]
-          list (* one or more *)
+      * [
+            `File_redi of file_redirect
+          | `Here_redi_a9657de of heredoc_redirect
+          | `Here_redi_7d3292d of herestring_redirect
+        ]
+          list (* zero or more *)
     )
   | `Choice_if_stmt_here_redi of (
         [ `If_stmt of if_statement | `While_stmt of while_statement ]
