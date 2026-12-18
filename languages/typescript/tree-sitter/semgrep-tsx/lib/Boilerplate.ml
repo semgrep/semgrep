@@ -51,7 +51,7 @@ let map_template_chars (env : env) (tok : CST.template_chars) =
   (* template_chars *) token env tok
 
 let map_unescaped_double_jsx_string_fragment (env : env) (tok : CST.unescaped_double_jsx_string_fragment) =
-  (* pattern "([^\"&]|&[^#A-Za-z])+" *) token env tok
+  (* pattern "([^\"&]|&[^#A-Za-z\"])+" *) token env tok
 
 let map_function_signature_automatic_semicolon (env : env) (tok : CST.function_signature_automatic_semicolon) =
   (* function_signature_automatic_semicolon *) token env tok
@@ -152,7 +152,7 @@ let map_anon_choice_PLUSPLUS_e498e28 (env : env) (x : CST.anon_choice_PLUSPLUS_e
   )
 
 let map_unescaped_single_jsx_string_fragment (env : env) (tok : CST.unescaped_single_jsx_string_fragment) =
-  (* pattern "([^'&]|&[^#A-Za-z])+" *) token env tok
+  (* pattern "([^'&]|&[^#A-Za-z'])+" *) token env tok
 
 let map_reserved_identifier (env : env) (x : CST.reserved_identifier) =
   (match x with
@@ -330,10 +330,13 @@ let map_jsx_string (env : env) (x : CST.jsx_string) =
         R.List (List.map (fun x ->
           (match x with
           | `Unes_double_jsx_str_frag tok -> R.Case ("Unes_double_jsx_str_frag",
-              (* pattern "([^\"&]|&[^#A-Za-z])+" *) token env tok
+              (* pattern "([^\"&]|&[^#A-Za-z\"])+" *) token env tok
             )
           | `Html_char_ref tok -> R.Case ("Html_char_ref",
               (* pattern &(#([xX][0-9a-fA-F]{1,6}|[0-9]{1,7})|[A-Za-z]{1,30}); *) token env tok
+            )
+          | `AMP tok -> R.Case ("AMP",
+              (* "&" *) token env tok
             )
           )
         ) v2)
@@ -347,10 +350,13 @@ let map_jsx_string (env : env) (x : CST.jsx_string) =
         R.List (List.map (fun x ->
           (match x with
           | `Unes_single_jsx_str_frag tok -> R.Case ("Unes_single_jsx_str_frag",
-              (* pattern "([^'&]|&[^#A-Za-z])+" *) token env tok
+              (* pattern "([^'&]|&[^#A-Za-z'])+" *) token env tok
             )
           | `Html_char_ref tok -> R.Case ("Html_char_ref",
               (* pattern &(#([xX][0-9a-fA-F]{1,6}|[0-9]{1,7})|[A-Za-z]{1,30}); *) token env tok
+            )
+          | `AMP tok -> R.Case ("AMP",
+              (* "&" *) token env tok
             )
           )
         ) v2)

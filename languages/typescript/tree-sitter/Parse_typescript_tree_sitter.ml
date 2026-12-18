@@ -197,10 +197,11 @@ let jsx_string (env : env) (x : CST.jsx_string) =
           (fun x ->
             match x with
             | `Unes_double_jsx_str_frag tok ->
-                (* pattern "([^\"&]|&[^#A-Za-z])+" *) str env tok
+                (* pattern "([^\"&]|&[^#A-Za-z\"])+" *) str env tok
             | `Html_char_ref tok ->
                 (* pattern &(#([xX][0-9a-fA-F]{1,6}|[0-9]{1,7})|[A-Za-z]{1,30}); *)
-                str env tok)
+                str env tok
+            | `AMP tok -> (* "&" *) str env tok)
           v2
       in
       let v3 = (* "\"" *) token env v3 in
@@ -214,10 +215,11 @@ let jsx_string (env : env) (x : CST.jsx_string) =
           (fun x ->
             match x with
             | `Unes_single_jsx_str_frag tok ->
-                (* pattern "([^'&]|&[^#A-Za-z])+" *) str env tok
+                (* pattern "([^'&]|&[^#A-Za-z'])+" *) str env tok
             | `Html_char_ref tok ->
                 (* pattern &(#([xX][0-9a-fA-F]{1,6}|[0-9]{1,7})|[A-Za-z]{1,30}); *)
-                str env tok)
+                str env tok
+            | `AMP tok -> (* "&" *) str env tok)
           v2
       in
       let v3 = (* "'" *) token env v3 in

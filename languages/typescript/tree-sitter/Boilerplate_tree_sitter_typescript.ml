@@ -260,13 +260,14 @@ let map_jsx_string (env : env) (x : CST.jsx_string) =
                    | `Unes_double_jsx_str_frag tok ->
                        R.Case
                          ( "Unes_double_jsx_str_frag",
-                           (* pattern "([^\"&]|&[^#A-Za-z])+" *) token env tok
+                           (* pattern "([^\"&]|&[^#A-Za-z\"])+" *) token env tok
                          )
                    | `Html_char_ref tok ->
                        R.Case
                          ( "Html_char_ref",
                            (* pattern &(#([xX][0-9a-fA-F]{1,6}|[0-9]{1,7})|[A-Za-z]{1,30}); *)
-                           token env tok ))
+                           token env tok )
+                   | `AMP tok -> R.Case ("AMP", (* "&" *) token env tok))
                  v2)
           in
           let v3 = (* "\"" *) token env v3 in
@@ -283,12 +284,14 @@ let map_jsx_string (env : env) (x : CST.jsx_string) =
                    | `Unes_single_jsx_str_frag tok ->
                        R.Case
                          ( "Unes_single_jsx_str_frag",
-                           (* pattern "([^'&]|&[^#A-Za-z])+" *) token env tok )
+                           (* pattern "([^'&]|&[^#A-Za-z'])+" *) token env tok
+                         )
                    | `Html_char_ref tok ->
                        R.Case
                          ( "Html_char_ref",
                            (* pattern &(#([xX][0-9a-fA-F]{1,6}|[0-9]{1,7})|[A-Za-z]{1,30}); *)
-                           token env tok ))
+                           token env tok )
+                   | `AMP tok -> R.Case ("AMP", (* "&" *) token env tok))
                  v2)
           in
           let v3 = (* "'" *) token env v3 in

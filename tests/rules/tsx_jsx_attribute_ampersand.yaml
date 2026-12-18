@@ -1,0 +1,10 @@
+rules:
+  - id: tsx-jsx-attribute-ampersand
+    languages:
+      - ts
+    pattern-either:
+      - pattern: <a title="AT&T" />
+      - pattern: <a href="/search?a=1&b=2" />
+      - pattern: <a title='a &' />
+    message: Matched JSX attribute
+    severity: WARNING

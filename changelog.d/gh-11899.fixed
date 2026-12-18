@@ -1,0 +1,1 @@
+TSX: a quoted JSX attribute value that contains a bare `&`, such as `title="AT&T"` or `href="/search?a=1&b=2"`, no longer causes a partial parsing error.
