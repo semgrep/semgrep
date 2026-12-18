@@ -1,0 +1,6 @@
+switch $N {
+case 1: handle($...ARGS)
+case 2:
+    ...
+    done()
+}
