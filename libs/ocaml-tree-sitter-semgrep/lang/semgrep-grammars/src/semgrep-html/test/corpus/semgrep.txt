@@ -101,3 +101,47 @@ foo="true"
         (attribute_name)
         (quoted_attribute_value
           (attribute_value))))
+
+===================================
+Ampersand in text
+===================================
+<p>salt & pepper</p>
+<p>a &amp; b &#38; c</p>
+<p>x && y <b>&</b> z &</p>
+---
+(document
+      (element
+        (start_tag
+          (tag_name))
+        (text)
+        (text)
+        (text)
+        (end_tag
+          (tag_name)))
+      (element
+        (start_tag
+          (tag_name))
+        (text)
+        (entity)
+        (text)
+        (entity)
+        (text)
+        (end_tag
+          (tag_name)))
+      (element
+        (start_tag
+          (tag_name))
+        (text)
+        (text)
+        (text)
+        (text)
+        (element
+          (start_tag
+            (tag_name))
+          (text)
+          (end_tag
+            (tag_name)))
+        (text)
+        (text)
+        (end_tag
+          (tag_name))))
