@@ -620,6 +620,7 @@ class OutputHandler:
         self.is_ci_invocation = is_ci_invocation
 
         final_error = None
+        failing_on_findings = False
         any_findings_not_ignored = any(
             self.disable_nosem or not rm.match.extra.is_ignored
             for rm in self.rule_matches
@@ -631,6 +632,7 @@ class OutputHandler:
             # This exception won't be visible to the user, we're just
             # using this to return a specific error code
             final_error = SemgrepError("", code=FINDINGS_EXIT_CODE)
+            failing_on_findings = True
         elif self.semgrep_structured_errors:
             # Assumption: only the semgrep core errors pertain to files; if there are other
             # errors, they didn't affect the whether files were analyzed, but were a different
@@ -801,6 +803,14 @@ class OutputHandler:
             )
             console.print(Title("Scan Summary"))
             logger.info(output_text)
+
+        if failing_on_findings:
+            # State the cause of the nonzero exit status at the end of the
+            # output, so it can be found in a long CI log.
+            logger.info(
+                "Failing because there were some findings and semgrep was invoked with --error."
+            )
+            logger.info('See the "Code Finding(s)" section of the output.')
 
         self._final_raise(final_error)
 
