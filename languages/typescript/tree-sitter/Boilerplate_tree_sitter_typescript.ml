@@ -202,6 +202,11 @@ let map_unescaped_single_string_fragment (env : env)
     (tok : CST.unescaped_single_string_fragment) =
   (* pattern "[^'\\\\]+" *) token env tok
 
+let map_anon_choice_as_815919f (env : env) (x : CST.anon_choice_as_815919f) =
+  match x with
+  | `As tok -> R.Case ("As", (* "as" *) token env tok)
+  | `Satiss tok -> R.Case ("Satiss", (* "satisfies" *) token env tok)
+
 let map_identifier (env : env) (tok : CST.identifier) =
   (* identifier *) token env tok
 
@@ -3692,10 +3697,36 @@ and map_variable_declaration (env : env)
 
 and map_variable_declarator (env : env) (x : CST.variable_declarator) =
   match x with
-  | `Choice_id_opt_type_anno_opt_init (v1, v2, v3) ->
+  | `Choice_choice_id_opt_type_anno_opt_init x ->
       R.Case
-        ( "Choice_id_opt_type_anno_opt_init",
-          let v1 = map_anon_choice_type_id_940079a env v1 in
+        ( "Choice_choice_id_opt_type_anno_opt_init",
+          match x with
+          | `Choice_id_opt_type_anno_opt_init (v1, v2, v3) ->
+              R.Case
+                ( "Choice_id_opt_type_anno_opt_init",
+                  let v1 = map_anon_choice_type_id_940079a env v1 in
+                  let v2 =
+                    match v2 with
+                    | Some x -> R.Option (Some (map_type_annotation env x))
+                    | None -> R.Option None
+                  in
+                  let v3 =
+                    match v3 with
+                    | Some x -> R.Option (Some (map_initializer_ env x))
+                    | None -> R.Option None
+                  in
+                  R.Tuple [ v1; v2; v3 ] )
+          | `Id_BANG_type_anno (v1, v2, v3) ->
+              R.Case
+                ( "Id_BANG_type_anno",
+                  let v1 = (* identifier *) token env v1 in
+                  let v2 = (* "!" *) token env v2 in
+                  let v3 = map_type_annotation env v3 in
+                  R.Tuple [ v1; v2; v3 ] ) )
+  | `Choice_as_opt_type_anno_opt_init (v1, v2, v3) ->
+      R.Case
+        ( "Choice_as_opt_type_anno_opt_init",
+          let v1 = map_anon_choice_as_815919f env v1 in
           let v2 =
             match v2 with
             | Some x -> R.Option (Some (map_type_annotation env x))
@@ -3707,10 +3738,10 @@ and map_variable_declarator (env : env) (x : CST.variable_declarator) =
             | None -> R.Option None
           in
           R.Tuple [ v1; v2; v3 ] )
-  | `Id_BANG_type_anno (v1, v2, v3) ->
+  | `Choice_as_BANG_type_anno (v1, v2, v3) ->
       R.Case
-        ( "Id_BANG_type_anno",
-          let v1 = (* identifier *) token env v1 in
+        ( "Choice_as_BANG_type_anno",
+          let v1 = map_anon_choice_as_815919f env v1 in
           let v2 = (* "!" *) token env v2 in
           let v3 = map_type_annotation env v3 in
           R.Tuple [ v1; v2; v3 ] )

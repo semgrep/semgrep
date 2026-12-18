@@ -3504,10 +3504,29 @@ let children_regexps : (string * Run.exp option) list = [
   "variable_declarator",
   Some (
     Alt [|
+      Alt [|
+        Seq [
+          Alt [|
+            Token (Name "identifier");
+            Token (Name "destructuring_pattern");
+          |];
+          Opt (
+            Token (Name "type_annotation");
+          );
+          Opt (
+            Token (Name "initializer");
+          );
+        ];
+        Seq [
+          Token (Name "identifier");
+          Token (Literal "!");
+          Token (Name "type_annotation");
+        ];
+      |];
       Seq [
         Alt [|
-          Token (Name "identifier");
-          Token (Name "destructuring_pattern");
+          Token (Literal "as");
+          Token (Literal "satisfies");
         |];
         Opt (
           Token (Name "type_annotation");
@@ -3517,7 +3536,10 @@ let children_regexps : (string * Run.exp option) list = [
         );
       ];
       Seq [
-        Token (Name "identifier");
+        Alt [|
+          Token (Literal "as");
+          Token (Literal "satisfies");
+        |];
         Token (Literal "!");
         Token (Name "type_annotation");
       ];
@@ -12434,18 +12456,64 @@ and trans_variable_declarator ((kind, body) : mt) : CST.variable_declarator =
   | Children v ->
       (match v with
       | Alt (0, v) ->
-          `Choice_id_opt_type_anno_opt_init (
+          `Choice_choice_id_opt_type_anno_opt_init (
+            (match v with
+            | Alt (0, v) ->
+                `Choice_id_opt_type_anno_opt_init (
+                  (match v with
+                  | Seq [v0; v1; v2] ->
+                      (
+                        (match v0 with
+                        | Alt (0, v) ->
+                            `Id (
+                              trans_identifier (Run.matcher_token v)
+                            )
+                        | Alt (1, v) ->
+                            `Dest_pat (
+                              trans_destructuring_pattern (Run.matcher_token v)
+                            )
+                        | _ -> assert false
+                        )
+                        ,
+                        Run.opt
+                          (fun v -> trans_type_annotation (Run.matcher_token v))
+                          v1
+                        ,
+                        Run.opt
+                          (fun v -> trans_initializer_ (Run.matcher_token v))
+                          v2
+                      )
+                  | _ -> assert false
+                  )
+                )
+            | Alt (1, v) ->
+                `Id_BANG_type_anno (
+                  (match v with
+                  | Seq [v0; v1; v2] ->
+                      (
+                        trans_identifier (Run.matcher_token v0),
+                        Run.trans_token (Run.matcher_token v1),
+                        trans_type_annotation (Run.matcher_token v2)
+                      )
+                  | _ -> assert false
+                  )
+                )
+            | _ -> assert false
+            )
+          )
+      | Alt (1, v) ->
+          `Choice_as_opt_type_anno_opt_init (
             (match v with
             | Seq [v0; v1; v2] ->
                 (
                   (match v0 with
                   | Alt (0, v) ->
-                      `Id (
-                        trans_identifier (Run.matcher_token v)
+                      `As (
+                        Run.trans_token (Run.matcher_token v)
                       )
                   | Alt (1, v) ->
-                      `Dest_pat (
-                        trans_destructuring_pattern (Run.matcher_token v)
+                      `Satiss (
+                        Run.trans_token (Run.matcher_token v)
                       )
                   | _ -> assert false
                   )
@@ -12461,12 +12529,23 @@ and trans_variable_declarator ((kind, body) : mt) : CST.variable_declarator =
             | _ -> assert false
             )
           )
-      | Alt (1, v) ->
-          `Id_BANG_type_anno (
+      | Alt (2, v) ->
+          `Choice_as_BANG_type_anno (
             (match v with
             | Seq [v0; v1; v2] ->
                 (
-                  trans_identifier (Run.matcher_token v0),
+                  (match v0 with
+                  | Alt (0, v) ->
+                      `As (
+                        Run.trans_token (Run.matcher_token v)
+                      )
+                  | Alt (1, v) ->
+                      `Satiss (
+                        Run.trans_token (Run.matcher_token v)
+                      )
+                  | _ -> assert false
+                  )
+                  ,
                   Run.trans_token (Run.matcher_token v1),
                   trans_type_annotation (Run.matcher_token v2)
                 )

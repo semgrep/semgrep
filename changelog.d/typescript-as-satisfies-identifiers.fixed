@@ -1,0 +1,1 @@
+TypeScript files using `as` or `satisfies` as variable names now parse fully instead of reporting PartialParsing errors. Previously a variable named `as` or `satisfies` could make the parser drop the following code, so rules silently missed matches.

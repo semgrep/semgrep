@@ -8,27 +8,28 @@
 open! Sexplib.Conv
 open Tree_sitter_run
 
-type automatic_semicolon = Token.t
-
-type jsx_identifier =
-  Token.t (* pattern [a-zA-Z_$][a-zA-Z\d_$]*-[a-zA-Z\d_$\-]* *)
-
-type semgrep_metavariable = Token.t (* pattern \$[A-Z_][A-Z_0-9]* *)
-
-type escape_sequence = Token.t
+type semgrep_metavar_ellipsis =
+  Token.t (* pattern \$\.\.\.[A-Z_][A-Z_0-9]* *)
 
 type anon_choice_DOT_d88d0af = [
     `DOT of Token.t (* "." *)
   | `QMARKDOT of Token.t (* "?." *)
 ]
 
-type anon_choice_using_33bdb0e = [
-    `Using of Token.t (* "using" *)
-  | `Await_using of (Token.t (* "await" *) * Token.t (* "using" *))
+type jsx_text = Token.t
+
+type anon_choice_type_2b11f6b = [
+    `Type of Token.t (* "type" *)
+  | `Typeof of Token.t (* "typeof" *)
 ]
 
-type semgrep_metavar_ellipsis =
-  Token.t (* pattern \$\.\.\.[A-Z_][A-Z_0-9]* *)
+type accessibility_modifier = [
+    `Public of Token.t (* "public" *)
+  | `Priv of Token.t (* "private" *)
+  | `Prot of Token.t (* "protected" *)
+]
+
+type semgrep_metavariable = Token.t (* pattern \$[A-Z_][A-Z_0-9]* *)
 
 type predefined_type = [
     `Any of Token.t (* "any" *)
@@ -43,56 +44,21 @@ type predefined_type = [
   | `Obj of Token.t (* "object" *)
 ]
 
-type anon_choice_let_ca16eb3 = [
-    `Let of Token.t (* "let" *)
-  | `Const of Token.t (* "const" *)
-]
-
-type accessibility_modifier = [
-    `Public of Token.t (* "public" *)
-  | `Priv of Token.t (* "private" *)
-  | `Prot of Token.t (* "protected" *)
-]
-
-type private_property_identifier = Token.t
-
 type anon_choice_DASH_81d4819 = [
     `DASH of Token.t (* "-" *)
   | `PLUS of Token.t (* "+" *)
 ]
 
-type unescaped_single_string_fragment =
-  Token.t (* pattern "[^'\\\\\\r\\n]+" *)
-
-type meta_property = [
-    `New_DOT_target of (
-        Token.t (* "new" *) * Token.t (* "." *) * Token.t (* "target" *)
-    )
-  | `Import_DOT_meta of (
-        Token.t (* "import" *) * Token.t (* "." *) * Token.t (* "meta" *)
-    )
+type anon_choice_using_33bdb0e = [
+    `Using of Token.t (* "using" *)
+  | `Await_using of (Token.t (* "await" *) * Token.t (* "using" *))
 ]
 
-type template_chars = Token.t
+type unescaped_single_jsx_string_fragment =
+  Token.t (* pattern "([^'&]|&[^#A-Za-z])+" *)
 
-type anon_choice_type_2b11f6b = [
-    `Type of Token.t (* "type" *)
-  | `Typeof of Token.t (* "typeof" *)
-]
-
-type import = Token.t
-
-type jsx_text = Token.t
-
-type anon_choice_get_8fb02de = [
-    `Get of Token.t (* "get" *)
-  | `Set of Token.t (* "set" *)
-  | `STAR of Token.t (* "*" *)
-]
-
-type hash_bang_line = Token.t (* pattern #!.* *)
-
-type regex_pattern = Token.t
+type html_character_reference =
+  Token.t (* pattern &(#([xX][0-9a-fA-F]{1,6}|[0-9]{1,7})|[A-Za-z]{1,30}); *)
 
 type reserved_identifier = [
     `Choice_decl of [
@@ -126,39 +92,85 @@ type reserved_identifier = [
   | `Using of Token.t (* "using" *)
 ]
 
-type number = Token.t
+type escape_sequence = Token.t
+
+type anon_choice_let_ca16eb3 = [
+    `Let of Token.t (* "let" *)
+  | `Const of Token.t (* "const" *)
+]
+
+type jsx_identifier =
+  Token.t (* pattern [a-zA-Z_$][a-zA-Z\d_$]*-[a-zA-Z\d_$\-]* *)
+
+type automatic_semicolon = Token.t
+
+type imm_tok_prec_p1_slash = Token.t (* "/" *)
+
+type anon_choice_as_815919f = [
+    `As of Token.t (* "as" *)
+  | `Satiss of Token.t (* "satisfies" *)
+]
+
+type identifier = Token.t
+
+type ternary_qmark = Token.t
+
+type meta_property = [
+    `New_DOT_target of (
+        Token.t (* "new" *) * Token.t (* "." *) * Token.t (* "target" *)
+    )
+  | `Import_DOT_meta of (
+        Token.t (* "import" *) * Token.t (* "." *) * Token.t (* "meta" *)
+    )
+]
+
+type function_signature_automatic_semicolon = Token.t
 
 type regex_flags = Token.t (* pattern [a-z]+ *)
+
+type regex_pattern = Token.t
+
+type private_property_identifier = Token.t
 
 type anon_choice_PLUSPLUS_e498e28 = [
     `PLUSPLUS of Token.t (* "++" *)
   | `DASHDASH of Token.t (* "--" *)
 ]
 
-type unescaped_double_jsx_string_fragment =
-  Token.t (* pattern "([^\"&]|&[^#A-Za-z])+" *)
-
-type function_signature_automatic_semicolon = Token.t
-
-type identifier = Token.t
-
-type unescaped_single_jsx_string_fragment =
-  Token.t (* pattern "([^'&]|&[^#A-Za-z])+" *)
-
 type unescaped_double_string_fragment =
   Token.t (* pattern "[^\"\\\\\\r\\n]+" *)
 
-type imm_tok_prec_p1_slash = Token.t (* "/" *)
+type import = Token.t
 
-type html_character_reference =
-  Token.t (* pattern &(#([xX][0-9a-fA-F]{1,6}|[0-9]{1,7})|[A-Za-z]{1,30}); *)
+type unescaped_single_string_fragment =
+  Token.t (* pattern "[^'\\\\\\r\\n]+" *)
 
-type ternary_qmark = Token.t
+type unescaped_double_jsx_string_fragment =
+  Token.t (* pattern "([^\"&]|&[^#A-Za-z])+" *)
+
+type number = Token.t
+
+type anon_choice_get_8fb02de = [
+    `Get of Token.t (* "get" *)
+  | `Set of Token.t (* "set" *)
+  | `STAR of Token.t (* "*" *)
+]
+
+type hash_bang_line = Token.t (* pattern #!.* *)
+
+type template_chars = Token.t
 
 type semicolon = [
     `Auto_semi of automatic_semicolon (*tok*)
   | `SEMI of Token.t (* ";" *)
 ]
+
+type regex = (
+    Token.t (* "/" *)
+  * regex_pattern (*tok*)
+  * imm_tok_prec_p1_slash (*tok*)
+  * regex_flags (*tok*) option
+)
 
 type string_ = [
     `DQUOT_rep_choice_unes_double_str_frag_DQUOT of (
@@ -180,13 +192,6 @@ type string_ = [
       * Token.t (* "'" *)
     )
 ]
-
-type regex = (
-    Token.t (* "/" *)
-  * regex_pattern (*tok*)
-  * imm_tok_prec_p1_slash (*tok*)
-  * regex_flags (*tok*) option
-)
 
 type jsx_string = [
     `DQUOT_rep_choice_unes_double_jsx_str_frag_DQUOT of (
@@ -218,9 +223,15 @@ type anon_choice_COMMA_5194cb4 = [
   | `Choice_auto_semi of semicolon
 ]
 
-type namespace_import = (
-    Token.t (* "*" *) * Token.t (* "as" *) * identifier (*tok*)
-)
+type jsx_identifier_ = [
+    `Jsx_id of jsx_identifier (*tok*)
+  | `Id of identifier (*tok*)
+]
+
+type anon_choice_type_id_5016c5a = [
+    `Id of identifier (*tok*)
+  | `Choice_choice_decl of reserved_identifier
+]
 
 type anon_choice_type_id_b8f8ced = [
     `Id of identifier (*tok*)
@@ -231,6 +242,11 @@ and decorator_member_expression = (
     anon_choice_type_id_b8f8ced * Token.t (* "." *) * identifier (*tok*)
 )
 
+type anon_choice_rese_id_dd0c604 = [
+    `Choice_choice_decl of reserved_identifier
+  | `Id of identifier (*tok*)
+]
+
 type anon_choice_type_id_42c0412 = [
     `Id of identifier (*tok*)
   | `Nested_id of nested_identifier
@@ -240,24 +256,28 @@ and nested_identifier = (
     anon_choice_type_id_42c0412 * Token.t (* "." *) * identifier (*tok*)
 )
 
+type namespace_import = (
+    Token.t (* "*" *) * Token.t (* "as" *) * identifier (*tok*)
+)
+
 type continue_statement = (
     Token.t (* "continue" *)
   * identifier (*tok*) option
   * semicolon
 )
 
+type import_identifier = [
+    `Id of identifier (*tok*)
+  | `Type of Token.t (* "type" *)
+]
+
 type anon_choice_priv_prop_id_89abb74 = [
     `Priv_prop_id of private_property_identifier (*tok*)
   | `Id of identifier (*tok*)
 ]
 
-type anon_choice_type_id_5016c5a = [
-    `Id of identifier (*tok*)
-  | `Choice_choice_decl of reserved_identifier
-]
-
-type jsx_identifier_ = [
-    `Jsx_id of jsx_identifier (*tok*)
+type identifier_ = [
+    `Unde of Token.t (* "undefined" *)
   | `Id of identifier (*tok*)
 ]
 
@@ -267,30 +287,10 @@ type break_statement = (
   * semicolon
 )
 
-type identifier_ = [
-    `Unde of Token.t (* "undefined" *)
-  | `Id of identifier (*tok*)
-]
-
-type anon_choice_rese_id_dd0c604 = [
-    `Choice_choice_decl of reserved_identifier
-  | `Id of identifier (*tok*)
-]
-
-type import_identifier = [
-    `Id of identifier (*tok*)
-  | `Type of Token.t (* "type" *)
-]
-
-type literal_type = [
-    `Num_ of (anon_choice_DASH_81d4819 * number (*tok*))
-  | `Num of number (*tok*)
-  | `Str of string_
-  | `True of Token.t (* "true" *)
-  | `False of Token.t (* "false" *)
-  | `Null of Token.t (* "null" *)
-  | `Unde of Token.t (* "undefined" *)
-]
+type import_require_clause = (
+    identifier (*tok*) * Token.t (* "=" *) * Token.t (* "require" *)
+  * Token.t (* "(" *) * string_ * Token.t (* ")" *)
+)
 
 type from_clause = (
     Token.t (* "from" *)
@@ -303,17 +303,26 @@ type module_export_name = [
   | `Defa of Token.t (* "default" *)
 ]
 
-type import_require_clause = (
-    identifier (*tok*) * Token.t (* "=" *) * Token.t (* "require" *)
-  * Token.t (* "(" *) * string_ * Token.t (* ")" *)
+type literal_type = [
+    `Num_ of (anon_choice_DASH_81d4819 * number (*tok*))
+  | `Num of number (*tok*)
+  | `Str of string_
+  | `True of Token.t (* "true" *)
+  | `False of Token.t (* "false" *)
+  | `Null of Token.t (* "null" *)
+  | `Unde of Token.t (* "undefined" *)
+]
+
+type jsx_namespace_name = (
+    jsx_identifier_ * Token.t (* ":" *) * jsx_identifier_
 )
 
 type nested_type_identifier = (
     anon_choice_type_id_42c0412 * Token.t (* "." *) * identifier (*tok*)
 )
 
-type jsx_namespace_name = (
-    jsx_identifier_ * Token.t (* ":" *) * jsx_identifier_
+type namespace_export = (
+    Token.t (* "*" *) * Token.t (* "as" *) * module_export_name
 )
 
 type import_specifier = [
@@ -333,10 +342,6 @@ type import_specifier = [
     )
   | `Semg_ellips of Token.t (* "..." *)
 ]
-
-type namespace_export = (
-    Token.t (* "*" *) * Token.t (* "as" *) * module_export_name
-)
 
 type export_specifier = (
     anon_choice_type_2b11f6b option
@@ -1698,13 +1703,23 @@ and variable_declaration = (
 )
 
 and variable_declarator = [
-    `Choice_id_opt_type_anno_opt_init of (
-        anon_choice_type_id_940079a
+    `Choice_choice_id_opt_type_anno_opt_init of [
+        `Choice_id_opt_type_anno_opt_init of (
+            anon_choice_type_id_940079a
+          * type_annotation option
+          * initializer_ option
+        )
+      | `Id_BANG_type_anno of (
+            identifier (*tok*) * Token.t (* "!" *) * type_annotation
+        )
+    ]
+  | `Choice_as_opt_type_anno_opt_init of (
+        anon_choice_as_815919f
       * type_annotation option
       * initializer_ option
     )
-  | `Id_BANG_type_anno of (
-        identifier (*tok*) * Token.t (* "!" *) * type_annotation
+  | `Choice_as_BANG_type_anno of (
+        anon_choice_as_815919f * Token.t (* "!" *) * type_annotation
     )
 ]
 
@@ -1727,6 +1742,14 @@ type jsx_expression = (
   * Token.t (* "}" *)
 )
 
+type anon_choice_jsx_attr_name_b052322 = [
+    `Choice_choice_jsx_id of jsx_attribute_name
+  | `Choice_id_opt_type_args of (
+        anon_choice_type_id_42c0412
+      * type_arguments option
+    )
+]
+
 type method_pattern = [
     `Rep1_deco_public_field_defi of (
         decorator list (* one or more *)
@@ -1744,39 +1767,6 @@ type method_pattern = [
             )
         ]
     )
-]
-
-type anon_choice_jsx_attr_name_b052322 = [
-    `Choice_choice_jsx_id of jsx_attribute_name
-  | `Choice_id_opt_type_args of (
-        anon_choice_type_id_42c0412
-      * type_arguments option
-    )
-]
-
-type semgrep_pattern = [
-    `Exp of expression
-  | `Pair_opt_choice_auto_semi of (pair * semicolon option)
-  | `Meth_pat of method_pattern
-  | `Func_decl_pat of (
-        Token.t (* "async" *) option
-      * Token.t (* "function" *)
-      * [ `Id of identifier (*tok*) | `Semg_ellips of Token.t (* "..." *) ]
-      * call_signature_
-      * statement_block
-      * automatic_semicolon (*tok*) option
-    )
-  | `Fina_clause of finally_clause
-  | `Catch_clause of catch_clause
-  | `Assign_lambda of (
-        Token.t (* "var" *)
-      * anon_choice_type_id_940079a
-      * Token.t (* "=" *)
-      * identifier (*tok*) option
-      * call_signature_
-      * statement_block
-    )
-  | `Using_decl of using_declaration
 ]
 
 type anon_opt_choice_jsx_attr_name_rep_jsx_attr__8497dc0 =
@@ -1838,6 +1828,31 @@ and jsx_opening_element = (
   * Token.t (* ">" *)
 )
 
+type semgrep_pattern = [
+    `Exp of expression
+  | `Pair_opt_choice_auto_semi of (pair * semicolon option)
+  | `Meth_pat of method_pattern
+  | `Func_decl_pat of (
+        Token.t (* "async" *) option
+      * Token.t (* "function" *)
+      * [ `Id of identifier (*tok*) | `Semg_ellips of Token.t (* "..." *) ]
+      * call_signature_
+      * statement_block
+      * automatic_semicolon (*tok*) option
+    )
+  | `Fina_clause of finally_clause
+  | `Catch_clause of catch_clause
+  | `Assign_lambda of (
+        Token.t (* "var" *)
+      * anon_choice_type_id_940079a
+      * Token.t (* "=" *)
+      * identifier (*tok*) option
+      * call_signature_
+      * statement_block
+    )
+  | `Using_decl of using_declaration
+]
+
 type program = [
     `Opt_hash_bang_line_rep_stmt of (
         hash_bang_line (*tok*) option
@@ -1847,39 +1862,39 @@ type program = [
   | `Semg_exp of (Token.t (* "__SEMGREP_EXPRESSION" *) * semgrep_pattern)
 ]
 
-type semgrep_expression_ellipsis (* inlined *) = Token.t (* "..." *)
-
-type empty_statement (* inlined *) = Token.t (* ";" *)
-
 type error_recovery (* inlined *) = Token.t
-
-type html_comment (* inlined *) = Token.t
-
-type semgrep_ellipsis (* inlined *) = Token.t (* "..." *)
-
-type override_modifier (* inlined *) = Token.t (* "override" *)
-
-type existential_type (* inlined *) = Token.t (* "*" *)
-
-type undefined (* inlined *) = Token.t (* "undefined" *)
-
-type optional_chain (* inlined *) = Token.t (* "?." *)
-
-type this (* inlined *) = Token.t (* "this" *)
-
-type super (* inlined *) = Token.t (* "super" *)
-
-type null (* inlined *) = Token.t (* "null" *)
-
-type true_ (* inlined *) = Token.t (* "true" *)
 
 type false_ (* inlined *) = Token.t (* "false" *)
 
+type true_ (* inlined *) = Token.t (* "true" *)
+
+type semgrep_expression_ellipsis (* inlined *) = Token.t (* "..." *)
+
+type override_modifier (* inlined *) = Token.t (* "override" *)
+
+type semgrep_ellipsis (* inlined *) = Token.t (* "..." *)
+
+type empty_statement (* inlined *) = Token.t (* ";" *)
+
 type comment (* inlined *) = Token.t
 
-type number_ (* inlined *) = (anon_choice_DASH_81d4819 * number (*tok*))
+type optional_chain (* inlined *) = Token.t (* "?." *)
+
+type super (* inlined *) = Token.t (* "super" *)
+
+type existential_type (* inlined *) = Token.t (* "*" *)
+
+type null (* inlined *) = Token.t (* "null" *)
+
+type undefined (* inlined *) = Token.t (* "undefined" *)
+
+type html_comment (* inlined *) = Token.t
+
+type this (* inlined *) = Token.t (* "this" *)
 
 type type_identifier (* inlined *) = identifier (*tok*)
+
+type number_ (* inlined *) = (anon_choice_DASH_81d4819 * number (*tok*))
 
 type import_alias (* inlined *) = (
     Token.t (* "import" *) * identifier (*tok*) * Token.t (* "=" *)
@@ -2185,6 +2200,15 @@ type yield_expression (* inlined *) = (
     ]
 )
 
+type assign_lambda (* inlined *) = (
+    Token.t (* "var" *)
+  * anon_choice_type_id_940079a
+  * Token.t (* "=" *)
+  * identifier (*tok*) option
+  * call_signature_
+  * statement_block
+)
+
 type field_definition (* inlined *) = (
     decorator list (* zero or more *)
   * Token.t (* "static" *) option
@@ -2201,15 +2225,6 @@ type function_declaration_pattern (* inlined *) = (
   * automatic_semicolon (*tok*) option
 )
 
-type assign_lambda (* inlined *) = (
-    Token.t (* "var" *)
-  * anon_choice_type_id_940079a
-  * Token.t (* "=" *)
-  * identifier (*tok*) option
-  * call_signature_
-  * statement_block
-)
-
 type jsx_element (* inlined *) = (
     jsx_opening_element
   * jsx_child list (* zero or more *)
@@ -2221,12 +2236,12 @@ type jsx_self_closing_element (* inlined *) = (
   * Token.t (* "/>" *)
 )
 
-type semgrep_expression (* inlined *) = (
-    Token.t (* "__SEMGREP_EXPRESSION" *) * semgrep_pattern
-)
-
 type jsx_start_opening_element (* inlined *) = (
     Token.t (* "<" *) * anon_opt_choice_jsx_attr_name_rep_jsx_attr__8497dc0
+)
+
+type semgrep_expression (* inlined *) = (
+    Token.t (* "__SEMGREP_EXPRESSION" *) * semgrep_pattern
 )
 
 type extra = [
