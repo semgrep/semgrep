@@ -1,0 +1,1 @@
+Rust: Preserve method attributes inside `impl` blocks so attribute-based patterns correctly distinguish guarded and unguarded methods.
