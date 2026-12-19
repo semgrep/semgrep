@@ -243,7 +243,7 @@ let string_slice ~code s lower upper =
     offset + Uchar.utf_decode_length decoded
   in
   let rec count offset n =
-    if offset = byte_length then n else count (next_offset offset) (n + 1)
+    if offset =|= byte_length then n else count (next_offset offset) (n + 1)
   in
   let length = count 0 0 in
   let length64 = Int64.of_int length in
@@ -256,7 +256,7 @@ let string_slice ~code s lower upper =
   let first = normalize 0 lower in
   let last = normalize length upper in
   let rec advance offset n =
-    if n = 0 then offset else advance (next_offset offset) (n - 1)
+    if n =|= 0 then offset else advance (next_offset offset) (n - 1)
   in
   if last <= first then ""
   else
