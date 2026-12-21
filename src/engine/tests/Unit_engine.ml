@@ -452,6 +452,11 @@ let lang_regression_tests ~polyglot_pattern_path =
 
          let lang = Lang.Ts in
          regression_tests_for_lang ~polyglot_pattern_path files lang);
+      Testo.categorize "Typescript on CODE-9336 JSX"
+        (let dir = test_pattern_path / "ts" in
+         let files = [ dir / "code9336_type_assert.jsx" ] in
+         let lang = Lang.Ts in
+         regression_tests_for_lang ~polyglot_pattern_path files lang);
       Testo.categorize "C++ on C tests"
         (let dir = test_pattern_path / "c" in
          let files = Common2.glob (dir / "*.c") in
