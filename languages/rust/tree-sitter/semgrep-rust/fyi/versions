@@ -23,55 +23,54 @@ Last change in file:
       Fix bad error recovery when parsing repeated string literals (#307)
 ---
 File: semgrep-grammars/src/semgrep-rust/grammar.js
-Git repo name: semgrep-proprietary
-Latest commit in repo: 1db20406b9241169e3a996742e44917d43c4cbe1
+Git repo name: semgrep
+Latest commit in repo: 917ede2c7bca7bb4004069a7b9a24c27374732c9
 Last change in file:
-  commit 1db20406b9241169e3a996742e44917d43c4cbe1
+  commit 689ab2df3aa972f2274de7f671e7238c8d79d9dc
   Author: Marc-André Laverdière <marc-andre@semgrep.com>
-  Date:   Fri Nov 27 11:44:06 2026 -0600
+  Date:   Fri Sep 11 20:44:29 2026 -0600
   
-      chore: upgrade grammar-update pydantic-ai harness to 0.71 (#7530)
+      feat: ots grammar operator (registry, test/regen, check-vendored-ots) (semgrep/semgrep-proprietary#7026)
       
-      ## What
-      Upgrade `propose-grammar-updates` from `pydantic-ai-harness` **0.34** →
-      **0.71** (and `pydantic-ai-slim` 2.48 → 2.71), and default the agents to
-      **`gpt-6.2-sol`**.
+      ## Summary
       
-      - `LocalWorkspace` with an explicit build-env allowlist
-      - `Coder` limited to `run_command` with `default_timeout` matching the
-      agent wall-clock
-      - Deferred `Skills` loading (`fix-semgrep-grammar`, `update-cst-to-ast`,
-      `update-sca-only-grammar`) with `read_files=True` so agents can
-      `read_skill_file` references/scripts
-      - `DetectLoops` to nudge repeated no-progress tool use
-      - `SystemReminders` for mid-run commit/pin constraints
-      - `RefineOutput` on CST agents for one review pass of structured release
-      notes
-      - `ReportRemainingBudget` paired with `SpendLimits`
-      - Default agent model `gpt-6.1-sol` → **`gpt-6.2-sol`**, with
-      `genai-prices==0.2.4` (already prices that model)
+      Converts the ocaml-tree-sitter-semgrep submodule into a part of the
+      Semgrep code base.
+      Most files are copied as-is, but some modifications are necessary.
       
-      ## Why
-      Harness 0.34 APIs are deprecated.
+      ## Details
       
-      --- Text above this line is public. Place SENSITIVE info below! ---
+      1. Registry: we no longer include and pin upstream grammars as
+      .gitmodules because that creates large checkouts for a part of code
+      that's not needed in the build. Instead, we have a registry
+      (`upstream-grammars.json`) and a command-line utility for querying it
+      (`grammar_registry.py`). Relevant scripts now use the registry CLI.
       
-      Test plan:
-      - Offline: `make test-grammar-update-scripts`
-      - Live dry-run (Codex auth, default `gpt-6.2-sol`): `python` as above;
-      checkout restored after the run
+      2. Integrity check: we check the integrity of what's copied using
+      `scripts/check-vendored-ots`. That script also lists the exclusions -
+      files that were not needed in the new repo or needed to be updated along
+      the way.
       
-      PR checklist:
-      - [x] Documentation is up-to-date
-      - [x] An entry was added to changelog.d for user-facing changes
-      (internal automation only)
-      - [x] Change has no security implications (otherwise, ping security
-      team)
-      - [x] Change does not log any sensitive information to the INFO,
-      WARNING, or ERROR log levels
+      3. CI updates:
       
-      ---------
+      * `ots_is_submodule=false` now set, and increased conformity with the
+      rest of the repo for pinning and caching
+      * Improved dependencies caching for grammar tests, which were otherwise
+      flaky due to too many jobs hitting OPAM at once.
       
-      Co-authored-by: Cursor Agent <cursoragent@cursor.com>
-      Co-authored-by: Marc-André Laverdière <malaverdiere@users.noreply.github.com>
+      5. Script updates: besides what is mentioned in 1., we also ensured that
+      all relevant scripts are in `OSS/lib/ocaml-tree-sitter-semgrep/scripts`
+      
+      6. Intentional omissions and removal:
+      
+      * Nothing related to update automation. This will be included in a
+      future PR.
+      * Removed temporary CI workflows that are no longer needed after the
+      integration of the semgrep-LANG submodules.
+      
+      ## Test plan
+      
+      - [x] CI tests passing
+      
+      synced from Pro f8e6c96e50156031e3e7552477ae914e25506fba
 ---

@@ -43,14 +43,14 @@ Last change in file:
       Tags:
 ---
 File: semgrep-grammars/src/semgrep-hack/grammar.js
-Git repo name: workspace
-Latest commit in repo: 9bfe5ba661dfe9e2665aa5ef8d46e1e930903100
+Git repo name: semgrep
+Latest commit in repo: 917ede2c7bca7bb4004069a7b9a24c27374732c9
 Last change in file:
-  commit abebbef74a96e232e3d3743987d21863e315cc27
+  commit 3be31ed6f1d60b41104776656bfca240f848796a
   Author: Marc-André Laverdière <marc-andre@semgrep.com>
   Date:   Wed Oct 14 10:40:27 2026 -0600
   
-      feat: update Hack grammar to 1a7ded90 (#7161)
+      feat: update Hack grammar to 1a7ded90 (semgrep/semgrep-proprietary#7161)
       
       Updated Hack to upstream commit
       `1a7ded90288189746c54861ac144ede97df95081`. This adds
@@ -62,18 +62,5 @@ Last change in file:
       Test plan:
       - Added tests
       
-      --- Text above this line is public. Place SENSITIVE info below! ---
-      
-      PR checklist:
-      - [x] Documentation is up-to-date
-      - [x] An entry was added to
-      [changelog.d](https://semgrep.dev/docs/contributing/contributing-code/#adding-a-changelog-entry)
-      for user-facing changes, and to [CLI
-      notes](https://golinks.io/cli-notes) for customer support (if needed)
-      - [x] Change has no security implications (otherwise, ping security
-      team)
-      - [x] Change does not log any sensitive information to the INFO,
-      WARNING, or ERROR log levels (e.g. tokens, analyzed source code)
-      
-      See [go/saf-pr](http://go/saf-pr) for a guide on our code review process
+      synced from Pro abebbef74a96e232e3d3743987d21863e315cc27
 ---
