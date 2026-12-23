@@ -2287,8 +2287,8 @@ and expression (env : env) (x : CST.expression) : expr =
       match xs with
       | [ t ] -> TypeAssert (v2, t1, t)
       | _ ->
-          raise (Parsing_error.Ast_builder_error ("wrong type assert expr", t1))
-      )
+          (* Tree-sitter accepts multiple assertion types even though TypeScript does not. Assertions have no runtime effect. *)
+          v2)
   | `Prim_exp x -> primary_expression env x
   | `Choice_jsx_elem x ->
       let xml = jsx_element_ env x in
