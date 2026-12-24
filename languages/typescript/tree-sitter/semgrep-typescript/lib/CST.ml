@@ -1430,8 +1430,9 @@ and public_field_definition = (
           * Token.t (* "override" *) option
           * Token.t (* "readonly" *) option
         )
-      | `Opt_abst_opt_read of (
+      | `Opt_abst_opt_over_modi_opt_read of (
             Token.t (* "abstract" *) option
+          * Token.t (* "override" *) option
           * Token.t (* "readonly" *) option
         )
       | `Opt_read_opt_abst of (

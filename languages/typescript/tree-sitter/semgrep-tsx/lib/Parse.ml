@@ -3028,6 +3028,9 @@ let children_regexps : (string * Run.exp option) list = [
             Token (Literal "abstract");
           );
           Opt (
+            Token (Name "override_modifier");
+          );
+          Opt (
             Token (Literal "readonly");
           );
         ];
@@ -11574,17 +11577,21 @@ and trans_public_field_definition ((kind, body) : mt) : CST.public_field_definit
                   )
                 )
             | Alt (1, v) ->
-                `Opt_abst_opt_read (
+                `Opt_abst_opt_over_modi_opt_read (
                   (match v with
-                  | Seq [v0; v1] ->
+                  | Seq [v0; v1; v2] ->
                       (
                         Run.opt
                           (fun v -> Run.trans_token (Run.matcher_token v))
                           v0
                         ,
                         Run.opt
-                          (fun v -> Run.trans_token (Run.matcher_token v))
+                          (fun v -> trans_override_modifier (Run.matcher_token v))
                           v1
+                        ,
+                        Run.opt
+                          (fun v -> Run.trans_token (Run.matcher_token v))
+                          v2
                       )
                   | _ -> assert false
                   )

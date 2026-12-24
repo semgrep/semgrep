@@ -193,3 +193,60 @@ class C {
                       (arguments
                         (string (string_fragment))))))
                 (arguments)))))))))
+
+======================================================================
+TSX abstract class fields with override
+======================================================================
+
+abstract class C extends B {
+  abstract override a: string;
+  abstract override readonly b: string;
+  protected abstract override readonly c?: string;
+  @d() abstract override readonly e: string;
+  abstract readonly f: string;
+  override readonly g: string;
+}
+
+---
+
+(program
+  (abstract_class_declaration
+    (type_identifier)
+    (class_heritage
+      (extends_clause
+        (identifier)))
+    (class_body
+      (public_field_definition
+        (override_modifier)
+        (property_identifier)
+        (type_annotation
+          (predefined_type)))
+      (public_field_definition
+        (override_modifier)
+        (property_identifier)
+        (type_annotation
+          (predefined_type)))
+      (public_field_definition
+        (accessibility_modifier)
+        (override_modifier)
+        (property_identifier)
+        (type_annotation
+          (predefined_type)))
+      (public_field_definition
+        (decorator
+          (call_expression
+            (identifier)
+            (arguments)))
+        (override_modifier)
+        (property_identifier)
+        (type_annotation
+          (predefined_type)))
+      (public_field_definition
+        (property_identifier)
+        (type_annotation
+          (predefined_type)))
+      (public_field_definition
+        (override_modifier)
+        (property_identifier)
+        (type_annotation
+          (predefined_type))))))

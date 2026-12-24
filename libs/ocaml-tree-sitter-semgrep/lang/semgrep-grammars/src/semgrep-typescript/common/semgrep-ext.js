@@ -85,6 +85,13 @@ module.exports = {
       return previous;
     },
 
+    // Upstream allows `override` on abstract methods and on concrete fields, but
+    // not on abstract fields. The second modifier choice is `abstract readonly`.
+    public_field_definition: ($, previous) => {
+      previous.members[2].members[1].members.splice(1, 0, optional($.override_modifier));
+      return previous;
+    },
+
     program: ($, previous) => choice(
       previous,
       // Used as a semgrep pattern

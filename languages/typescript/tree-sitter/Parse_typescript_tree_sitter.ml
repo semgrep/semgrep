@@ -3595,7 +3595,11 @@ and public_field_definition (env : env)
         let v2 = kwd_attr_opt_to_list env Readonly v2 in
         let v2bis = kwd_attr_opt_to_list env Override v2bis in
         access_modif @ v1 @ v2 @ v2bis
-    | `Opt_abst_opt_read (v1, v2)
+    | `Opt_abst_opt_over_modi_opt_read (v1, v2bis, v2) ->
+        let v1 = kwd_attr_opt_to_list env Abstract v1 in
+        let v2 = kwd_attr_opt_to_list env Readonly v2 in
+        let v2bis = kwd_attr_opt_to_list env Override v2bis in
+        access_modif @ v1 @ v2 @ v2bis
     | `Opt_read_opt_abst (v2, v1) ->
         let v1 = kwd_attr_opt_to_list env Abstract v1 in
         let v2 = kwd_attr_opt_to_list env Readonly v2 in
