@@ -88,7 +88,7 @@ def test_mix_options_block(original: str):
             "hexpm",
             "2aa8f95fbfb66c1ac62349f63dbb04ac36353953ef4b24ec3e193b53b8ccfe09"
         }""",
-            (4, ("poison", "4.0.2")),
+            (4, ("poison", "poison", "4.0.2")),
         ),
         (
             """{
@@ -101,7 +101,7 @@ def test_mix_options_block(original: str):
             "hexpm",
             "f6b37a5d1c6c3e3d20497b03293be7f83b46f89a6f3987cc1f9262d299f1eaa7"
         }""",
-            (4, ("telemetry", "0.4.3")),
+            (4, ("telemetry", "telemetry", "0.4.3")),
         ),
         (
             """{
@@ -113,7 +113,7 @@ def test_mix_options_block(original: str):
         [],
         "hexpm"
         }""",
-            (4, ("testing", "1.0.1")),
+            (4, ("testing", "testing", "1.0.1")),
         ),
     ],
 )
@@ -131,7 +131,7 @@ def test_mix_package_entry_value_block(original: str, output: Tuple):
     [
         (
             '{:git, "https://github.com/emqx/grpc-erl.git", "31370f25643666c4be43310d62ef749ca1fc20e2", [tag: "0.6.12"]}',
-            (1, ("grpc-erl", "0.6.12")),
+            (1, ("grpc-erl", "grpc-erl", "0.6.12")),
         ),
         (
             '{:git, "https://github.com/emqx/grpc-erl.git", "31370f25643666c4be43310d62ef749ca1fc20e2", []}',
@@ -189,7 +189,7 @@ def test_mix_package_key_value_block():
 """
 
     result = mix.package_key_value_block.parse_partial(original)
-    assert result[0] == (2, ("websock_adapter", "0.5.5"))
+    assert result[0] == (2, ("websock_adapter", "websock_adapter", "0.5.5"))
     assert not result[1]
 
 
@@ -203,7 +203,10 @@ def test_mix_many_package_blocks():
     """
 
     result = mix.many_package_blocks.parse_partial(original)
-    assert result[0] == [(2, ("acceptor_pool", "1.0.0")), (3, ("bamboo", "2.3.0"))]
+    assert result[0] == [
+        (2, ("acceptor_pool", "acceptor_pool", "1.0.0")),
+        (3, ("bamboo", "bamboo", "2.3.0")),
+    ]
     assert not result[1]
 
 
@@ -226,14 +229,14 @@ def test_mix_lockfile_parser():
     """
     result = mix.lockfile_parser.parse_partial(full_lockfile)
     assert result[0] == [
-        (2, ("bamboo_smtp", "4.2.2")),
-        (3, ("bypass", "2.1.0")),
-        (4, ("castore", "1.0.5")),
-        (5, ("cloak", "1.1.2")),
-        (6, ("combination", "0.0.3")),
-        (7, ("cowboy", "2.10.0")),
-        (8, ("cowboy_telemetry", "0.4.0")),
-        (9, ("credo", "1.7.3")),
+        (2, ("bamboo_smtp", "bamboo_smtp", "4.2.2")),
+        (3, ("bypass", "bypass", "2.1.0")),
+        (4, ("castore", "castore", "1.0.5")),
+        (5, ("cloak", "cloak", "1.1.2")),
+        (6, ("combination", "combination", "0.0.3")),
+        (7, ("cowboy", "cowboy", "2.10.0")),
+        (8, ("cowboy_telemetry", "cowboy_telemetry", "0.4.0")),
+        (9, ("credo", "credo", "1.7.3")),
         "my-branch",
         None,
     ]
@@ -812,3 +815,70 @@ def test_full_mix_parsing(run_semgrep_on_copied_files: RunSemgrep):
         ],
         [],
     )
+
+
+@pytest.mark.parametrize("alias", ["plug", "my_plug_alias"])
+@pytest.mark.no_semgrep_cli
+@pytest.mark.osemfail
+@pytest.mark.quick
+def test_mix_hex_package_alias(tmp_path: Path, alias: str):
+    lockfile_path = tmp_path / "mix.lock"
+    manifest_path = tmp_path / "mix.exs"
+
+    lockfile_path.write_text(
+        "%{\n"
+        f'  "{alias}": {{:hex, :plug, "1.14.0", '
+        '"checksum", [:mix], [], "hexpm", "outer_checksum"},\n'
+        "}\n"
+    )
+
+    manifest_path.write_text(
+        "defp deps do\n"
+        "  [\n"
+        f'    {{:{alias}, "~> 1.14", hex: :plug}}\n'
+        "  ]\n"
+        "end\n"
+    )
+
+    dependencies, errors = mix.parse_mix(lockfile_path, manifest_path)
+
+    assert not errors
+    assert len(dependencies) == 1
+
+    dependency = dependencies[0]
+
+    assert dependency.package == "plug"
+    assert dependency.version == "1.14.0"
+    assert dependency.transitivity == out.DependencyKind(value=Direct())
+
+
+@pytest.mark.no_semgrep_cli
+@pytest.mark.osemfail
+@pytest.mark.quick
+def test_mix_transitive_package_alias(tmp_path: Path):
+    lockfile_path = tmp_path / "mix.lock"
+    manifest_path = tmp_path / "mix.exs"
+
+    lockfile_path.write_text(
+        "%{\n"
+        '  "parent": {:hex, :parent, "1.0.0", "checksum", [:mix], '
+        '[{:my_plug_alias, "~> 1.14", [hex: :plug, repo: "hexpm", optional: false]}], '
+        '"hexpm", "outer_checksum"},\n'
+        '  "my_plug_alias": {:hex, :plug, "1.14.0", "checksum", '
+        '[:mix], [], "hexpm", "outer_checksum"},\n'
+        "}\n"
+    )
+
+    manifest_path.write_text(
+        "defp deps do\n" "  [\n" '    {:parent, "~> 1.0"}\n' "  ]\n" "end\n"
+    )
+
+    dependencies, errors = mix.parse_mix(lockfile_path, manifest_path)
+
+    assert not errors
+    assert len(dependencies) == 2
+
+    by_name = {dep.package: dep for dep in dependencies}
+
+    assert by_name["parent"].transitivity == out.DependencyKind(value=Direct())
+    assert by_name["plug"].transitivity == out.DependencyKind(value=Transitive())

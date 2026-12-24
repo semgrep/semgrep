@@ -1,0 +1,1 @@
+Fix Mix dependency parsing to identify aliased Hex packages by their actual package names while preserving dependency transitivity.

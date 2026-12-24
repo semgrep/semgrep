@@ -72,11 +72,13 @@ git_branch = string("branch") >> colon >> quoted_str
 comment = regex(r" *#") >> line
 
 
-def git_tag(package: str) -> Parser[tuple[int, tuple[str, str]]]:
+def git_tag(package: str) -> Parser[tuple[int, tuple[str, str, str]]]:
     return (
         string("tag")
         >> colon
-        >> version_block.bind(lambda version: mark_line(success((package, version))))
+        >> version_block.bind(
+            lambda version: mark_line(success((package, package, version)))
+        )
     )
 
 
@@ -90,15 +92,20 @@ def git_tag(package: str) -> Parser[tuple[int, tuple[str, str]]]:
 #     "hexpm",
 #     "98767a5d1c6c3e3d20497b03293be7f83b46f89a6f3987cc1f9262d299f1eaa7"
 #   }
-def package_entry_hex_value_block(package: str) -> Parser[tuple[int, tuple[str, str]]]:
+def package_entry_hex_value_block(
+    package: str,
+) -> Parser[tuple[int, tuple[str, str, str]]]:
     return (
         whitespace
         >> lbrace
         >> atom
         >> comma
-        >> atom
-        >> comma
-        >> version_block.bind(lambda version: mark_line(success((package, version))))
+        >> atom.bind(
+            lambda hex_package: comma
+            >> version_block.bind(
+                lambda version: mark_line(success((package, hex_package, version)))
+            )
+        )
         << comma
         << quoted_str
         << comma
@@ -118,7 +125,7 @@ def package_entry_hex_value_block(package: str) -> Parser[tuple[int, tuple[str, 
 # {:git, "https://github.com/emqx/grpc-erl.git", "31370f25643666c4be43310d62ef749ca1fc20e2", [tag: "0.6.12"]},
 def package_entry_git_value_block(
     package: str,
-) -> Parser[tuple[int, tuple[str, str]] | str | None]:
+) -> Parser[tuple[int, tuple[str, str, str]] | str | None]:
     return (
         whitespace
         >> lbrace
@@ -224,21 +231,21 @@ def _parse_manifest_deps(manifest: list[tuple[int, str]]) -> set[str]:
 def _build_found_dependencies(
     lockfile_path: Path,
     direct_deps: set[str],
-    lockfile_deps: list[tuple[int, tuple[str, str]] | None],
+    lockfile_deps: list[tuple[int, tuple[str, str, str]] | None],
     manifest_path: Path | None,
 ) -> list[FoundDependency]:
     result = []
     for dep in lockfile_deps:
         if dep is None:
             continue
-        line_number, (package, version) = dep
+        line_number, (alias, package, version) = dep
         result.append(
             FoundDependency(
                 package=package,
                 version=version,
                 ecosystem=Ecosystem(Hex()),
                 allowed_hashes={},
-                transitivity=transitivity(direct_deps, [package]),
+                transitivity=transitivity(direct_deps, [alias]),
                 line_number=line_number,
                 lockfile_path=Fpath(str(lockfile_path)),
                 manifest_path=Fpath(str(manifest_path)) if manifest_path else None,
