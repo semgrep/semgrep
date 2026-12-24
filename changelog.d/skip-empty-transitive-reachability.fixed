@@ -1,0 +1,1 @@
+Supply Chain skips transitive reachability calls for rule and subproject pairs with no candidate findings, reducing scan time on large dependency graphs.

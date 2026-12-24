@@ -1055,6 +1055,39 @@ def test_unreachable_range_declaration_matches_by_overlap(
         assert sca_match.reachable is False
 
 
+@pytest.mark.quick
+def test_transitive_reachability_skips_only_empty_subprojects(
+    tmp_path, monkeypatch, mocker
+):
+    _layout(tmp_path, monkeypatch, ["pkg/app.py"])
+    (tmp_path / "requirements.txt").write_text("requests==2.20.0\n")
+    projects = [
+        _requirements_subproject([_requirements_dep(version, direct=True)])
+        for version in ("2.28.0", "2.20.0")
+    ]
+    rpc = mocker.patch(
+        "semgrep.rpc_call.transitive_reachability_filter",
+        side_effect=lambda params: params.findings,
+    )
+
+    matches, errors = generate_unreachable_sca_findings(
+        Rule.from_json(RANGE_RULE_JSON),
+        lambda _path, _dep: False,
+        {
+            Ecosystem(Pypi()): [
+                (p, SubprojectDependencyIndex.from_subproject(p)) for p in projects
+            ]
+        },
+        enable_transitive_reachability=True,
+        fips_mode=False,
+    )
+
+    assert errors == []
+    assert [_paired_dependency(m).version for m in matches] == ["2.20.0"]
+    rpc.assert_called_once()
+    assert len(rpc.call_args.args[0].findings) == 1
+
+
 # The same shadowing applies to the flat matcher used for lockfile-only
 # findings and rule prefiltering: a pinned copy of the package names the
 # installed release, so the range line yields no finding of its own.

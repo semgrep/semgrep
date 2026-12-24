@@ -425,6 +425,7 @@ def generate_unreachable_sca_findings(
 
             if (
                 enable_transitive_reachability
+                and subproject_matches
                 and subproject_kind in TRANSITIVE_REACHABILITY_SUBPROJECT_KINDS
             ):
                 # TODO: consider only the matches with reachable rules
