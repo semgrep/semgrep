@@ -1,0 +1,4 @@
+@backDeployed(...)
+func $F(...) {
+    ...
+}
