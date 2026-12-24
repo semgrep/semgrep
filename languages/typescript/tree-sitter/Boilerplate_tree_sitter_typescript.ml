@@ -2994,9 +2994,9 @@ and map_public_field_definition (env : env)
               | None -> R.Option None
             in
             R.Tuple [ v1; v2; v3 ] )
-    | `Opt_abst_opt_read (v1, v2) ->
+    | `Opt_abst_opt_over_modi_opt_read (v1, v2, v3) ->
         R.Case
-          ( "Opt_abst_opt_read",
+          ( "Opt_abst_opt_over_modi_opt_read",
             let v1 =
               match v1 with
               | Some tok -> R.Option (Some ((* "abstract" *) token env tok))
@@ -3004,10 +3004,15 @@ and map_public_field_definition (env : env)
             in
             let v2 =
               match v2 with
+              | Some tok -> R.Option (Some ((* "override" *) token env tok))
+              | None -> R.Option None
+            in
+            let v3 =
+              match v3 with
               | Some tok -> R.Option (Some ((* "readonly" *) token env tok))
               | None -> R.Option None
             in
-            R.Tuple [ v1; v2 ] )
+            R.Tuple [ v1; v2; v3 ] )
     | `Opt_read_opt_abst (v1, v2) ->
         R.Case
           ( "Opt_read_opt_abst",
