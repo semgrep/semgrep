@@ -1,0 +1,31 @@
+rules:
+  - id: json_literal_key
+    languages: [json]
+    severity: WARNING
+    message: Matched key $KEY
+    patterns:
+      - pattern: '{"$KEY": $VALUE, ...}'
+      - metavariable-regex:
+          metavariable: $KEY
+          regex: ^name$
+      - focus-metavariable: $KEY
+  - id: json_literal_partial_key
+    languages: [json]
+    severity: WARNING
+    message: Matched key $KEY
+    patterns:
+      - pattern: '"$KEY": $VALUE'
+      - metavariable-regex:
+          metavariable: $KEY
+          regex: ^name$
+      - focus-metavariable: $KEY
+  - id: json_bare_key
+    languages: [json]
+    severity: WARNING
+    message: Matched key $KEY
+    patterns:
+      - pattern: '$KEY: $VALUE'
+      - metavariable-regex:
+          metavariable: $KEY
+          regex: '^"other"$'
+      - focus-metavariable: $KEY

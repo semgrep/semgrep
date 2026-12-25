@@ -1,0 +1,6 @@
+{
+    // ruleid: json_literal_key, json_literal_partial_key
+    "name": "example",
+    // ruleid: json_bare_key
+    "other": "name"
+}
