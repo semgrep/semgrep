@@ -1,0 +1,2 @@
+JSON patterns now bind quoted key metavariables such as `"$KEY"` to the key
+text without the surrounding quotes. Bare `$KEY` still captures the whole key.

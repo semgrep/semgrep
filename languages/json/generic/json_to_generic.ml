@@ -44,6 +44,16 @@ let parse_json_string json =
    the string contents without quotes. *)
 let unescape_json_string_contents data = parse_json_string ("\"" ^ data ^ "\"")
 
+(* The JS parser strips quotes from the name but preserves them in the
+ * token. Keep "$KEY" as a string so the matcher binds only its contents.
+ * A bare $KEY must still match the entire key expression. *)
+let key_expr ((name, tok) as id) =
+  if
+    AST_generic.is_metavar_name name
+    && String.equal name (Tok.content_of_tok tok)
+  then G.N (G.Id (id, G.empty_id_info ())) |> G.e
+  else G.L (G.String (fb id)) |> G.e
+
 let expr ?(unescape_strings = false) x =
   let e = Js_to_generic.expr x in
 
@@ -76,14 +86,7 @@ let expr ?(unescape_strings = false) x =
               ys
               |> List.map (function
                 | Either.Left (id, e) ->
-                    let key =
-                      (* we don't want $FLD: 1 to be transformed
-                       * in "$FLD" : 1, which currently would not match
-                       * anything in Semgrep (this may change though) *)
-                      if AST_generic.is_metavar_name (fst id) then
-                        G.N (G.Id (id, G.empty_id_info ())) |> G.e
-                      else G.L (G.String (fb id)) |> G.e
-                    in
+                    let key = key_expr id in
                     G.Container (G.Tuple, Tok.unsafe_fake_bracket [ key; e ])
                     |> G.e
                 | Either.Right t -> G.Ellipsis t |> G.e)
@@ -114,14 +117,7 @@ let any x =
   match x with
   | E e -> G.E (expr e)
   | PartialSingleField (v1, _v2, v3) ->
-      (* This code copies how the expr function translates fields of a dictionary.
-         This is important because metavariables need to be properly translated to
-         allow unification. *)
-      let key =
-        if AST_generic.is_metavar_name (fst v1) then
-          G.N (G.Id (v1, G.empty_id_info ())) |> G.e
-        else G.L (G.String (fb v1)) |> G.e
-      in
+      let key = key_expr v1 in
       G.E
         (G.Container (G.Tuple, Tok.unsafe_fake_bracket [ key; expr v3 ]) |> G.e)
 
