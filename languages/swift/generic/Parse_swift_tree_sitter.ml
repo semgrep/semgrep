@@ -52,14 +52,12 @@ let raw_of_tok tok =
  *)
 let associate_statement_semis (fst_stmt : 'a) (stmts : ('b * 'a) list)
     (last_semi : 'b option) : ('a * 'b option) list =
-  let rec f = function
-    | [] -> ([], last_semi)
-    | (prev_semi, stmt) :: tl ->
-        let lst, semi = f tl in
-        ((stmt, semi) :: lst, Some prev_semi)
+  let rec loop acc cur = function
+    | [] -> List.rev ((cur, last_semi) :: acc)
+    | (prev_semi, next_stmt) :: tl ->
+        loop ((cur, Some prev_semi) :: acc) next_stmt tl
   in
-  let lst, semi = f stmts in
-  (fst_stmt, semi) :: lst
+  loop [] fst_stmt stmts
 
 let in_pattern env =
   match env.H.extra with
@@ -243,9 +241,17 @@ let map_member_modifier (env : env) (x : CST.member_modifier) =
   | `Requ tok ->
       (* "required" *)
       G.unhandled_keywordattr (str env tok)
-  | `Noni tok ->
-      (* nonisolated *)
-      G.unhandled_keywordattr (str env tok)
+  | `Noni_opt_LPAR_choice_unsafe_RPAR (tok, arg_opt) -> (
+      match arg_opt with
+      | None -> G.unhandled_keywordattr (str env tok)
+      | Some (_lp, arg, _rp) ->
+          let arg =
+            match arg with
+            | `Unsafe t
+            | `Nons t ->
+                str env t
+          in
+          G.OtherAttribute (str env tok, [ G.I arg ]))
 
 let map_bang = function
   | `Bang_custom tok
@@ -260,16 +266,23 @@ let map_try_operator env ((tok, suffix) : CST.try_operator) =
   | `Fake_try_bang t ->
       Tok.combine_toks tok [ token env t ]
 
-let map_special_literal (env : env) (x : CST.special_literal) =
-  (match x with
-    | `HASH_36725ee tok -> (* "#file" *) G.OtherExpr (str env tok, [])
-    | `HASH_ee0b998 tok -> (* "#fileID" *) G.OtherExpr (str env tok, [])
-    | `HASH_bd759bd tok -> (* "#filePath" *) G.OtherExpr (str env tok, [])
-    | `HASH_709af6a tok -> (* "#line" *) G.OtherExpr (str env tok, [])
-    | `HASH_be35129 tok -> (* "#column" *) G.OtherExpr (str env tok, [])
-    | `HASH_96a7ced tok -> (* "#function" *) G.OtherExpr (str env tok, [])
-    | `HASH_4d47dbe tok -> (* "#dsohandle" *) G.OtherExpr (str env tok, []))
-  |> G.e
+let map_hash_kw env hash_tok kw_tok =
+  let s, kt = str env kw_tok in
+  ("#" ^ s, Tok.combine_toks (token env hash_tok) [ kt ])
+
+let map_special_literal (env : env) ((hash_tok, kind) : CST.special_literal) =
+  let kw_tok =
+    match kind with
+    | `File_8c7dd92 tok
+    | `FileID tok
+    | `File_47826ca tok
+    | `Line tok
+    | `Column tok
+    | `Func tok
+    | `Dsoh tok ->
+        tok
+  in
+  G.OtherExpr (map_hash_kw env hash_tok kw_tok, []) |> G.e
 
 let map_integer_literal (env : env) (tok : CST.integer_literal) : G.literal =
   let s, t = str env tok in
@@ -316,7 +329,7 @@ let map_parameter_modifier (env : env) (x : CST.parameter_modifier) =
   | `ATes tok ->
       (* "@escaping" *)
       G.unhandled_keywordattr (str env tok)
-  | `Param_owne_modi (`Borr tok | `Cons tok) ->
+  | `Param_owne_modi (`Borr tok | `Cons tok | `Send tok | `Isol tok) ->
       G.unhandled_keywordattr (str env tok)
   | `ATau tok ->
       (* "@autoclosure" *)
@@ -353,13 +366,11 @@ let map_mutation_modifier_opt env v1 : G.attribute list =
   Option.map (map_mutation_modifier env) v1 |> Option.to_list
 
 let map_setter_specifier (env : env) ((v1, v2) : CST.setter_specifier) =
-  let _attrs = map_mutation_modifier_opt env v1 in
-  str env v2
+  let attrs = map_mutation_modifier_opt env v1 in
+  (str env v2, attrs)
 
-let map_modify_specifier (env : env) ((v1, v2) : CST.modify_specifier) =
-  let _attrs = map_mutation_modifier_opt env v1 in
-  let v2 = (* "_modify" *) str env v2 in
-  v2
+let map_modify_specifier (env : env) (x : CST.modify_specifier) =
+  map_setter_specifier env x
 
 let map_additive_operator (env : env) (x : CST.additive_operator) :
     G.operator * G.ident =
@@ -409,19 +420,21 @@ let map_simple_identifier (env : env) (x : CST.simple_identifier) : G.ident =
   match x with
   | `Pat_88eeeaa tok ->
       (* pattern [_\p{XID_Start}][_\p{XID_Continue}]* *) str env tok
-  | `Pat_97d645c tok -> (* pattern `[^\r\n` ]*` *) str env tok
+  | `Pat_b9a3713 tok -> (* pattern `[^\r\n`]+` *) str env tok
   | `Pat_c332828 tok -> (* pattern \$[0-9]+ *) str env tok
   | `Tok_dollar_pat_88eeeaa tok -> (* tok_dollar_pat_9d0cc04 *) str env tok
   | `Cont_simple_id
-      ( `Each tok
-      | `Choice_actor
-          ( `Actor tok
-          | `Async tok
-          | `Each tok
-          | `Lazy tok
-          | `Repeat tok
-          | `Pack tok
-          | `Param_owne_modi (`Borr tok | `Cons tok) ) ) ->
+      ( `Actor tok
+      | `Async tok
+      | `Cons tok
+      | `Copy tok
+      | `Disc tok
+      | `Each tok
+      | `Lazy tok
+      | `Repeat tok
+      | `Pack tok
+      | `Unsafe tok
+      | `Param_owne_modi (`Borr tok | `Cons tok | `Send tok | `Isol tok) ) ->
       str env tok
 
 let map_bound_identifier (env : env) (x : CST.bound_identifier) =
@@ -652,15 +665,6 @@ let map_line_string_content (env : env) (x : CST.line_string_content) =
 let map_async_keyword env tok : G.attribute =
   (* async_keyword_custom *) G.attr G.Async (token env tok)
 
-let map_getter_effects (env : env) (xs : CST.getter_effects) : G.attribute list
-    =
-  List.map
-    (fun x ->
-      match x with
-      | `Async_kw tok -> map_async_keyword env tok
-      | `Throws x -> map_throws env x)
-    xs
-
 let map_precedence_group_attributes (env : env)
     (xs : CST.precedence_group_attributes) =
   List.map (map_precedence_group_attribute env) xs
@@ -675,14 +679,6 @@ let map_non_constructor_function_decl (env : env)
   in
   v2
 
-let map_getter_specifier (env : env) ((v1, v2, v3) : CST.getter_specifier) =
-  let _attrs1 = map_mutation_modifier_opt env v1 in
-  let v2 = (* "get" *) str env v2 in
-  let _attrs2 =
-    Option.map (map_getter_effects env) v3 |> List_.optlist_to_list
-  in
-  v2
-
 let map_availability_argument (env : env) (x : CST.availability_argument) =
   (* This does not seem important semantically.
      Availability arguments just allow code to be annotated with its availability
@@ -690,7 +686,8 @@ let map_availability_argument (env : env) (x : CST.availability_argument) =
      https://docs.swift.org/swift-book/ReferenceManual/Statements.html#grammar_availability-condition
   *)
   match x with
-  | `Id_int_lit_rep_DOT_int_lit (v1, v2, v3) ->
+  | `Choice_id_int_lit_rep_DOT_int_lit
+      (`Id_int_lit_rep_DOT_int_lit (v1, v2, v3)) ->
       let v1 = map_identifier env v1 in
       let v2 = (* integer_literal *) str env v2 in
       let v3 =
@@ -702,10 +699,11 @@ let map_availability_argument (env : env) (x : CST.availability_argument) =
           v3
       in
       G.OtherExpr (v2, G.Di v1 :: G.Tk (v2 |> snd) :: v3) |> G.e
-  | `STAR tok ->
+  | `Choice_id_int_lit_rep_DOT_int_lit (`STAR tok) ->
       let v = str env tok in
       (* "*" *)
       G.OtherExpr (v, [ G.Tk (v |> snd) ]) |> G.e
+  | `Semg_ellips tok -> G.Ellipsis (token env tok) |> G.e
 
 let map_precedence_group_declaration (env : env)
     ((v1, v2, v3, v4, v5) : CST.precedence_group_declaration) =
@@ -718,21 +716,56 @@ let map_precedence_group_declaration (env : env)
   let _rb = (* "}" *) token env v5 in
   G.OtherStmt (G.OS_Todo, G.I v2 :: v4) |> G.s
 
-let map_protocol_property_requirements (env : env)
-    ((v1, v2, v3) : CST.protocol_property_requirements) =
-  let v1 = (* "{" *) token env v1 in
-  let v2 =
-    List.map
+let rec map_throws_clause (env : env) ((tok, _lp, ty, _rp) : CST.throws_clause)
+    : G.attribute list =
+  let t = token env tok in
+  [
+    G.attr G.Throws t;
+    G.OtherAttribute (("ThrowsType", t), [ G.T (map_unannotated_type env ty) ]);
+  ]
+
+and map_throws_or_clause_opt env v : G.attribute list =
+  match v with
+  | None -> []
+  | Some (`Throws x) -> [ map_throws env x ]
+  | Some (`Throws_clause x) -> map_throws_clause env x
+
+and map_getter_effects (env : env) (xs : CST.getter_effects) : G.attribute list
+    =
+  List.concat_map
+    (fun x ->
+      match x with
+      | `Async_kw tok -> [ map_async_keyword env tok ]
+      | `Throws_clause x -> map_throws_clause env x
+      | `Throws x -> [ map_throws env x ])
+    xs
+
+and map_getter_specifier (env : env) ((v1, v2, v3) : CST.getter_specifier) =
+  let attrs1 = map_mutation_modifier_opt env v1 in
+  let v2 = (* "get" *) str env v2 in
+  let attrs2 =
+    Option.map (map_getter_effects env) v3 |> List_.optlist_to_list
+  in
+  (v2, attrs1 @ attrs2)
+
+and map_protocol_property_requirements (env : env)
+    ((v1, v2, v3) : CST.protocol_property_requirements) : G.attribute list =
+  let _lb = (* "{" *) token env v1 in
+  let attrs =
+    List.concat_map
       (fun x ->
-        match x with
-        | `Getter_spec x -> map_getter_specifier env x |> snd
-        | `Setter_spec x -> map_setter_specifier env x |> snd)
+        let id, spec_attrs =
+          match x with
+          | `Getter_spec x -> map_getter_specifier env x
+          | `Setter_spec x -> map_setter_specifier env x
+        in
+        G.unhandled_keywordattr id :: spec_attrs)
       v2
   in
-  let v3 = (* "}" *) token env v3 in
-  (v1, v2, v3)
+  let _rb = (* "}" *) token env v3 in
+  attrs
 
-let rec map_annotated_inheritance_specifier (env : env)
+and map_annotated_inheritance_specifier (env : env)
     ((v1, v2) : CST.annotated_inheritance_specifier) =
   let _v1TODO = List.map (map_attribute env) v1 in
   let v2 = map_inheritance_specifier env v2 in
@@ -814,49 +847,28 @@ and map_type_casting_pattern (env : env) (x : CST.type_casting_pattern) =
       (* This is only kind of correct. It's actually a subclassing thing. *)
       PatTyped (v1, v3)
 
-and map_computed_getter (env : env) ((v1, v2, v3) : CST.computed_getter) =
-  let v1 = List.map (map_attribute env) v1 in
-  let v2 = map_getter_specifier env v2 in
-  (* Appending to a singleton because I want the attributes in the same order.
-   *)
-  let _attrsTODO = v1 @ [ G.unhandled_keywordattr v2 ] in
-  let v3 =
-    match v3 with
+and mk_computed_accessor (env : env) (attrs : G.attribute list)
+    ((id, spec_attrs) : G.ident * G.attribute list) ?(fparams = fb []) body_opt
+    =
+  let attrs = attrs @ (G.unhandled_keywordattr id :: spec_attrs) in
+  let fbody =
+    match body_opt with
     | Some x -> G.FBStmt (map_function_body env x)
     | None -> G.FBNothing
   in
   G.DefStmt
-    ( { G.name = G.OtherEntity (v2, []); attrs = []; tparams = None },
+    ( { G.name = G.OtherEntity (id, []); attrs; tparams = None },
       G.FuncDef
-        {
-          G.fkind = (G.Method, v2 |> snd);
-          G.fparams = fb [];
-          G.frettype = None;
-          G.fbody = v3;
-        } )
+        { G.fkind = (G.Method, snd id); fparams; frettype = None; fbody } )
   |> G.s
 
+and map_computed_getter (env : env) ((v1, v2, v3) : CST.computed_getter) =
+  let attrs = List.map (map_attribute env) v1 in
+  mk_computed_accessor env attrs (map_getter_specifier env v2) v3
+
 and map_computed_modify (env : env) ((v1, v2, v3) : CST.computed_modify) =
-  let v1 = List.map (map_attribute env) v1 in
-  let v2 = map_modify_specifier env v2 in
-  (* Appending to a singleton because I want the attributes in the same order.
-   *)
-  let attrs = v1 @ [ G.unhandled_keywordattr v2 ] in
-  let fbody =
-    match v3 with
-    | Some x -> G.FBStmt (map_function_body env x)
-    | None -> G.FBNothing
-  in
-  G.DefStmt
-    ( { G.name = G.OtherEntity (v2, []); attrs; tparams = None },
-      G.FuncDef
-        {
-          G.fkind = (G.Method, v2 |> snd);
-          G.fparams = fb [];
-          G.frettype = None;
-          G.fbody;
-        } )
-  |> G.s
+  let attrs = List.map (map_attribute env) v1 in
+  mk_computed_accessor env attrs (map_modify_specifier env v2) v3
 
 and map_computed_property (env : env) ((v1, v2, v3) : CST.computed_property) =
   let v1 = (* "{" *) token env v1 in
@@ -869,24 +881,30 @@ and map_computed_property (env : env) ((v1, v2, v3) : CST.computed_property) =
         | _ -> []
       in
       G.Block (v1, stmts, v3) |> G.s
-  | `Rep_choice_comp_getter xs ->
+  | `Rep_choice_dire_opt_semi_choice_comp_getter_opt_semi_rep_choice_comp_getter_opt_semi
+      (_dires, first_acc, _semi, rest) ->
+      let map_accessor = function
+        | `Comp_getter x -> map_computed_getter env x
+        | `Comp_setter x -> map_computed_setter env x
+        | `Comp_modify x -> map_computed_modify env x
+      in
       let getters_setters =
-        List.map
-          (fun x ->
-            match x with
-            | `Comp_getter x -> map_computed_getter env x
-            | `Comp_setter x -> map_computed_setter env x
-            | `Comp_modify x -> map_computed_modify env x)
-          xs
+        map_accessor first_acc
+        :: List.filter_map
+             (fun (item, _semi) ->
+               match item with
+               | (`Comp_getter _ | `Comp_setter _ | `Comp_modify _) as acc ->
+                   Some (map_accessor acc)
+               | `Dire _
+               | `Diag _ ->
+                   None)
+             rest
       in
       G.Block (v1, getters_setters, v3) |> G.s
 
 and map_computed_setter (env : env) ((v1, v2, v3, v4) : CST.computed_setter) =
-  let v1 = List.map (map_attribute env) v1 in
-  let v2 = map_setter_specifier env v2 in
-  (* Appending to a singleton because I want the attributes in the same order.
-   *)
-  let attrs = v1 @ [ G.unhandled_keywordattr v2 ] in
+  let attrs = List.map (map_attribute env) v1 in
+  let spec = map_setter_specifier env v2 in
   (* TODO? There's some weird semantics here about a name for the argument to
      pass in to willSet and didSet.
      I'm gonna say these don't matter for now.
@@ -900,27 +918,26 @@ and map_computed_setter (env : env) ((v1, v2, v3, v4) : CST.computed_setter) =
         (l, [ G.Param (G.param_of_id v2) ], r)
     | None -> fb []
   in
-  let fbody =
-    match v4 with
-    | Some x -> G.FBStmt (map_function_body env x)
-    | None -> G.FBNothing
-  in
-  G.DefStmt
-    ( { G.name = G.OtherEntity (v2, []); attrs; tparams = None },
-      G.FuncDef
-        {
-          G.fkind = (G.Method, v2 |> snd);
-          G.fparams;
-          G.frettype = None;
-          G.fbody;
-        } )
-  |> G.s
+  mk_computed_accessor env attrs spec ~fparams v4
 
-and map_array_type (env : env) ((v1, v2, v3) : CST.array_type) : G.type_ =
-  let lb = (* "[" *) token env v1 in
-  let ty = map_type_ env v2 in
-  let rb = (* "]" *) token env v3 in
-  G.TyArray ((lb, None, rb), ty) |> G.t
+and map_array_type (env : env) (x : CST.array_type) : G.type_ =
+  let lb, size, ty, rb =
+    match x with
+    | `Choice_LBRACK_type_RBRACK (`LBRACK_type_RBRACK (v1, v2, v3)) ->
+        (v1, None, v2, v3)
+    | `Choice_LBRACK_type_RBRACK
+        (`LBRACK_choice_int_lit_of_type_RBRACK (v1, v2, _v3, v4, v5)) ->
+        let size =
+          match v2 with
+          | `Int_lit tok -> G.L (map_integer_literal env tok) |> G.e
+          | `Simple_id id ->
+              G.N (H2.name_of_id (map_bound_identifier env id)) |> G.e
+        in
+        (v1, Some size, v4, v5)
+    | `LBRACK_semg_ellips_of_type_RBRACK (v1, v2, _v3, v4, v5) ->
+        (v1, Some (G.Ellipsis (token env v2) |> G.e), v4, v5)
+  in
+  G.TyArray ((token env lb, size, token env rb), map_type_ env ty) |> G.t
 
 and map_modifiers_opt env v : G.attribute list =
   Option.map (map_modifiers env) v |> List_.optlist_to_list
@@ -966,9 +983,13 @@ and map_attribute_argument (env : env) (x : CST.attribute_argument) =
       let v1 = map_bound_identifier env v1 in
       let v3 = map_expression env v3 in
       G.OtherArg (str env v2, [ G.I v1; G.E v3 ])
-  | `Exp x ->
-      G.OtherArg
-        (("AttrArgExp", G.fake "AttrArgExp"), [ G.E (map_expression env x) ])
+  | `Exp x -> (
+      let e = map_expression env x in
+      match (x, e.G.e) with
+      | _, G.Ellipsis _
+      | `Semg_ellips_meta _, _ ->
+          G.Arg e
+      | _ -> G.OtherArg (("AttrArgExp", G.fake "AttrArgExp"), [ G.E e ]))
   | `Rep1_simple_id_COLON xs ->
       G.OtherArg
         ( ("AttrBoundIds", G.fake "AttrBoundIds"),
@@ -991,25 +1012,41 @@ and map_attribute_argument (env : env) (x : CST.attribute_argument) =
       in
       G.OtherArg
         (("AttrBoundIdAndInts", G.fake "AttrBoundIdAndInts"), G.Tk v2 :: v3)
+  | `Simple_id_COLON_rep1_simple_id_int_lit_rep_DOT_int_lit (v1, v2, v3, v4, v5)
+    ->
+      let label = map_bound_identifier env v1 in
+      let colon = (* ":" *) token env v2 in
+      let ids = List.map (fun id -> G.I (map_bound_identifier env id)) v3 in
+      let map_ver_int tok = G.E (G.L (map_integer_literal env tok) |> G.e) in
+      let ver_ints =
+        map_ver_int v4 :: List.map (fun (_dot, tok) -> map_ver_int tok) v5
+      in
+      G.OtherArg
+        (("AttrLabeledPlatformVersion", colon), (G.I label :: ids) @ ver_ints)
 
 and map_attribute (env : env) ((v1, v2, v3) : CST.attribute) =
   let at_tok = (* "@" *) token env v1 in
   let attr_name = map_user_type_name env v2 in
   let args =
     match v3 with
-    | Some (v1, v2, v3, v4) ->
+    | Some (v1, args_opt, v4) ->
         let v1 = (* "(" *) token env v1 in
-        let v2 = map_attribute_argument env v2 in
-        let v3 =
-          List.map
-            (fun (v1, v2) ->
-              let _v1 = (* "," *) token env v1 in
+        let args =
+          match args_opt with
+          | Some (v2, v3, _comma) ->
               let v2 = map_attribute_argument env v2 in
-              v2)
-            v3
+              let v3 =
+                List.map
+                  (fun (v1, v2) ->
+                    let _v1 = (* "," *) token env v1 in
+                    map_attribute_argument env v2)
+                  v3
+              in
+              v2 :: v3
+          | None -> []
         in
         let v4 = (* ")" *) token env v4 in
-        (v1, v2 :: v3, v4)
+        (v1, args, v4)
     | None -> Tok.unsafe_fake_bracket []
   in
   G.NamedAttr (at_tok, attr_name, args)
@@ -1029,7 +1066,7 @@ and map_basic_literal (env : env) (x : CST.basic_literal) : G.expr =
   | `Bool_lit x -> G.L (map_boolean_literal env x) |> G.e
   | `Str_lit x -> map_string_literal env x
   | `Regex_lit x -> map_regex_literal env x
-  | `Nil tok -> G.L (G.Null ((* "nil" *) token env tok)) |> G.e
+  | `Nil_lit tok -> G.L (G.Null ((* "nil" *) token env tok)) |> G.e
 
 and map_binary_expression (env : env) (x : CST.binary_expression) =
   let opcall (op, (_s, tok)) = G.opcall (op, tok) in
@@ -1175,7 +1212,7 @@ and map_fn_call_lambda_arguments (env : env)
   in
   anon_arg :: labeled_args
 
-and map_capture_list (env : env) ((v1, v2, v3, v4) : CST.capture_list) :
+and map_capture_list (env : env) ((v1, v2, v3, _comma, v4) : CST.capture_list) :
     G.parameter list =
   let _lb = (* "[" *) token env v1 in
   let v2 = map_capture_list_item env v2 in
@@ -1237,33 +1274,21 @@ and map_class_declaration (env : env) ((v1, v2) : CST.class_declaration) =
   let modifiers = map_modifiers_opt env v1 in
   map_modifierless_class_declaration env modifiers v2
 
-and map_class_member_separator (env : env) (x : CST.class_member_separator) =
-  match x with
-  | `Semi tok -> map_semi env tok |> snd
-  | `Mult_comm_expl x -> map_multiline_comment_explicit env x
-
-and map_multiline_comment_explicit (_env : env)
-    (() : CST.multiline_comment_explicit) =
-  G.sc
+and map_class_member_item env = function
+  | `Type_level_decl x ->
+      List.map (fun stmt -> G.F stmt) (map_type_level_declaration env x)
+  | `Dire _ -> []
 
 and map_class_member_declarations (env : env)
-    ((v1, v2, v3) : CST.class_member_declarations) =
-  let v1 = map_type_level_declaration env v1 in
-  let v2 =
-    List.map
-      (fun (v1, v2) ->
-        let _v1TODO = map_class_member_separator env v1 in
-        let v2 = map_type_level_declaration env v2 in
-        v2)
-      v2
+    ((v1, v2, _v3) : CST.class_member_declarations) =
+  let acc = List.rev_append (map_class_member_item env v1) [] in
+  let acc =
+    List.fold_left
+      (fun acc (_sep, item) ->
+        List.rev_append (map_class_member_item env item) acc)
+      acc v2
   in
-  let fields =
-    List.concat_map
-      (fun stmts -> List.map (fun stmt -> G.F stmt) stmts)
-      (v1 :: v2)
-  in
-  let _sep = Option.map (map_class_member_separator env) v3 in
-  fields
+  List.rev acc
 
 and map_constructor_suffix (env : env) (v1 : CST.constructor_suffix) =
   match v1 with
@@ -1349,14 +1374,19 @@ and map_direct_or_indirect_binding (env : env)
   in
   pat |> add_pat_type
 
-and map_do_statement (env : env) ((v1, v2, v3) : CST.do_statement) =
+and map_do_statement (env : env) ((v1, throws_opt, v2, v3) : CST.do_statement) =
   let do_tok = (* "do" *) token env v1 in
   let v2 = map_function_body env v2 in
   let v3 = List.map (map_catch_block env) v3 in
-  (* TODO? A do statement is not quite the same as a `try`... but it's close
-     enough?
-  *)
-  G.Try (do_tok, v2, v3, None, None) |> G.s
+  let try_stmt = G.Try (do_tok, v2, v3, None, None) |> G.s in
+  match map_throws_or_clause_opt env throws_opt with
+  | [] -> try_stmt
+  | throws_attrs ->
+      G.OtherStmtWithStmt
+        ( G.OSWS_Block ("DoThrows", do_tok),
+          List.map (fun a -> G.At a) throws_attrs,
+          try_stmt )
+      |> G.s
 
 and map_else_options (env : env) (x : CST.else_options) =
   match x with
@@ -1375,7 +1405,8 @@ and map_enum_class_body (_enum_identTODO : G.ident) (env : env)
       (fun x ->
         match x with
         | `Enum_entry x -> map_enum_entry env x
-        | `Type_level_decl x -> map_type_level_declaration env x)
+        | `Type_level_decl x -> map_type_level_declaration env x
+        | `Dire _ -> [])
       v2
     |> List.concat_map (fun fields -> List.map (fun x -> G.F x) fields)
   in
@@ -1393,9 +1424,9 @@ and map_enum_entry (env : env)
     in
     map_modifiers_opt env v1 @ v2
   in
-  let mk_variant _idTODO _suffix_optTODO =
-    let ent = G.basic_entity ~attrs:modifiers (map_simple_identifier env v4) in
-    match v5 with
+  let mk_variant id suffix_opt =
+    let ent = G.basic_entity ~attrs:modifiers (map_simple_identifier env id) in
+    match suffix_opt with
     | Some x -> map_enum_entry_suffix env ent x
     | None ->
         G.DefStmt (ent, G.EnumEntryDef { ee_args = None; ee_body = None })
@@ -1456,46 +1487,46 @@ and map_expression (env : env) (x : CST.expression) : G.expr =
       else raise (Parsing_error.Syntax_error r)
 
 and map_for_statement (env : env)
-    ((v1, v2, v3, v4, v5, v6, v7, v8, v9) : CST.for_statement) =
+    ((v1, v2, v3, v4, v5, v6, v7, v8, v9, v10) : CST.for_statement) =
   let for_tok = (* "for" *) token env v1 in
   let pat =
-    let pat_init = map_binding_pattern_no_expr env v4 in
+    let pat_init = map_binding_pattern_no_expr env v5 in
     let add_pat_ty pat =
-      match v5 with
+      match v6 with
       | Some x -> G.PatTyped (pat, map_type_annotation env x)
       | None -> pat
     in
     let add_pat_where pat =
-      match v8 with
+      match v9 with
       | Some x -> G.PatWhen (pat, map_where_clause env x)
       | None -> pat
     in
-    let add_pat_try pat =
-      match v2 with
-      | Some x (* "try" *) ->
-          G.OtherPat (("Try", map_try_operator env x), [ G.P pat ])
-      | None -> pat
-    in
-    let add_pat_await pat =
-      match v3 with
-      | Some tok (* "await" *) ->
-          G.OtherPat (("Await", token env tok), [ G.P pat ])
-      | None -> pat
-    in
-    pat_init |> add_pat_ty |> add_pat_where |> add_pat_try |> add_pat_await
+    pat_init |> add_pat_ty |> add_pat_where
   in
   let header =
-    let in_tok = (* "in" *) token env v6 in
+    let in_tok = (* "in" *) token env v7 in
     let exp =
-      match v7 with
+      match v8 with
       | `Exp x -> map_expression env x
       | `For_stmt_await (tok, x) ->
           G.Await (token env tok, map_expression env x) |> G.e
+      | `For_stmt_unsafe (tok, x) ->
+          G.OtherExpr (str env tok, [ G.E (map_expression env x) ]) |> G.e
     in
     G.ForEach (pat, in_tok, exp)
   in
-  let body = map_function_body env v9 in
-  G.For (for_tok, header, body) |> G.s
+  let body = map_function_body env v10 in
+  let wrap_for_mod name tok_opt stmt =
+    match tok_opt with
+    | Some tok ->
+        G.OtherStmtWithStmt (G.OSWS_Block (name, tok), [], stmt) |> G.s
+    | None -> stmt
+  in
+  G.For (for_tok, header, body)
+  |> G.s
+  |> wrap_for_mod "Unsafe" (Option.map (token env) v4)
+  |> wrap_for_mod "Await" (Option.map (token env) v3)
+  |> wrap_for_mod "Try" (Option.map (map_try_operator env) v2)
 
 and map_function_body (env : env) (x : CST.function_body) : G.stmt =
   map_block env x
@@ -1509,8 +1540,6 @@ and map_function_declaration (env : env) ~in_class
 and map_async_keyword_opt env v =
   Option.map (map_async_keyword env) v |> Option.to_list
 
-and map_throws_opt env v = Option.map (map_throws env) v |> Option.to_list
-
 and map_function_type (env : env) ((v1, v2, v3, v4, v5) : CST.function_type) =
   let v1 =
     match v1 with
@@ -1519,7 +1548,7 @@ and map_function_type (env : env) ((v1, v2, v3, v4, v5) : CST.function_type) =
   in
   let attrs =
     let v2 = map_async_keyword_opt env v2 in
-    let v3 = map_throws_opt env v3 in
+    let v3 = map_throws_or_clause_opt env v3 in
     v2 @ v3
   in
   let _v4TODO = (* arrow_operator_custom *) token env v4 in
@@ -1550,7 +1579,7 @@ and map_function_value_parameters (env : env)
       let _lp = (* "(" *) token env v1 in
       let v2 =
         match v2 with
-        | Some (v1, v2) ->
+        | Some (v1, v2, _comma) ->
             let v1 = map_function_value_parameter env v1 in
             let v2 =
               List.map
@@ -1624,17 +1653,18 @@ and map_if_condition_sequence_item (env : env)
       let _v3 = Option.map (map_where_clause env) v3 in
       G.LetPattern (v1, v2) |> G.e
   | `Exp x -> map_expression env x
-  | `Avai_cond (v1, v2, v3, v4, v5) ->
+  | `Avai_cond (hash, kw, v2, v3, v4, _comma, v5) ->
       (* Keep the #available / #unavailable keyword, like other #… forms
        * (#file, #keyPath). Do not desugar #unavailable to Not(platform_args):
        * that makes `if !$X` over-match availability checks.
        *)
-      let kw =
-        match v1 with
-        | `HASH_8da4fa1 tok
-        | `HASH_459dd9a tok ->
-            str env tok
+      let kw_tok =
+        match kw with
+        | `Avai tok
+        | `Unav tok ->
+            tok
       in
+      let kw = map_hash_kw env hash kw_tok in
       let _lp = (* "(" *) token env v2 in
       let v3 = map_availability_argument env v3 in
       let v4 =
@@ -1689,10 +1719,16 @@ and map_import_declaration (env : env)
     }
   |> G.s
 
+and map_suppressed_constraint (env : env)
+    ((tilde_tok, id) : CST.suppressed_constraint) =
+  let ty = G.TyN (H2.name_of_id (map_bound_identifier env id)) |> G.t in
+  G.OtherType (str env tilde_tok, [ G.T ty ]) |> G.t
+
 and map_inheritance_specifier (env : env) (x : CST.inheritance_specifier) =
   match x with
   | `User_type x -> map_user_type env x
   | `Func_type x -> map_function_type env x
+  | `Supp_cons x -> map_suppressed_constraint env x
 
 and map_inheritance_specifiers (env : env)
     ((v1, v2) : CST.inheritance_specifiers) =
@@ -1721,7 +1757,7 @@ and map_interpolation (env : env) ((v1, v2, v3) : CST.interpolation) =
   v2
 
 and map_interpolation_contents (env : env)
-    ((v1, v2) : CST.interpolation_contents) : G.expr =
+    ((v1, v2, _comma) : CST.interpolation_contents) : G.expr =
   let v1 = map_value_argument env v1 in
   let _v2TODO =
     List.concat_map
@@ -1742,7 +1778,7 @@ and map_interpolation_contents (env : env)
   | _ ->
       G.OtherExpr (("UnknownInterpolation", Tok.unsafe_fake_tok ""), []) |> G.e
 
-and map_arguments (env : env) ((v1, v2) : CST.interpolation_contents) :
+and map_arguments (env : env) ((v1, v2, _comma) : CST.interpolation_contents) :
     G.argument list =
   let v1 = map_value_argument env v1 in
   let v2 =
@@ -1775,7 +1811,10 @@ and map_key_path_postfixes (env : env) (x : CST.key_path_postfixes) =
   | `Self tok -> (* "self" *) token env tok
   | `LBRACK_opt_value_arg_rep_COMMA_value_arg_RBRACK (v1, v2, v3) ->
       let lb = (* "[" *) token env v1 in
-      let _args = Option.map (map_arguments env) v2 |> List_.optlist_to_list in
+      let _args =
+        Option.map (fun (v1, v2) -> map_arguments env (v1, v2, None)) v2
+        |> List_.optlist_to_list
+      in
       let _rb = (* "]" *) token env v3 in
       (* TODO *)
       lb
@@ -1805,7 +1844,7 @@ and map_labeled_statement (env : env) ((v1, v2) : CST.labeled_statement) =
 (* This is a misleading name, it has nothing to do with the lambda's type...
    This is really mapping over the lambda's parameters.
 *)
-and map_lambda_function_type (env : env)
+and map_lambda_function_type (env : env) ~attrs
     ((v1, v2, v3, v4) : CST.lambda_function_type) :
     G.parameters * G.type_ option =
   let params =
@@ -1823,21 +1862,23 @@ and map_lambda_function_type (env : env)
   in
   let attrs =
     let v2 = map_async_keyword_opt env v2 in
-    let v3 = map_throws_opt env v3 in
-    v2 @ v3
+    let v3 = map_throws_or_clause_opt env v3 in
+    attrs @ v2 @ v3
   in
   let rettype =
     match v4 with
-    | Some (v1, v2) ->
+    | Some (v1, ret_mods, v2) ->
         let _v1TODO = (* arrow_operator_custom *) token env v1 in
+        let ret_mods = map_parameter_modifiers_opt env ret_mods in
         let v2 = map_possibly_implicitly_unwrapped_type env v2 in
-        Some { v2 with G.t_attrs = attrs @ v2.G.t_attrs }
+        Some { v2 with G.t_attrs = ret_mods @ attrs @ v2.G.t_attrs }
     | None -> None
   in
   (params, rettype)
 
 and map_lambda_function_type_parameters (env : env)
-    ((v1, v2) : CST.lambda_function_type_parameters) : G.parameter list =
+    ((v1, v2, _comma) : CST.lambda_function_type_parameters) : G.parameter list
+    =
   let v1 = map_lambda_parameter env v1 in
   let v2 =
     List.map
@@ -1893,13 +1934,13 @@ and map_lambda_literal (env : env) ((v1, v2, v3, v4) : CST.lambda_literal) :
 
 and map_lambda_type_declaration (env : env)
     ((v1, v2, v3, v4) : CST.lambda_type_declaration) =
-  let _v1TODO = List.map (map_attribute env) v1 in
+  let closure_attrs = List.map (map_attribute env) v1 in
   let captures =
     Option.map (map_capture_list env) v2 |> List_.optlist_to_list
   in
   let params, rettype =
     match v3 with
-    | Some x -> map_lambda_function_type env x
+    | Some x -> map_lambda_function_type env ~attrs:closure_attrs x
     | None -> (fb [], None)
   in
   let _tin = (* "in" *) token env v4 in
@@ -1951,46 +1992,43 @@ and map_local_declaration (env : env) (x : CST.local_declaration) : G.stmt list
 
       [ map_modifierless_class_declaration env modifiers v2 ]
 
-and map_semi (env : env) (x : CST.semi) =
-  match x with
-  | `Impl_semi tok -> (`Implicit, (* implicit_semi *) token env tok)
-  | `Expl_semi tok -> (`Explicit, (* explicit_semi *) token env tok)
-
 and map_semi_opt (env : env) (semi : CST.semi option) : G.sc =
+  (* Swift can have implicit semicolons, see
+   * https://github.com/alex-pinkus/tree-sitter-swift/issues/179
+   *
+   * These implicit semicolons are inserted at the beginning of the next
+   * line, and mess up our range data. To fix this, we check if we have an
+   * implicit semicolon, and if so, we just insert a fake semicolon, which
+   * doesn't bork the range.
+   *)
   match semi with
-  | None -> G.sc
-  | Some semi -> (
-      let kind, tok = map_semi env semi in
-      (* Swift can have implicit semicolons, see
-       * https://github.com/alex-pinkus/tree-sitter-swift/issues/179
-       *
-       * These implicit semicolons are inserted at the beginning of the next
-       * line, and mess up our range data. To fix this, we check if we have an
-       * implicit semicolon, and if so, we just insert a fake semicolon, which
-       * doesn't bork the range.
-       *)
-      match kind with
-      | `Implicit -> G.sc
-      | `Explicit -> tok)
+  | None
+  | Some (`Impl_semi _) ->
+      G.sc
+  | Some (`Expl_semi tok) -> token env tok
 
 and map_local_statement (env : env) (x : CST.local_statement)
     (semi : CST.semi option) : G.stmt list =
-  let semi = map_semi_opt env semi in
   match x with
-  | `Exp x ->
+  | `Choice_exp (`Exp x) ->
       let expr = map_expression env x in
-      [ G.ExprStmt (expr, semi) |> G.s ]
-  | `Local_decl x -> map_local_declaration env x
-  | `Labe_stmt x -> [ map_labeled_statement env x ]
-  | `Cont_tran_stmt x -> [ map_control_transfer_statement env x semi ]
+      [ G.ExprStmt (expr, map_semi_opt env semi) |> G.s ]
+  | `Choice_exp (`Local_decl x) -> map_local_declaration env x
+  | `Choice_exp (`Labe_stmt x) -> [ map_labeled_statement env x ]
+  | `Choice_exp (`Cont_tran_stmt x) ->
+      [ map_control_transfer_statement env x (map_semi_opt env semi) ]
+  | `Dire _
+  | `Diag _ ->
+      []
 
 and map_locally_permitted_modifiers (env : env)
     (xs : CST.locally_permitted_modifiers) =
   List.map
     (fun x ->
       match x with
-      | `Attr x -> map_attribute env x
-      | `Loca_perm_modi x -> map_locally_permitted_modifier env x)
+      | `Choice_attr (`Attr x) -> map_attribute env x
+      | `Choice_attr (`Loca_perm_modi x) -> map_locally_permitted_modifier env x
+      | `Attr_rep1_dire (x, _dirs) -> map_attribute env x)
     xs
 
 and construct_class_def :
@@ -2066,7 +2104,7 @@ and map_modifierless_class_declaration (env : env) (attrs : G.attribute list)
       let v1 = (* "extension" *) token env v1 in
       let name =
         match v2 with
-        | `User_type x -> G.EN (name_of_user_type env x)
+        | `Choice_user_type (`User_type x) -> G.EN (name_of_user_type env x)
         | _else_ ->
             let t = map_unannotated_type env v2 in
             G.OtherEntity (("NonUserType", v1), [ G.T t ])
@@ -2127,9 +2165,9 @@ and map_modifierless_function_declaration_no_body (env : env) ~in_class
   let v1 = map_non_constructor_function_decl env v1 in
   let v2 = Option.map (map_type_parameters env) v2 in
   let fparams = map_function_value_parameters env v3 in
-  let rettype_attrs =
+  let effect_attrs =
     let v4 = map_async_keyword_opt env v4 in
-    let v5 = map_throws_opt env v5 in
+    let v5 = map_throws_or_clause_opt env v5 in
     v4 @ v5
   in
   let type_constraints =
@@ -2138,17 +2176,15 @@ and map_modifierless_function_declaration_no_body (env : env) ~in_class
 
   let frettype =
     match v6 with
-    | Some (v1, v2) ->
+    | Some (v1, ret_mods, v2) ->
         let _ = (* arrow_operator_custom *) token env v1 in
+        let ret_mods = map_parameter_modifiers_opt env ret_mods in
         let ty = map_possibly_implicitly_unwrapped_type env v2 in
-        let res =
-          map_type_with_modifiers env ty (type_constraints @ rettype_attrs)
-        in
-        Some res
+        Some (map_type_with_modifiers env ty ret_mods)
     | None -> None
   in
 
-  let attrs = attrs @ if Option.is_none v6 then type_constraints else [] in
+  let attrs = attrs @ effect_attrs @ type_constraints in
   let entity = G.basic_entity ?tparams:v2 ~attrs v1 in
   let kind = if in_class then G.Method else G.Function in
   let definition_kind =
@@ -2179,15 +2215,24 @@ and map_property_observer env (mods, tok, param, body) =
         } )
   |> G.s
 
-and map_property_observers env x =
-  let l, stmts, r =
-    match x with
-    | `LCURL_will_clause_opt_didset_clause_RCURL (l, first, second, r)
-    | `LCURL_didset_clause_opt_will_clause_RCURL (l, first, second, r) ->
-        ( l,
-          map_property_observer env first
-          :: (Option.map (map_property_observer env) second |> Option.to_list),
-          r )
+and map_property_observers env
+    ((l, _dires, first, _semi, rest, r) : CST.willset_didset_block) =
+  let map_clause = function
+    | `Will_clause x
+    | `Didset_clause x ->
+        map_property_observer env x
+  in
+  let stmts =
+    map_clause first
+    :: List.filter_map
+         (fun (item, _semi) ->
+           match item with
+           | (`Will_clause _ | `Didset_clause _) as clause ->
+               Some (map_clause clause)
+           | `Dire _
+           | `Diag _ ->
+               None)
+         rest
   in
   G.Block (token env l, stmts, token env r) |> G.s
 
@@ -2199,7 +2244,7 @@ and map_init_declaration env
     @ (Option.map (fun t -> G.unhandled_keywordattr (str env t)) cls
       |> Option.to_list)
     @ map_async_keyword_opt env async
-    @ map_throws_opt env throws
+    @ map_throws_or_clause_opt env throws
     @ (Option.map (map_type_constraints env) constraints
       |> List_.optlist_to_list)
     @
@@ -2304,7 +2349,7 @@ and map_modifiers (env : env) (xs : CST.modifiers) =
     (fun x ->
       match x with
       | `Non_local_scope_modi x -> [ map_non_local_scope_modifier env x ]
-      | `Rep1_choice_attr x -> map_locally_permitted_modifiers env x)
+      | `Rep1_choice_choice_attr x -> map_locally_permitted_modifiers env x)
     xs
 
 and map_navigable_type_expression (env : env)
@@ -2314,24 +2359,24 @@ and map_navigable_type_expression (env : env)
   | `Array_type x -> map_array_type env x
   | `Dict_type x -> map_dictionary_type env x
 
-and map_navigation_expression (env : env) ((v1, v2) : CST.navigation_expression)
-    : G.expr =
-  let v1 =
-    match v1 with
-    | `Navi_type_exp x ->
-        (* https://docs.swift.org/swift-book/ReferenceManual/Expressions.html#ID400
-         * Explicit member access can start from a named type; Generic AST
-         * wants an expression so wrap the type. *)
-        G.OtherExpr
-          ( ("TypeExpr", G.fake ""),
-            [ G.T (map_navigable_type_expression env x) ] )
-        |> G.e
-    | `Paren_type x ->
-        G.OtherExpr
-          (("TypeExpr", G.fake ""), [ G.T (map_parenthesized_type env x) ])
-        |> G.e
-    | `Exp x -> map_expression env x
-  in
+and map_navigation_target (env : env)
+    (v1 : CST.anon_choice_navi_type_exp_28fd4ee) : G.expr =
+  match v1 with
+  | `Navi_type_exp x ->
+      (* https://docs.swift.org/swift-book/ReferenceManual/Expressions.html#ID400
+       * Explicit member access can start from a named type; Generic AST
+       * wants an expression so wrap the type. *)
+      G.OtherExpr
+        (("TypeExpr", G.fake ""), [ G.T (map_navigable_type_expression env x) ])
+      |> G.e
+  | `Paren_type x ->
+      G.OtherExpr
+        (("TypeExpr", G.fake ""), [ G.T (map_parenthesized_type env x) ])
+      |> G.e
+  | `Exp x -> map_expression env x
+
+and apply_navigation_suffix (env : env) (recv : G.expr)
+    (v2 : CST.navigation_suffix) : G.expr =
   match v2 with
   | `Dot_choice_simple_id (s1, s2) ->
       let s1 = (* dot_custom *) token env s1 in
@@ -2340,10 +2385,53 @@ and map_navigation_expression (env : env) ((v1, v2) : CST.navigation_expression)
         | `Simple_id x -> G.FN (map_simple_identifier env x |> H2.name_of_id)
         | `Int_lit tok -> G.FDynamic (G.L (map_integer_literal env tok) |> G.e)
       in
-      G.DotAccess (v1, s1, s2) |> G.e
+      G.DotAccess (recv, s1, s2) |> G.e
   | `Dot_semg_ellips (s1, _) ->
       let s1 = (* dot_custom *) token env s1 in
-      G.DotAccessEllipsis (v1, s1) |> G.e
+      G.DotAccessEllipsis (recv, s1) |> G.e
+
+and map_navigation_expression (env : env) ((v1, v2) : CST.navigation_expression)
+    : G.expr =
+  apply_navigation_suffix env (map_navigation_target env v1) v2
+
+and apply_postfix_ifconfig_tail (env : env) (acc : G.expr)
+    (tail : CST.postfix_ifconfig_tail) : G.expr =
+  match tail with
+  | `Type_args x -> (
+      let targs = map_type_arguments env x in
+      match acc.G.e with
+      | G.DotAccess (recv, dot, G.FN name) ->
+          let name = H2.add_type_args_to_name name targs in
+          G.DotAccess (recv, dot, G.FN name) |> G.e
+      | _ ->
+          let lt, tas, _gt = targs in
+          G.OtherExpr
+            (("TypeArgs", lt), G.E acc :: List.map (fun ta -> G.Ta ta) tas)
+          |> G.e)
+  | `Call_suffix suffix -> G.Call (acc, map_call_suffix env suffix) |> G.e
+  | `Post_un_op op -> map_postfix_unary_operator env op acc
+  | `Imme_quest tok ->
+      let _tok = (* "?" *) token env tok in
+      acc
+
+and apply_postfix_ifconfig_block (env : env) (acc : G.expr)
+    ((_if_tok, _cond, entries, elseifs, else_opt, _endif_tok) :
+      CST.postfix_ifconfig_block) : G.expr =
+  let apply_entry acc = function
+    | `Navi_suffix_rep_post_ifco_tail (suffix, tails) ->
+        let acc = apply_navigation_suffix env acc suffix in
+        List.fold_left (apply_postfix_ifconfig_tail env) acc tails
+    | `Post_ifco_blk blk -> apply_postfix_ifconfig_block env acc blk
+  in
+  let acc = List.fold_left apply_entry acc entries in
+  let acc =
+    List.fold_left
+      (fun acc (_elseif_tok, _cond, es) -> List.fold_left apply_entry acc es)
+      acc elseifs
+  in
+  match else_opt with
+  | None -> acc
+  | Some (_else_tok, es) -> List.fold_left apply_entry acc es
 
 and map_tuple_pattern_item (env : env) (x : CST.tuple_pattern_item) : G.pattern
     =
@@ -2356,8 +2444,8 @@ and map_tuple_pattern_item (env : env) (x : CST.tuple_pattern_item) : G.pattern
   | `Bind_pat_with_expr x -> map_switch_pattern env x
 
 (* TODO? return a G.pattern instead which is a PatTuple? *)
-and map_tuple_pattern (env : env) ((v1, v2, v3, v4) : CST.tuple_pattern) :
-    G.pattern list G.bracket =
+and map_tuple_pattern (env : env) ((v1, v2, v3, _comma, v4) : CST.tuple_pattern)
+    : G.pattern list G.bracket =
   let v1 = (* "(" *) token env v1 in
   let v2 = map_tuple_pattern_item env v2 in
   let v3 =
@@ -2465,23 +2553,64 @@ and map_possibly_implicitly_unwrapped_type (env : env)
   let v1 = map_type_ env v1 in
   v1
 
+and map_prefix_expr_operand :
+    'a.
+    env ->
+    ([< `Exp of CST.expression
+     | `Bin_exp of CST.binary_expression
+     | `Call_exp of CST.call_expression
+     | `Try_exp of CST.try_expression
+     | `Await_exp of CST.await_expression
+     | `Unsafe_exp of CST.unsafe_expression
+     | `Tern_exp of CST.ternary_expression ]
+     as
+     'a) ->
+    G.expr =
+ fun env -> function
+  | `Exp x -> map_expression env x
+  | `Bin_exp x -> map_binary_expression env x
+  | `Call_exp x -> map_call_expression env x
+  | `Try_exp x -> map_try_expression env x
+  | `Await_exp x -> map_await_expression env x
+  | `Unsafe_exp x -> map_unsafe_expression env x
+  | `Tern_exp x -> map_ternary_expression env x
+
+and map_try_expression (env : env) ((v1, v2) : CST.try_expression) : G.expr =
+  let v1 = map_try_operator env v1 in
+  let v2 = map_prefix_expr_operand env v2 in
+  (* This is not like a try statement in most languages.
+   * https://docs.swift.org/swift-book/LanguageGuide/ErrorHandling.html *)
+  (* TODO differentiate between the try kinds? *)
+  G.OtherExpr (("Try", v1), [ G.E v2 ]) |> G.e
+
+and map_await_expression (env : env) ((v1, v2) : CST.await_expression) : G.expr
+    =
+  let v1 = (* "await" *) token env v1 in
+  let v2 = map_prefix_expr_operand env v2 in
+  G.Await (v1, v2) |> G.e
+
+and map_unsafe_expression (env : env) ((v1, v2) : CST.unsafe_expression) :
+    G.expr =
+  let v1 = (* "unsafe" *) str env v1 in
+  let v2 = map_prefix_expr_operand env v2 in
+  G.OtherExpr (v1, [ G.E v2 ]) |> G.e
+
 and map_primary_expression (env : env) (x : CST.primary_expression) : G.expr =
   match x with
   | `Tuple_exp x -> map_tuple_expression env x
   | `Basic_lit x -> map_basic_literal env x
   | `Lambda_lit x -> map_lambda_literal env x
   | `Spec_lit x -> map_special_literal env x
-  | `Play_lit (v1, v2, v3, v4, v5, v6, v7) ->
+  | `Play_lit (hash, kind, v2, v3, v4, v5, v6, _comma, v7) ->
+      let label, kw_tok =
+        match kind with
+        | `Colo tok -> ("ColorLiteral", tok)
+        | `File tok -> ("FileLiteral", tok)
+        | `Imag tok -> ("ImageLiteral", tok)
+      in
       let v1 =
-        match v1 with
-        | `HASH_38ce0d0 tok ->
-            (* "#colorLiteral" *)
-            G.OtherExpr (("ColorLiteral", token env tok), [])
-        | `HASH_34ae46a tok ->
-            (* "#fileLiteral" *) G.OtherExpr (("FileLiteral", token env tok), [])
-        | `HASH_71f9c0e tok ->
-            (* "#imageLiteral" *)
-            G.OtherExpr (("ImageLiteral", token env tok), [])
+        G.OtherExpr
+          ((label, Tok.combine_toks (token env hash) [ token env kw_tok ]), [])
       in
       let mk_arg ident exp = G.ArgKwd (ident, exp) in
       let v2 = (* "(" *) token env v2 in
@@ -2500,11 +2629,11 @@ and map_primary_expression (env : env) (x : CST.primary_expression) : G.expr =
       in
       let v7 = (* ")" *) token env v7 in
       G.Call (v1 |> G.e, (v2, mk_arg v3 v5 :: rest, v7)) |> G.e
-  | `Array_lit (v1, v2, v3, v4) ->
+  | `Array_lit (v1, v2, v4) ->
       let lb = (* "[" *) token env v1 in
       let xs =
         match v2 with
-        | Some (v1, v2) ->
+        | Some (v1, v2, _comma) ->
             let v1 = map_expression env v1 in
             let v2 =
               List.map
@@ -2516,7 +2645,6 @@ and map_primary_expression (env : env) (x : CST.primary_expression) : G.expr =
             v1 :: v2
         | None -> []
       in
-      let _ = map_trailing_comma env v3 in
       let rb = (* "]" *) token env v4 in
       G.Container (G.Array, (lb, xs, rb)) |> G.e
   | `Dict_lit (v1, v2, v3, v4) ->
@@ -2527,7 +2655,7 @@ and map_primary_expression (env : env) (x : CST.primary_expression) : G.expr =
             let _colon = (* ":" *) token env tok in
             (* Empty dict literal *)
             []
-        | `Dict_lit_item_rep_COMMA_dict_lit_item (v1, v2) ->
+        | `Dict_lit_item_rep_COMMA_dict_lit_item_opt_COMMA (v1, v2, _comma) ->
             let v1 = map_dictionary_literal_item env v1 in
             let v2 =
               List.map
@@ -2546,28 +2674,26 @@ and map_primary_expression (env : env) (x : CST.primary_expression) : G.expr =
       G.N
         (G.IdSpecial ((G.Super, (* "super" *) token env v1), G.empty_id_info ()))
       |> G.e
-  | `Try_exp (v1, v2) ->
-      let v1 = map_try_operator env v1 in
-      let v2 =
-        match v2 with
-        | `Exp x -> map_expression env x
-        | `Bin_exp x -> map_binary_expression env x
-        | `Call_exp x -> map_call_expression env x
-        | `Tern_exp x -> map_ternary_expression env x
+  | `Try_exp x -> map_try_expression env x
+  | `Await_exp x -> map_await_expression env x
+  | `Cons_exp (op, v2) ->
+      let op_tok =
+        match op with
+        | `Cons tok
+        | `Copy tok ->
+            tok
       in
-      (* This is not like a try statement in most languages.
-       * https://docs.swift.org/swift-book/LanguageGuide/ErrorHandling.html *)
-      (* TODO differentiate between the try kinds? *)
-      G.OtherExpr (("Try", v1), [ G.E v2 ]) |> G.e
-  | `Await_exp (v1, v2) ->
-      let v1 = (* "await" *) token env v1 in
-      let v2 =
-        match v2 with
-        | `Exp x -> map_expression env x
-        | `Call_exp x -> map_call_expression env x
-        | `Tern_exp x -> map_ternary_expression env x
+      let e = map_prefix_expr_operand env v2 in
+      G.OtherExpr (str env op_tok, [ G.E e ]) |> G.e
+  | `Unsafe_exp x -> map_unsafe_expression env x
+  | `Disc_stmt x ->
+      let op, arg =
+        match x with
+        | `Disc_op_self_exp (v1, v2) -> (str env v1, map_self_expression env v2)
+        | `Disc_semg_meta (v1, v2) ->
+            (str env v1, G.N (H2.name_of_id (str env v2)) |> G.e)
       in
-      G.Await (v1, v2) |> G.e
+      G.OtherExpr (op, [ G.E arg ]) |> G.e
   | `Refe_op x -> map_referenceable_operator env x |> snd |> G.e
   | `Key_path_exp (v1, v2, v3) ->
       let v1 = (* "\\" *) token env v1 in
@@ -2598,13 +2724,12 @@ and map_primary_expression (env : env) (x : CST.primary_expression) : G.expr =
           v3
       in
       G.OtherExpr (("keyPath", v1), [ v2 ]) |> G.e
-  | `Key_path_str_exp (v1, v2, v3, v4) ->
-      let v1 = (* "#keyPath" *) token env v1 in
+  | `Key_path_str_exp (hash, kw, v2, v3, v4) ->
+      let v1 = map_hash_kw env hash kw in
       let v2 = (* "(" *) token env v2 in
       let v3 = map_expression env v3 in
       let v4 = (* ")" *) token env v4 in
-      G.Call (G.OtherExpr (("#keyPath", v1), []) |> G.e, (v2, [ G.Arg v3 ], v4))
-      |> G.e
+      G.Call (G.OtherExpr (v1, []) |> G.e, (v2, [ G.Arg v3 ], v4)) |> G.e
   | `Three_dot_op tok ->
       let tok = (* three_dot_operator_custom *) token env tok in
       if in_pattern env then G.Ellipsis tok |> G.e
@@ -2644,53 +2769,54 @@ and map_protocol_declaration (env : env)
   construct_class_def env ~kind:G.Interface v2 v5 entity v6 v7 map_protocol_body
 
 and map_protocol_member_declaration (env : env)
-    (x : CST.protocol_member_declaration) : G.field =
+    (x : CST.protocol_member_declaration) : G.field list =
   match x with
-  | `Body_func_decl_opt_func_body (v1, v2) ->
-      let v2 =
-        match v2 with
-        | Some x -> G.FBStmt (map_function_body env x)
-        | None -> G.FBNothing
-      in
-      let v1 = map_bodyless_function_declaration env ~in_class:true v1 v2 in
-      G.F v1
-  | `Init_decl x -> G.F (map_init_declaration env x)
-  | `Deinit_decl x -> G.F (map_deinit_declaration env x)
-  | `Prot_prop_decl (v1, v2, v3, v4, v5) ->
-      let v1 = map_modifiers_opt env v1 in
-      let kinds, pat = map_binding_kind_and_pattern env v2 in
-      let pat = apply_pattern_kinds env pat kinds in
-      let entity = entity_of_pattern ~attrs:v1 pat in
-      let tconstraints =
-        Option.map (map_type_constraints env) v4 |> List_.optlist_to_list
-      in
-
-      let v3 = Option.map (map_type_annotation ~attrs:tconstraints env) v3 in
-      (* TODO do something with these *)
-      let _v5TODO = map_protocol_property_requirements env v5 in
-      (* TODO desugar PatID? *)
+  | `Choice_body_func_decl_opt_func_body x ->
       let stmt =
-        G.DefStmt (entity, G.VarDef { vinit = None; vtype = v3; vtok = G.no_sc })
-        |> G.s
+        match x with
+        | `Body_func_decl_opt_func_body (v1, v2) ->
+            let v2 =
+              match v2 with
+              | Some x -> G.FBStmt (map_function_body env x)
+              | None -> G.FBNothing
+            in
+            map_bodyless_function_declaration env ~in_class:true v1 v2
+        | `Init_decl x -> map_init_declaration env x
+        | `Deinit_decl x -> map_deinit_declaration env x
+        | `Prot_prop_decl (v1, v2, v3, v4, v5) ->
+            let v1 = map_modifiers_opt env v1 in
+            let req_attrs = map_protocol_property_requirements env v5 in
+            let kinds, pat = map_binding_kind_and_pattern env v2 in
+            let pat = apply_pattern_kinds env pat kinds in
+            let entity = entity_of_pattern ~attrs:(v1 @ req_attrs) pat in
+            let tconstraints =
+              Option.map (map_type_constraints env) v4 |> List_.optlist_to_list
+            in
+            let v3 =
+              Option.map (map_type_annotation ~attrs:tconstraints env) v3
+            in
+            (* TODO desugar PatID? *)
+            G.DefStmt
+              (entity, G.VarDef { vinit = None; vtype = v3; vtok = G.no_sc })
+            |> G.s
+        | `Typeas_decl x -> map_typealias_declaration env x
+        | `Asso_decl x -> map_associatedtype_declaration env x
+        | `Subs_decl x -> map_subscript_declaration env x
       in
-      G.F stmt
-  | `Typeas_decl x -> G.F (map_typealias_declaration env x)
-  | `Asso_decl x -> G.F (map_associatedtype_declaration env x)
-  | `Subs_decl x -> G.F (map_subscript_declaration env x)
+      [ G.F stmt ]
+  | `Diag _ -> []
+
+and map_protocol_member_item env = function
+  | `Prot_member_decl x -> map_protocol_member_declaration env x
+  | `Dire _ -> []
 
 and map_protocol_member_declarations (env : env)
-    ((v1, v2, v3) : CST.protocol_member_declarations) : G.field list =
-  let v1 = map_protocol_member_declaration env v1 in
+    ((v1, v2, _v3) : CST.protocol_member_declarations) : G.field list =
+  let v1 = map_protocol_member_item env v1 in
   let v2 =
-    List.map
-      (fun (v1, v2) ->
-        let _v1 = map_semi env v1 in
-        let v2 = map_protocol_member_declaration env v2 in
-        v2)
-      v2
+    List.concat_map (fun (_semi, v2) -> map_protocol_member_item env v2) v2
   in
-  let _trailing = map_semi_opt env v3 in
-  v1 :: v2
+  v1 @ v2
 
 and map_raw_str_interpolation (env : env)
     ((v1, v2, v3) : CST.raw_str_interpolation) =
@@ -2730,8 +2856,17 @@ and map_simple_user_type (env : env) ((v1, v2) : CST.simple_user_type) :
   | None -> (v1, None)
 
 and map_statements (env : env) ((v1, v2, v3) : CST.statements) =
-  let stmts = associate_statement_semis v1 v2 v3 in
-  List.concat_map (fun (stmt, semi) -> map_local_statement env stmt semi) stmts
+  let pairs =
+    List.filter_map
+      (function
+        | `Semi_local_stmt (semi, stmt) -> Some (semi, stmt)
+        | `Dire _
+        | `Diag _ ->
+            None)
+      v2
+  in
+  associate_statement_semis v1 pairs v3
+  |> List.concat_map (fun (stmt, semi) -> map_local_statement env stmt semi)
 
 and map_string_literal (env : env) (x : CST.string_literal) : G.expr =
   match x with
@@ -2791,12 +2926,12 @@ and map_string_literal (env : env) (x : CST.string_literal) : G.expr =
 
 and map_regex_literal (env : env) (x : CST.regex_literal) =
   match x with
-  | `Exte_regex_lit tok ->
-      let tok = (* pattern #\/((\/[^#])|[^\n])+\/# *) token env tok in
+  | `Exte_regex_lit (hash, tok) ->
+      let tok = Tok.combine_toks (token env hash) [ token env tok ] in
       (* TODO *)
       G.OtherExpr (("ExtendedRegex", tok), [ G.Tk tok ]) |> G.e
-  | `Mult_regex_lit (v1, v2) ->
-      let v1 = token env v1 in
+  | `Mult_regex_lit (hash, v1, v2) ->
+      let v1 = Tok.combine_toks (token env hash) [ token env v1 ] in
       let v2 = token env v2 in
       (* TODO *)
       G.OtherExpr (("MultilineRegex", v1), [ G.Tk v1; G.Tk v2 ]) |> G.e
@@ -2815,18 +2950,23 @@ and map_subscript_declaration (env : env)
   let fparams = map_function_value_parameters env v4 in
   let frettype =
     match v5 with
-    | Some (v1, v2) ->
+    | Some (v1, ret_mods, v2) ->
         let _v1TODO = (* arrow_operator_custom *) token env v1 in
+        let ret_mods = map_parameter_modifiers_opt env ret_mods in
         let v2 = map_possibly_implicitly_unwrapped_type env v2 in
-        Some v2
+        Some { v2 with G.t_attrs = ret_mods @ v2.G.t_attrs }
     | None -> None
   in
-  let _v6TODO =
+  let type_constraints =
     Option.map (map_type_constraints env) v6 |> List_.optlist_to_list
   in
 
   let ent =
-    { G.name = G.OtherEntity (("Subscript", v2), []); attrs; tparams }
+    {
+      G.name = G.OtherEntity (("Subscript", v2), []);
+      attrs = attrs @ type_constraints;
+      tparams;
+    }
   in
   let v7 = map_computed_property env v7 in
   G.DefStmt
@@ -2845,18 +2985,20 @@ and map_switch_entry (env : env) ((v1, v2, v3, v4, v5) : CST.switch_entry) =
   let _attrs = map_modifiers_opt env v1 in
   let case =
     match v2 with
-    | `Case_switch_pat_opt_where_kw_exp_rep_COMMA_switch_pat (v1, v2, v3, v4) ->
+    | `Case_switch_pat_opt_where_kw_exp_rep_COMMA_switch_pat_opt_where_kw_exp
+        (v1, v2, v3, v4) ->
         let case_tok = (* "case" *) token env v1 in
-        let pat_init = map_switch_pattern env v2 in
-        let add_pat_where pat =
-          match v3 with
+        let add_pat_where where_opt pat =
+          match where_opt with
           | Some x -> G.PatWhen (pat, map_where_clause env x)
           | None -> pat
         in
+        let first_pat = map_switch_pattern env v2 |> add_pat_where v3 in
         let rest_pats =
-          List.map (fun (_v1, v2) -> map_switch_pattern env v2) v4
+          List.map
+            (fun (_v1, v2, w) -> map_switch_pattern env v2 |> add_pat_where w)
+            v4
         in
-        let first_pat = pat_init |> add_pat_where in
         (* Yeah, I know, but I want them in the same order, and we're using a
            binary tree instead of a list...
         *)
@@ -2890,7 +3032,13 @@ and map_switch_statement (env : env)
   let switch_tok = (* "switch" *) token env v1 in
   let expr = map_expression env v2 in
   let _lc = (* "{" *) token env v3 in
-  let v4 = List.map (map_switch_entry env) v4 in
+  let v4 =
+    List.filter_map
+      (function
+        | `Switch_entry x -> Some (map_switch_entry env x)
+        | `Choice_dire_opt_semi _ -> None)
+      v4
+  in
   let _rc = (* "}" *) token env v5 in
   G.Switch (switch_tok, Some (G.Cond expr), v4) |> G.s
 
@@ -2923,7 +3071,7 @@ and map_throw_statement (env : env) ((v1, v2) : CST.throw_statement)
   G.Throw (v1, v2, semi) |> G.s
 
 and map_tuple_expression (env : env)
-    ((v1, v2, v3, v4, v5) : CST.tuple_expression) : G.expr =
+    ((v1, v2, v3, v4, _comma, v5) : CST.tuple_expression) : G.expr =
   let v1 = (* "(" *) token env v1 in
   (* TODO handle labels *)
   let first_label =
@@ -2978,18 +3126,20 @@ and map_tuple_expression (env : env)
 
 and map_parenthesized_type env (_, x, _) =
   match x with
-  | `Opaque_type x -> map_unannotated_type env (`Opaque_type x)
-  | `Exis_type x -> map_unannotated_type env (`Exis_type x)
+  | `Opaque_type x ->
+      map_unannotated_type env (`Choice_user_type (`Opaque_type x))
+  | `Exis_type x -> map_unannotated_type env (`Choice_user_type (`Exis_type x))
   | `Dict_type x -> map_dictionary_type env x
 
 and map_tuple_type (env : env) (x : CST.tuple_type) =
   match x with
   | `Paren_type x -> map_parenthesized_type env x
-  | `LPAR_opt_tuple_type_item_rep_COMMA_tuple_type_item_RPAR (v1, v2, v3) ->
+  | `LPAR_opt_tuple_type_item_rep_COMMA_tuple_type_item_opt_COMMA_RPAR
+      (v1, v2, v3) ->
       let v1 = (* "(" *) token env v1 in
       let v2 =
         match v2 with
-        | Some (v1, v2) ->
+        | Some (v1, v2, _comma) ->
             let v1 = map_tuple_type_item env v1 in
             let v2 =
               List.map
@@ -3017,24 +3167,17 @@ and map_tuple_type_item (env : env) ((v1, v2, v3) : CST.tuple_type_item) =
           tparams = None;
         }
   in
-  let _v2TODO = map_parameter_modifiers_opt env v2 in
+  let attrs = map_parameter_modifiers_opt env v2 in
   let v3 = map_type_ env v3 in
+  let v3 = { v3 with G.t_attrs = attrs @ v3.G.t_attrs } in
   G.DefStmt
     (ent, G.FieldDefColon { vinit = None; vtype = Some v3; vtok = G.no_sc })
   |> G.s
 
-and map_type_ (env : env) (x : CST.type_) : G.type_ =
-  match x with
-  | `Opt_type_modifs_unan_type (v1, v2) ->
-      let v1 =
-        Option.map (map_type_modifiers env) v1 |> List_.optlist_to_list
-      in
-
-      let v2 = map_unannotated_type env v2 in
-      { v2 with G.t_attrs = v1 @ v2.G.t_attrs }
-  | `Semg_ellips tok ->
-      let tk = (* "..." *) token env tok in
-      G.TyEllipsis tk |> G.t
+and map_type_ (env : env) ((v1, v2) : CST.type_) : G.type_ =
+  let v1 = Option.map (map_type_modifiers env) v1 |> List_.optlist_to_list in
+  let v2 = map_unannotated_type env v2 in
+  { v2 with G.t_attrs = v1 @ v2.G.t_attrs }
 
 and map_type_annotation (env : env) ?(attrs = [])
     ((v1, v2) : CST.type_annotation) : G.type_ =
@@ -3042,19 +3185,34 @@ and map_type_annotation (env : env) ?(attrs = [])
   let v2 = map_possibly_implicitly_unwrapped_type env v2 in
   map_type_with_modifiers env v2 attrs
 
-and map_type_arguments (env : env) ((v1, v2, v3, v4) : CST.type_arguments) :
-    G.type_arguments =
+and map_type_argument (env : env) = function
+  | `Type x -> G.TA (map_type_ env x)
+  | `Int_lit tok ->
+      G.TA (G.TyExpr (G.L (map_integer_literal env tok) |> G.e) |> G.t)
+
+and map_type_arguments (env : env)
+    ((v1, v2, v3, _comma, v4) : CST.type_arguments) : G.type_arguments =
   let v1 = (* "<" *) token env v1 in
-  let v2 = G.TA (map_type_ env v2) in
+  let v2 = map_type_argument env v2 in
   let v3 =
     List.map
       (fun (v1, v2) ->
         let _v1 = (* "," *) token env v1 in
-        G.TA (map_type_ env v2))
+        map_type_argument env v2)
       v3
   in
   let v4 = (* ">" *) token env v4 in
   (v1, v2 :: v3, v4)
+
+and map_qualified_type_suffix (env : env) (base_ty : G.type_) dot_ids : G.type_
+    =
+  List.fold_left
+    (fun ty (dot, id) ->
+      G.OtherType
+        ( ("QualifiedType", token env dot),
+          [ G.T ty; G.I (map_bound_identifier env id) ] )
+      |> G.t)
+    base_ty dot_ids
 
 and map_constrained_type env = function
   | `Id x -> G.TyN (H2.name_of_ids (map_identifier env x)) |> G.t
@@ -3063,13 +3221,7 @@ and map_constrained_type env = function
       match suffix with
       | None -> ty
       | Some (dot, first, rest) ->
-          G.OtherType
-            ( ("AssociatedType", token env dot),
-              G.T ty
-              :: List.map
-                   (fun id -> G.I (map_bound_identifier env id))
-                   (first :: List.map snd rest) )
-          |> G.t)
+          map_qualified_type_suffix env ty ((dot, first) :: rest))
 
 and map_type_constraint (env : env) (x : CST.type_constraint) =
   match x with
@@ -3098,7 +3250,8 @@ and map_type_constraint (env : env) (x : CST.type_constraint) =
           H2.name_of_id v3_str,
           Tok.unsafe_fake_bracket [ first_type; G.ArgType v4 ] )
 
-and map_type_constraints (env : env) ((v1, v2, v3) : CST.type_constraints) =
+and map_type_constraints (env : env)
+    ((v1, v2, v3, _comma) : CST.type_constraints) =
   let _v1TODO = (* where_keyword *) token env v1 in
   let v2 = map_type_constraint env v2 in
   let v3 =
@@ -3131,17 +3284,20 @@ and map_type_level_declaration (env : env) (x : CST.type_level_declaration) :
   | `Semg_ellips tok (* "..." *) ->
       let tok = (* three_dot_operator_custom *) token env tok in
       [ G.ExprStmt (G.Ellipsis tok |> G.e, G.sc) |> G.s ]
+  | `Diag _ -> []
 
 and map_type_modifiers (env : env) (x : CST.type_modifiers) =
   map_type_parameter_modifiers env x
 
 and map_type_parameter (env : env) (x : CST.type_parameter) : G.type_parameter =
   match x with
-  | `Opt_type_param_modifs_type_param_poss_packed_opt_COLON_type (v1, v2, v3)
-    -> (
+  | `Opt_type_param_modifs_opt_let_type_param_poss_packed_opt_COLON_type
+      (v1, let_opt, v2, v3) -> (
       let v1 =
-        Option.map (map_type_parameter_modifiers env) v1
-        |> List_.optlist_to_list
+        (Option.map (map_type_parameter_modifiers env) v1
+        |> List_.optlist_to_list)
+        @ (Option.map (fun tok -> G.attr G.Const (token env tok)) let_opt
+          |> Option.to_list)
       in
       let v3 =
         match v3 with
@@ -3167,8 +3323,8 @@ and map_type_parameter_modifiers (env : env) (xs : CST.type_parameter_modifiers)
     =
   List.map (map_attribute env) xs
 
-and map_type_parameters (env : env) ((v1, v2, v3, v4, v5) : CST.type_parameters)
-    : G.type_parameters =
+and map_type_parameters (env : env)
+    ((v1, v2, v3, _comma, v4, v5) : CST.type_parameters) : G.type_parameters =
   let lt = (* "<" *) token env v1 in
   let v2 = map_type_parameter env v2 in
   let v3 =
@@ -3179,73 +3335,99 @@ and map_type_parameters (env : env) ((v1, v2, v3, v4, v5) : CST.type_parameters)
         v2)
       v3
   in
-  (* TODO handle type constraints? *)
-  let _v4TODO =
-    Option.map (map_type_constraints env) v4 |> List_.optlist_to_list
+  let where_tparams =
+    match v4 with
+    | None -> []
+    | Some ((where_tok, _, _, _) as tc) ->
+        let attrs = map_type_constraints env tc |> List.map (fun a -> G.At a) in
+        [ G.OtherTypeParam (("Where", token env where_tok), attrs) ]
   in
 
   let gt = (* ">" *) token env v5 in
-  (lt, v2 :: v3, gt)
+  (lt, (v2 :: v3) @ where_tparams, gt)
 
 and map_typealias_declaration (env : env) ((v1, v2) : CST.typealias_declaration)
     =
   let modifiers = map_modifiers_opt env v1 in
   map_modifierless_typealias_declaration env modifiers v2
 
+and map_bracket_qualified_type (env : env)
+    ((base, dot_ids) : CST.bracket_qualified_type) : G.type_ =
+  let base_ty =
+    match base with
+    | `Array_type x -> map_array_type env x
+    | `Dict_type x -> map_dictionary_type env x
+  in
+  map_qualified_type_suffix env base_ty dot_ids
+
 and map_unannotated_type (env : env) (x : CST.unannotated_type) : G.type_ =
   match x with
-  | `User_type x -> map_user_type env x
-  | `Tuple_type x -> map_tuple_type env x
-  | `Func_type x -> map_function_type env x
-  | `Array_type x -> map_array_type env x
-  | `Dict_type x -> map_dictionary_type env x
-  | `Opt_type (v1, v2) ->
-      let v1 =
-        match v1 with
-        | `User_type x -> map_user_type env x
-        | `Tuple_type x -> map_tuple_type env x
-        | `Array_type x -> map_array_type env x
-        | `Dict_type x -> map_dictionary_type env x
-      in
-      let v2 = List.map (token env (* "?" *)) v2 in
-      List.fold_left (fun acc quest -> G.TyQuestion (acc, quest) |> G.t) v1 v2
-  | `Meta (v1, v2, v3) ->
-      let v1 = map_unannotated_type env v1 in
-      let _v2 = (* "." *) token env v2 in
-      let v3 =
-        match v3 with
-        | `Type tok -> (* "Type" *) G.unhandled_keywordattr (str env tok)
-        | `Prot tok -> (* "Protocol" *) G.unhandled_keywordattr (str env tok)
-      in
-      { v1 with G.t_attrs = v3 :: v1.G.t_attrs }
-  | `Opaque_type (v1, v2) ->
-      let v2 = map_unannotated_type env v2 in
-      {
-        v2 with
-        G.t_attrs = G.unhandled_keywordattr (str env v1) :: v2.G.t_attrs;
-      }
-  | `Exis_type (v1, v2) ->
-      let tany = (* "any" *) token env v1 in
-      let ty = map_unannotated_type env v2 in
-      G.OtherType (("Any", tany), [ G.T ty ]) |> G.t
-  | `Type_param_pack (tok, ty)
-  | `Type_pack_expa (tok, ty) ->
-      (* Generic types do not have pack references or expansions. *)
-      G.OtherType (str env tok, [ G.T (map_unannotated_type env ty) ]) |> G.t
-  | `Prot_comp_type (v1, v2) ->
-      let v1 = map_unannotated_type env v1 in
-      let v2 =
-        List.map
-          (fun (v1, v2) ->
-            let v1 = (* "&" *) token env v1 in
-            let v2 = map_unannotated_type env v2 in
-            (v1, v2))
+  | `Semg_ellips tok -> G.TyEllipsis (token env tok) |> G.t
+  | `Choice_user_type x -> (
+      match x with
+      | `User_type x -> map_user_type env x
+      | `Tuple_type x -> map_tuple_type env x
+      | `Func_type x -> map_function_type env x
+      | `Array_type x -> map_array_type env x
+      | `Dict_type x -> map_dictionary_type env x
+      | `Opt_type (v1, v2) ->
+          let v1 =
+            match v1 with
+            | `User_type x -> map_user_type env x
+            | `Tuple_type x -> map_tuple_type env x
+            | `Array_type x -> map_array_type env x
+            | `Dict_type x -> map_dictionary_type env x
+            | `Brac_qual_type x -> map_bracket_qualified_type env x
+          in
+          List.fold_left
+            (fun acc q ->
+              match q with
+              | `Imme_quest tok -> G.TyQuestion (acc, token env tok) |> G.t
+              | `Double_opt tok ->
+                  let tok = token env tok in
+                  G.TyQuestion (G.TyQuestion (acc, tok) |> G.t, tok) |> G.t)
+            v1 v2
+      | `Meta (v1, v2, v3) ->
+          let v1 = map_unannotated_type env v1 in
+          let _v2 = (* "." *) token env v2 in
+          let v3 =
+            match v3 with
+            | `Type tok -> (* "Type" *) G.unhandled_keywordattr (str env tok)
+            | `Prot tok ->
+                (* "Protocol" *) G.unhandled_keywordattr (str env tok)
+          in
+          { v1 with G.t_attrs = v3 :: v1.G.t_attrs }
+      | `Brac_qual_type x -> map_bracket_qualified_type env x
+      | `Opaque_type (v1, v2) ->
+          let v2 = map_unannotated_type env v2 in
+          {
+            v2 with
+            G.t_attrs = G.unhandled_keywordattr (str env v1) :: v2.G.t_attrs;
+          }
+      | `Exis_type (v1, v2) ->
+          let tany = (* "any" *) token env v1 in
+          let ty = map_unannotated_type env v2 in
+          G.OtherType (("Any", tany), [ G.T ty ]) |> G.t
+      | `Type_param_pack (tok, ty)
+      | `Type_pack_expa (tok, ty) ->
+          (* Generic types do not have pack references or expansions. *)
+          G.OtherType (str env tok, [ G.T (map_unannotated_type env ty) ])
+          |> G.t
+      | `Prot_comp_type (v1, v2) ->
+          let v1 = map_unannotated_type env v1 in
+          let v2 =
+            List.map
+              (fun (v1, v2) ->
+                let v1 = (* "&" *) token env v1 in
+                let v2 = map_unannotated_type env v2 in
+                (v1, v2))
+              v2
+          in
           v2
-      in
-      v2
-      |> List.fold_left
-           (fun acc (tand, ty) -> G.TyAnd (acc, tand, ty) |> G.t)
-           v1
+          |> List.fold_left
+               (fun acc (tand, ty) -> G.TyAnd (acc, tand, ty) |> G.t)
+               v1
+      | `Supp_cons x -> map_suppressed_constraint env x)
 
 and map_unary_expression (env : env) (x : CST.unary_expression) : G.expr =
   match x with
@@ -3253,6 +3435,35 @@ and map_unary_expression (env : env) (x : CST.unary_expression) : G.expr =
       let e = map_expression env e in
       map_postfix_unary_operator env op e
   | `Call_exp x -> map_call_expression env x
+  | `Macro_invo (hash, id, targs_opt, suffix_opt) -> (
+      let id = map_bound_identifier env id in
+      let targs =
+        match targs_opt with
+        | None -> None
+        | Some (`Type_args x) -> Some (map_type_arguments env x)
+        | Some (`Type_params x) ->
+            let lt, tps, gt = map_type_parameters env x in
+            let tas =
+              List.map
+                (function
+                  | G.TParamEllipsis tok -> G.TA (G.TyEllipsis tok |> G.t)
+                  | G.TP { tp_id; tp_attrs; tp_bounds = []; _ } ->
+                      let ty = G.TyN (H2.name_of_id tp_id) |> G.t in
+                      G.TA { ty with G.t_attrs = tp_attrs }
+                  | G.OtherTypeParam (("each", tok), [ G.T ty ]) ->
+                      G.TA (G.OtherType (("each", tok), [ G.T ty ]) |> G.t)
+                  | tp -> G.OtherTypeArg (("TypeParam", lt), [ G.Tp tp ]))
+                tps
+            in
+            Some (lt, tas, gt)
+      in
+      let name = H2.add_type_args_opt_to_name (H2.name_of_id id) targs in
+      let callee =
+        G.OtherExpr (("#", token env hash), [ G.Name name ]) |> G.e
+      in
+      match suffix_opt with
+      | None -> callee
+      | Some suffix -> G.Call (callee, map_call_suffix env suffix) |> G.e)
   | `Cons_exp (v1, v2) ->
       let v1 =
         match v1 with
@@ -3277,8 +3488,8 @@ and map_unary_expression (env : env) (x : CST.unary_expression) : G.expr =
       let v2 = map_as_operator env v2 in
       let v3 = map_type_ env v3 in
       G.Cast (v3, v2, v1) |> G.e
-  | `Sele_exp (v1, v2, v3, v4, _v5TODO) ->
-      let v1 = (* "#selector" *) str env v1 in
+  | `Sele_exp (hash, kw, v2, v3, v4, _v5TODO) ->
+      let v1 = map_hash_kw env hash kw in
       let _lp = (* "(" *) token env v2 in
       let add_label expr =
         match v3 with
@@ -3306,6 +3517,8 @@ and map_unary_expression (env : env) (x : CST.unary_expression) : G.expr =
       let v2 = (* three_dot_operator_custom *) token env v2 in
       let op = (G.Range, v2) in
       G.opcall op [ v1; G.L (G.Null v2) |> G.e ]
+  | `Post_ifco_exp (target, blk) ->
+      apply_postfix_ifconfig_block env (map_navigation_target env target) blk
 
 and name_of_user_type (env : env) ((v1, v2) : CST.user_type) : G.name =
   let v1 = map_simple_user_type env v1 in
@@ -3364,9 +3577,9 @@ and map_value_argument_label (env : env) (x : CST.value_argument_label) =
 
 and map_value_arguments (env : env) (v1 : CST.value_arguments) : G.arguments =
   match v1 with
-  | `LPAR_opt_value_arg_rep_COMMA_value_arg_RPAR x ->
+  | `LPAR_opt_value_arg_rep_COMMA_value_arg_opt_COMMA_RPAR x ->
       map_constructor_value_arguments env x
-  | `LBRACK_opt_value_arg_rep_COMMA_value_arg_RBRACK (v1, v2, v3) ->
+  | `LBRACK_opt_value_arg_rep_COMMA_value_arg_opt_COMMA_RBRACK (v1, v2, v3) ->
       let lb = (* "[" *) token env v1 in
       let xs = Option.map (map_arguments env) v2 |> List_.optlist_to_list in
       let rb = (* "]" *) token env v3 in
@@ -3420,11 +3633,11 @@ let map_macro_declaration env
     match body with
     | None -> []
     | Some (_, `Exp e) -> [ G.E (map_expression env e) ]
-    | Some (_, `Exte_macro_defi (tok, args)) ->
+    | Some (_, `Exte_macro_defi (hash, tok, args)) ->
         [
           G.E
             (G.Call
-               ( G.N (H2.name_of_id (str env tok)) |> G.e,
+               ( G.N (H2.name_of_id (map_hash_kw env hash tok)) |> G.e,
                  map_value_arguments env args )
             |> G.e);
         ]
@@ -3451,13 +3664,17 @@ let map_global_declaration (env : env) (x : CST.global_declaration) :
 let map_top_level_statement (env : env) (x : CST.top_level_statement)
     (semi : CST.semi option) =
   match x with
-  | `Exp x ->
+  | `Choice_exp (`Exp x) ->
       let expr = map_expression env x in
       let semi = map_semi_opt env semi in
       [ G.ExprStmt (expr, semi) |> G.s ]
-  | `Global_decl x -> map_global_declaration env x
-  | `Labe_stmt x -> [ map_labeled_statement env x ]
-  | `Throw_stmt x -> [ map_throw_statement env x (map_semi_opt env semi) ]
+  | `Choice_exp (`Global_decl x) -> map_global_declaration env x
+  | `Choice_exp (`Labe_stmt x) -> [ map_labeled_statement env x ]
+  | `Choice_exp (`Throw_stmt x) ->
+      [ map_throw_statement env x (map_semi_opt env semi) ]
+  | `Dire _
+  | `Diag _ ->
+      []
 
 let map_source_file (env : env) ((_shebang, program) : CST.source_file) : G.any
     =

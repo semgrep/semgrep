@@ -542,7 +542,20 @@
                               [{ s =
                                  (DefStmt
                                     ({ name = (OtherEntity (("get", _), []));
-                                       attrs = []; tparams = None },
+                                       attrs =
+                                       [(NamedAttr (_,
+                                           (Id (("get", _),
+                                              { id_resolved = ref (None);
+                                                id_resolved_alternatives =
+                                                ref ([]);
+                                                id_type = ref (None);
+                                                id_svalue = ref (Unknown);
+                                                id_flags = ref (0);
+                                                id_info_id = _ }
+                                              )),
+                                           (_, [], _)))
+                                         ];
+                                       tparams = None },
                                      (FuncDef
                                         { fkind = (Method, _);
                                           fparams = (_, [], _);
@@ -2790,7 +2803,7 @@
                   id_svalue = ref (Unknown); id_flags = ref (0);
                   id_info_id = _ }
                 )));
-          attrs = []; tparams = None },
+          attrs = [(KeywordAttr (Throws, _))]; tparams = None },
         (FuncDef
            { fkind = (Function, _); fparams = (_, [], _); frettype = None;
              fbody = (FBStmt { s = (Block (_, [], _)); s_range = None }) })));
@@ -2816,7 +2829,7 @@
                   id_svalue = ref (Unknown); id_flags = ref (0);
                   id_info_id = _ }
                 )));
-          attrs = []; tparams = None },
+          attrs = [(KeywordAttr (Throws, _))]; tparams = None },
         (FuncDef
            { fkind = (Function, _); fparams = (_, [], _);
              frettype =
@@ -2828,7 +2841,7 @@
                              id_type = ref (None); id_svalue = ref (Unknown);
                              id_flags = ref (0); id_info_id = _ }
                            )));
-                     t_attrs = [(KeywordAttr (Throws, _))] });
+                     t_attrs = [] });
              fbody = (FBStmt { s = (Block (_, [], _)); s_range = None }) })));
     s_range = None };
   { s =
@@ -2852,7 +2865,7 @@
                   id_svalue = ref (Unknown); id_flags = ref (0);
                   id_info_id = _ }
                 )));
-          attrs = []; tparams = None },
+          attrs = [(KeywordAttr (Rethrows, _))]; tparams = None },
         (FuncDef
            { fkind = (Function, _);
              fparams =
@@ -2963,7 +2976,7 @@
                   id_svalue = ref (Unknown); id_flags = ref (0);
                   id_info_id = _ }
                 )));
-          attrs = []; tparams = None },
+          attrs = [(KeywordAttr (Async, _))]; tparams = None },
         (FuncDef
            { fkind = (Function, _); fparams = (_, [], _); frettype = None;
              fbody = (FBStmt { s = (Block (_, [], _)); s_range = None }) })));
@@ -2989,7 +3002,7 @@
                   id_svalue = ref (Unknown); id_flags = ref (0);
                   id_info_id = _ }
                 )));
-          attrs = []; tparams = None },
+          attrs = [(KeywordAttr (Async, _))]; tparams = None },
         (FuncDef
            { fkind = (Function, _); fparams = (_, [], _);
              frettype =
@@ -3001,7 +3014,7 @@
                              id_type = ref (None); id_svalue = ref (Unknown);
                              id_flags = ref (0); id_info_id = _ }
                            )));
-                     t_attrs = [(KeywordAttr (Async, _))] });
+                     t_attrs = [] });
              fbody =
              (FBStmt
                 { s =
@@ -3041,7 +3054,8 @@
                   id_svalue = ref (Unknown); id_flags = ref (0);
                   id_info_id = _ }
                 )));
-          attrs = []; tparams = None },
+          attrs = [(KeywordAttr (Async, _)); (KeywordAttr (Throws, _))];
+          tparams = None },
         (FuncDef
            { fkind = (Function, _); fparams = (_, [], _); frettype = None;
              fbody = (FBStmt { s = (Block (_, [], _)); s_range = None }) })));
@@ -5502,123 +5516,123 @@
        { s = (Block (_, [], _)); s_range = None }));
     s_range = None };
   { s =
-    (For (_,
-       (ForEach
-          ((OtherPat (("Await", _),
-              [(P
-                  (PatId (("x", _),
-                     { id_resolved = ref ((Some (Global, _)));
-                       id_resolved_alternatives = ref ([]);
-                       id_type = ref (None); id_svalue = ref (Unknown);
-                       id_flags = ref (0); id_info_id = _ }
-                     )))
-                ]
-              )),
-           _,
-           { e =
-             (N
-                (Id (("collection", _),
-                   { id_resolved = ref (None);
+    (OtherStmtWithStmt ((OSWS_Block ("Await", _)), [],
+       { s =
+         (For (_,
+            (ForEach
+               ((PatId (("x", _),
+                   { id_resolved = ref ((Some (Global, _)));
                      id_resolved_alternatives = ref ([]);
                      id_type = ref (None); id_svalue = ref (Unknown);
                      id_flags = ref (0); id_info_id = _ }
-                   )));
-             e_id = 0; e_range = None; is_implicit_return = false;
-             facts = <opaque> })),
-       { s = (Block (_, [], _)); s_range = None }));
+                   )),
+                _,
+                { e =
+                  (N
+                     (Id (("collection", _),
+                        { id_resolved = ref (None);
+                          id_resolved_alternatives = ref ([]);
+                          id_type = ref (None); id_svalue = ref (Unknown);
+                          id_flags = ref (0); id_info_id = _ }
+                        )));
+                  e_id = 0; e_range = None; is_implicit_return = false;
+                  facts = <opaque> })),
+            { s = (Block (_, [], _)); s_range = None }));
+         s_range = None }
+       ));
     s_range = None };
   { s =
-    (For (_,
-       (ForEach
-          ((OtherPat (("Await", _),
-              [(P
-                  (OtherPat (("Try", _),
-                     [(P
-                         (PatId (("x", _),
-                            { id_resolved = ref ((Some (Global, _)));
-                              id_resolved_alternatives = ref ([]);
-                              id_type = ref (None);
-                              id_svalue = ref (Unknown); id_flags = ref (0);
-                              id_info_id = _ }
-                            )))
-                       ]
-                     )))
-                ]
-              )),
-           _,
-           { e =
-             (N
-                (Id (("collection", _),
-                   { id_resolved = ref (None);
-                     id_resolved_alternatives = ref ([]);
-                     id_type = ref (None); id_svalue = ref (Unknown);
-                     id_flags = ref (0); id_info_id = _ }
-                   )));
-             e_id = 0; e_range = None; is_implicit_return = false;
-             facts = <opaque> })),
-       { s = (Block (_, [], _)); s_range = None }));
+    (OtherStmtWithStmt ((OSWS_Block ("Try", _)), [],
+       { s =
+         (OtherStmtWithStmt ((OSWS_Block ("Await", _)), [],
+            { s =
+              (For (_,
+                 (ForEach
+                    ((PatId (("x", _),
+                        { id_resolved = ref ((Some (Global, _)));
+                          id_resolved_alternatives = ref ([]);
+                          id_type = ref (None); id_svalue = ref (Unknown);
+                          id_flags = ref (0); id_info_id = _ }
+                        )),
+                     _,
+                     { e =
+                       (N
+                          (Id (("collection", _),
+                             { id_resolved = ref (None);
+                               id_resolved_alternatives = ref ([]);
+                               id_type = ref (None);
+                               id_svalue = ref (Unknown); id_flags = ref (0);
+                               id_info_id = _ }
+                             )));
+                       e_id = 0; e_range = None; is_implicit_return = false;
+                       facts = <opaque> })),
+                 { s = (Block (_, [], _)); s_range = None }));
+              s_range = None }
+            ));
+         s_range = None }
+       ));
     s_range = None };
   { s =
-    (For (_,
-       (ForEach
-          ((OtherPat (("Await", _),
-              [(P
-                  (OtherPat (("Try", _),
-                     [(P
-                         (PatId (("x", _),
-                            { id_resolved = ref ((Some (Global, _)));
-                              id_resolved_alternatives = ref ([]);
-                              id_type = ref (None);
-                              id_svalue = ref (Unknown); id_flags = ref (0);
-                              id_info_id = _ }
-                            )))
-                       ]
-                     )))
-                ]
-              )),
-           _,
-           { e =
-             (N
-                (Id (("collection", _),
-                   { id_resolved = ref (None);
-                     id_resolved_alternatives = ref ([]);
-                     id_type = ref (None); id_svalue = ref (Unknown);
-                     id_flags = ref (0); id_info_id = _ }
-                   )));
-             e_id = 0; e_range = None; is_implicit_return = false;
-             facts = <opaque> })),
-       { s = (Block (_, [], _)); s_range = None }));
+    (OtherStmtWithStmt ((OSWS_Block ("Try", _)), [],
+       { s =
+         (OtherStmtWithStmt ((OSWS_Block ("Await", _)), [],
+            { s =
+              (For (_,
+                 (ForEach
+                    ((PatId (("x", _),
+                        { id_resolved = ref ((Some (Global, _)));
+                          id_resolved_alternatives = ref ([]);
+                          id_type = ref (None); id_svalue = ref (Unknown);
+                          id_flags = ref (0); id_info_id = _ }
+                        )),
+                     _,
+                     { e =
+                       (N
+                          (Id (("collection", _),
+                             { id_resolved = ref (None);
+                               id_resolved_alternatives = ref ([]);
+                               id_type = ref (None);
+                               id_svalue = ref (Unknown); id_flags = ref (0);
+                               id_info_id = _ }
+                             )));
+                       e_id = 0; e_range = None; is_implicit_return = false;
+                       facts = <opaque> })),
+                 { s = (Block (_, [], _)); s_range = None }));
+              s_range = None }
+            ));
+         s_range = None }
+       ));
     s_range = None };
   { s =
-    (For (_,
-       (ForEach
-          ((OtherPat (("Await", _),
-              [(P
-                  (OtherPat (("Try", _),
-                     [(P
-                         (PatId (("x", _),
-                            { id_resolved = ref ((Some (Global, _)));
-                              id_resolved_alternatives = ref ([]);
-                              id_type = ref (None);
-                              id_svalue = ref (Unknown); id_flags = ref (0);
-                              id_info_id = _ }
-                            )))
-                       ]
-                     )))
-                ]
-              )),
-           _,
-           { e =
-             (N
-                (Id (("collection", _),
-                   { id_resolved = ref (None);
-                     id_resolved_alternatives = ref ([]);
-                     id_type = ref (None); id_svalue = ref (Unknown);
-                     id_flags = ref (0); id_info_id = _ }
-                   )));
-             e_id = 0; e_range = None; is_implicit_return = false;
-             facts = <opaque> })),
-       { s = (Block (_, [], _)); s_range = None }));
+    (OtherStmtWithStmt ((OSWS_Block ("Try", _)), [],
+       { s =
+         (OtherStmtWithStmt ((OSWS_Block ("Await", _)), [],
+            { s =
+              (For (_,
+                 (ForEach
+                    ((PatId (("x", _),
+                        { id_resolved = ref ((Some (Global, _)));
+                          id_resolved_alternatives = ref ([]);
+                          id_type = ref (None); id_svalue = ref (Unknown);
+                          id_flags = ref (0); id_info_id = _ }
+                        )),
+                     _,
+                     { e =
+                       (N
+                          (Id (("collection", _),
+                             { id_resolved = ref (None);
+                               id_resolved_alternatives = ref ([]);
+                               id_type = ref (None);
+                               id_svalue = ref (Unknown); id_flags = ref (0);
+                               id_info_id = _ }
+                             )));
+                       e_id = 0; e_range = None; is_implicit_return = false;
+                       facts = <opaque> })),
+                 { s = (Block (_, [], _)); s_range = None }));
+              s_range = None }
+            ));
+         s_range = None }
+       ));
     s_range = None };
   { s =
     (For (_,
@@ -6921,7 +6935,18 @@
                                         )))
                                    ]
                                  )));
-                           attrs = []; tparams = None },
+                           attrs =
+                           [(NamedAttr (_,
+                               (Id (("get", _),
+                                  { id_resolved = ref (None);
+                                    id_resolved_alternatives = ref ([]);
+                                    id_type = ref (None);
+                                    id_svalue = ref (Unknown);
+                                    id_flags = ref (0); id_info_id = _ }
+                                  )),
+                               (_, [], _)))
+                             ];
+                           tparams = None },
                          (VarDef
                             { vinit = None;
                               vtype =
@@ -6955,7 +6980,27 @@
                                         )))
                                    ]
                                  )));
-                           attrs = []; tparams = None },
+                           attrs =
+                           [(NamedAttr (_,
+                               (Id (("get", _),
+                                  { id_resolved = ref (None);
+                                    id_resolved_alternatives = ref ([]);
+                                    id_type = ref (None);
+                                    id_svalue = ref (Unknown);
+                                    id_flags = ref (0); id_info_id = _ }
+                                  )),
+                               (_, [], _)));
+                             (NamedAttr (_,
+                                (Id (("set", _),
+                                   { id_resolved = ref (None);
+                                     id_resolved_alternatives = ref ([]);
+                                     id_type = ref (None);
+                                     id_svalue = ref (Unknown);
+                                     id_flags = ref (0); id_info_id = _ }
+                                   )),
+                                (_, [], _)))
+                             ];
+                           tparams = None },
                          (VarDef
                             { vinit = None;
                               vtype =
@@ -6989,7 +7034,27 @@
                                         )))
                                    ]
                                  )));
-                           attrs = []; tparams = None },
+                           attrs =
+                           [(NamedAttr (_,
+                               (Id (("set", _),
+                                  { id_resolved = ref (None);
+                                    id_resolved_alternatives = ref ([]);
+                                    id_type = ref (None);
+                                    id_svalue = ref (Unknown);
+                                    id_flags = ref (0); id_info_id = _ }
+                                  )),
+                               (_, [], _)));
+                             (NamedAttr (_,
+                                (Id (("get", _),
+                                   { id_resolved = ref (None);
+                                     id_resolved_alternatives = ref ([]);
+                                     id_type = ref (None);
+                                     id_svalue = ref (Unknown);
+                                     id_flags = ref (0); id_info_id = _ }
+                                   )),
+                                (_, [], _)))
+                             ];
+                           tparams = None },
                          (VarDef
                             { vinit = None;
                               vtype =
