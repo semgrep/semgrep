@@ -1,0 +1,11 @@
+rules:
+  - id: redos-python-raw-string-non-ascii
+    patterns:
+      - pattern: re.compile("$B", ...)
+      - metavariable-analysis:
+          analyzer: redos
+          metavariable: $B
+    message: found
+    languages:
+      - python
+    severity: WARNING
