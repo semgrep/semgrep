@@ -62,6 +62,15 @@ let is_lang env l2 =
   | None -> false
   | Some l1 -> l1 = l2
 
+let escape_ascii_only str =
+  let buf = Buffer.create (String.length str) in
+  String.iter
+    (fun c ->
+      if Char.code c >= 128 then Buffer.add_char buf c
+      else Buffer.add_string buf (String.escaped (String.make 1 c)))
+    str;
+  Buffer.contents buf
+
 let is_js env =
   match env.lang with
   | None -> false
@@ -338,7 +347,7 @@ let rec eval_main (env : env) (x : G.expr) : G.svalue =
       ) -> (
       match str_kind with
       | "r" ->
-          let str = String.escaped str in
+          let str = escape_ascii_only str in
           (* TODO? reuse l/r from the Call instead of using fb below? or
            * from the String above?
            *)

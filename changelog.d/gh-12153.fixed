@@ -1,0 +1,4 @@
+The `redos` metavariable analyzer no longer fails on Python raw strings
+that contain a non-ASCII character inside a character class, such as
+`re.compile(r"[a’]")`. It used to raise `Failure: int_of_string`, which
+made Semgrep report the whole file as an error and skip it for every rule.
