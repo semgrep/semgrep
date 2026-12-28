@@ -167,6 +167,11 @@ class RuleMatch:
         return self.rule_id
 
     def get_individual_line(self, line_number: int) -> str:
+        # The line hashes can reuse the text already read for this match.
+        offset = line_number - self.start.line
+        if 0 <= offset < len(self.lines):
+            return self.lines[offset]
+
         line_array = (
             get_lines_from_git_blob(self.git_blob, line_number, line_number)
             if self.git_blob
