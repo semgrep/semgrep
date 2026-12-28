@@ -127,8 +127,7 @@ def test_other_ecosystems_match_exactly():
 
 
 @pytest.mark.quick
-def test_rule_prefilter_matches_across_spellings():
-    # filter_dependency_aware_rules and reachable findings use this function:
+def test_range_match_any_matches_across_spellings():
     # a rule for "zope.interface" must not be dropped for "zope-interface"
     dep = _dep("zope-interface", "5.4.0").value[0]
     pattern = out.ScaPattern(

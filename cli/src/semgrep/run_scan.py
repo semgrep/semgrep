@@ -69,7 +69,6 @@ from semgrep.constants import MemoryPolicy
 from semgrep.constants import OutputFormat
 from semgrep.constants import TOO_MUCH_DATA
 from semgrep.core_runner import CoreRunner
-from semgrep.dependency_aware_rule import dependencies_range_match_any
 from semgrep.dependency_aware_rule import parse_depends_on_yaml
 from semgrep.dependency_aware_rule import SubprojectDependencyIndex
 from semgrep.dependency_path import DependencyParentIndex
@@ -117,7 +116,6 @@ from semgrep.structured_logging import log
 from semgrep.structured_logging import log_phase
 from semgrep.subproject import DependencyResolutionConfig
 from semgrep.subproject import get_all_source_files
-from semgrep.subproject import iter_found_dependencies
 from semgrep.subproject import make_dependencies_by_source_path
 from semgrep.symbol_analysis import count_subprojects_for_symbol_analysis
 from semgrep.symbol_analysis import dump_symbol_analysis_and_exit
@@ -757,36 +755,22 @@ def filter_dependency_aware_rules(
 ) -> List[Rule]:
     """Returns the list of filtered rules that have matching dependencies in the project"""
     rules_to_check = [r for r in dependency_aware_rules if r.should_run_on_semgrep_core]
-    # List to store filtered rules
+    if not rules_to_check:
+        return []
+
+    indexes = {
+        ecosystem: [SubprojectDependencyIndex.from_subproject(p) for p in subprojects]
+        for ecosystem, subprojects in resolved_deps.items()
+    }
+
     filtered_rules = []
-
-    # Loop through each rule to check for matching dependencies
     for rule in rules_to_check:
-        depends_on_keys = rule.project_depends_on
-        depends_on_entries = list(parse_depends_on_yaml(depends_on_keys))
-        ecosystems = list(rule.ecosystems)
-
-        # Flag to track if we found a matching dependency
-        has_matching_dependency = False
-        # Check for each ecosystem in the rule
-        for ecosystem in ecosystems:
-            for sca_project in resolved_deps.get(ecosystem, []):
-                deps = list(iter_found_dependencies(sca_project.resolved_dependencies))
-                # Match the dependencies based on version ranges
-                dependency_matches = list(
-                    dependencies_range_match_any(depends_on_entries, deps)
-                )
-
-                # If any dependency matches, we flag it as a match
-                if dependency_matches:
-                    has_matching_dependency = True
-                    break
-
-            if has_matching_dependency:
-                break
-
-        # If we found a matching dependency, include this rule
-        if has_matching_dependency:
+        patterns = list(parse_depends_on_yaml(rule.project_depends_on))
+        if any(
+            next(index.get_dependency_matches(patterns), None) is not None
+            for ecosystem in rule.ecosystems
+            for index in indexes.get(ecosystem, [])
+        ):
             filtered_rules.append(rule)
 
     return filtered_rules

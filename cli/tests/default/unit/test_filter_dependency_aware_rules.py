@@ -16,6 +16,7 @@ from typing import List
 import pytest
 
 import semgrep.semgrep_interfaces.semgrep_output_v1 as out
+from semgrep.dependency_aware_rule import SubprojectDependencyIndex
 from semgrep.rule import Rule
 from semgrep.run_scan import filter_dependency_aware_rules
 from semgrep.semgrep_interfaces.semgrep_output_v1 import Ecosystem
@@ -160,17 +161,19 @@ def sample_resolved_deps():
     }
 
 
-# The actual test function
 @pytest.mark.quick
-def test_filter_dependency_aware_rules(sample_rules, sample_resolved_deps):
+def test_filter_dependency_aware_rules(sample_rules, sample_resolved_deps, mocker):
+    build_index = mocker.spy(SubprojectDependencyIndex, "from_subproject")
+
     result = filter_dependency_aware_rules(sample_rules, sample_resolved_deps)
-    # Expected result
-    expected_result = [
-        sample_rules[0],  # Rule with id=rules.ssc-58d96261-a0dd-47e9-bad6-110669fa8c14
-        sample_rules[
-            3
-        ],  # Rule with id=rules.ssc-5108d96261-a0dd-47e9-bad6-110669fa8c14
-    ]
-    print(result)
-    # Assert the result matches the expected output
-    assert result == expected_result
+
+    assert result == [sample_rules[0], sample_rules[3]]
+    build_index.assert_called_once_with(sample_resolved_deps[Ecosystem(Pypi())][0])
+
+
+@pytest.mark.quick
+def test_no_index_without_core_rules(sample_resolved_deps, mocker):
+    build_index = mocker.spy(SubprojectDependencyIndex, "from_subproject")
+
+    assert filter_dependency_aware_rules([], sample_resolved_deps) == []
+    build_index.assert_not_called()

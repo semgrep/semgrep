@@ -1,0 +1,1 @@
+Supply Chain scans now index dependencies once per subproject when filtering reachability rules, reducing scan time on large dependency graphs.
