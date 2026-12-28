@@ -1,0 +1,1 @@
+Supply Chain parses large pnpm v9 lockfiles faster by indexing dependency snapshots once per lockfile.

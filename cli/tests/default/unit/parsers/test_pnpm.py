@@ -16,6 +16,7 @@ import pytest
 
 from semdep.parsers.pnpm import extract_base_version
 from semdep.parsers.pnpm import parse_pnpm
+from semgrep.rule_lang import YamlMap
 from semgrep.semgrep_interfaces.semgrep_output_v1 import DependencyKind
 from semgrep.semgrep_interfaces.semgrep_output_v1 import Direct
 from semgrep.semgrep_interfaces.semgrep_output_v1 import Transitive
@@ -478,3 +479,23 @@ def test_parse_lockfile_with_non_mapping_packages(tmp_path, lockfile_version, pa
     lockfile = {"lockfileVersion": lockfile_version, **importer, "packages": packages}
 
     assert _parse_lockfile_text(tmp_path, json.dumps(lockfile)) == ([], [])
+
+
+@pytest.mark.quick
+def test_snapshot_lookup_preserves_last_peer_context(tmp_path, mocker):
+    lockfile = {
+        "lockfileVersion": "9.0",
+        "packages": {"parent@1.0.0": {}, "child@1.0.0": {}, "child@2.0.0": {}},
+        "snapshots": {
+            "parent@1.0.0(peer@1.0.0)": {"dependencies": {"child": "1.0.0"}},
+            "parent@1.0.0(peer@2.0.0)": {"dependencies": {"child": "2.0.0"}},
+        },
+    }
+    get = mocker.spy(YamlMap, "get")
+    deps, errors = _parse_lockfile_text(tmp_path, json.dumps(lockfile))
+
+    assert errors == []
+    parent = next(d for d in deps if d.package == "parent")
+    assert [(c.package, c.version) for c in parent.children] == [("child", "2.0.0")]
+    # Fetch the snapshots section once, even for packages with no snapshot.
+    assert sum(call.args[1] == "snapshots" for call in get.call_args_list) == 1
