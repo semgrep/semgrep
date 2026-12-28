@@ -10,6 +10,7 @@
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the file
 # LICENSE for more details.
 #
+import hashlib
 import json
 from pathlib import Path
 from subprocess import CompletedProcess
@@ -18,6 +19,7 @@ from typing import Union
 
 import pytest
 
+import semgrep.rule_match
 import semgrep.semgrep_interfaces.semgrep_output_v1 as out
 from semgrep.config_resolver import parse_config_string
 from semgrep.dependency_aware_rule import SCA_FINDING_SCHEMA
@@ -87,6 +89,42 @@ def test_rule_match_metavar_subst_ordering(mocker):
     expected = "bar(foo)"
     actual = match.match_based_key[0]
     assert actual == expected
+
+
+@pytest.mark.quick
+@pytest.mark.parametrize(
+    "start, end, first, last",
+    [
+        (2, 2, "middle\n", "middle\n"),
+        (1, 3, "first\n", "last"),
+        (2, 4, "middle\n", ""),
+        (0, 0, "", ""),
+    ],
+)
+def test_line_hashes_reuse_match_lines(tmp_path, mocker, start, end, first, last):
+    path = tmp_path / "example.py"
+    path.write_text("first\nmiddle\nlast" if start else "")
+    read_lines = mocker.spy(semgrep.rule_match, "get_lines_from_file")
+    match = RuleMatch(
+        message="message",
+        severity=out.MatchSeverity(out.Error()),
+        match=out.CoreMatch(
+            check_id=out.RuleId("rule_id"),
+            path=out.Fpath(str(path)),
+            start=out.Position(start, 1),
+            end=out.Position(end, 1),
+            extra=out.CoreMatchExtra(
+                metavars=out.Metavars({}),
+                engine_kind=out.EngineOfFinding(out.OSS()),
+                is_ignored=False,
+            ),
+        ),
+    )
+    assert match.start_line_hash == hashlib.sha256(first.encode()).hexdigest()
+    assert match.end_line_hash == hashlib.sha256(last.encode()).hexdigest()
+    if start and len(match.lines) == end - start + 1:
+        # One read for the match and, when present, one for the preceding line.
+        assert read_lines.call_count == (2 if start > 1 else 1)
 
 
 @pytest.mark.quick

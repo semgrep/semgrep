@@ -1,0 +1,1 @@
+Semgrep reuses matched lines when computing finding hashes, reducing repeated reads of large files.
