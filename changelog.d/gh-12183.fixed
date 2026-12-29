@@ -1,0 +1,1 @@
+PHP: reserved words such as `new`, `list`, `clone` or `print` are now accepted as named argument labels, as in `foo(new: 1)`

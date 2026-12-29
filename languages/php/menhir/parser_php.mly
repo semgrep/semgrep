@@ -1183,7 +1183,7 @@ function_call_argument:
  | expr_or_dots             { (Arg ($1)) }
  | TAND expr        { (ArgRef($1, $2)) }
  | "..." expr       { (ArgUnpack($1, $2)) }
- | ident ":" expr { (ArgLabel (Name $1,$2,$3)) }
+ | ident_arg_label ":" expr { (ArgLabel (Name $1,$2,$3)) }
 
 (*----------------------------*)
 (* encaps *)
@@ -1362,6 +1362,18 @@ ident_method_name:
 
 (* used in constant definitions *)
 ident_constant_name: ident_method_name { $1 }
+
+(* used for the label of a named argument, as in foo(new: 1).
+ * PHP allows any keyword there; like for methods, we add them on-demand.
+ *)
+ident_arg_label:
+ | ident_method_name { $1 }
+ | T_CLONE        { str_of_info $1, $1 }
+ | T_INCLUDE_ONCE { str_of_info $1, $1 }
+ | T_PRINT        { str_of_info $1, $1 }
+ | T_REQUIRE      { str_of_info $1, $1 }
+ | T_REQUIRE_ONCE { str_of_info $1, $1 }
+ | T_YIELD        { str_of_info $1, $1 }
 
 keyword_as_ident:
  | T_PARENT      { str_of_info $1, $1 }
