@@ -8,17 +8,181 @@
 open! Sexplib.Conv
 open Tree_sitter_run
 
+type else_ = Token.t
+
+type pat_4adc6d7 = Token.t (* pattern sourceLocation([^\r\n]*\
+  ) *)
+
+type ownership_modifier = [
+    `Weak of Token.t (* "weak" *)
+  | `Unow_7c8c304 of Token.t (* "unowned" *)
+  | `Unow_e455cde of Token.t (* "unowned(safe)" *)
+  | `Unow_8fda70e of Token.t (* "unowned(unsafe)" *)
+]
+
+type conjunction_operator_custom = Token.t
+
+type optionally_valueful_control_keyword = [
+    `Ret of Token.t (* "return" *)
+  | `Cont of Token.t (* "continue" *)
+  | `Brk of Token.t (* "break" *)
+  | `Yield of Token.t (* "yield" *)
+]
+
+type async_modifier = Token.t
+
+type pat_b9a3713 = Token.t (* pattern `[^\r\n`]+` *)
+
+type member_modifier = [
+    `Over of Token.t (* "override" *)
+  | `Conv of Token.t (* "convenience" *)
+  | `Requ of Token.t (* "required" *)
+  | `Noni_opt_LPAR_choice_unsafe_RPAR of (
+        Token.t (* "nonisolated" *)
+      * (
+            Token.t (* "(" *)
+          * [
+                `Unsafe of Token.t (* "unsafe" *)
+              | `Nons of Token.t (* "nonsending" *)
+            ]
+          * Token.t (* ")" *)
+        )
+          option
+    )
+]
+
+type raw_str_interpolation_start = Token.t (* pattern \\#*\( *)
+
 type multiline_comment_explicit = unit (* blank *)
+
+type escaped_identifier = Token.t (* pattern "\\\\[0\\\\tnr\"'\\n]" *)
+
+type consume_operator = [
+    `Cons of Token.t (* "consume" *)
+  | `Copy of Token.t (* "copy" *)
+]
+
+type postfix_directive_if = Token.t
+
+type semgrep_ellipsis_metavar =
+  Token.t (* pattern \$\.\.\.[a-zA-Z_][a-zA-Z_0-9]* *)
+
+type oneline_regex_literal = Token.t
+
+type tok_prec_n4_slash = Token.t
 
 type pat_f630af3 = Token.t (* pattern [^\r\n]* *)
 
-type extended_regex_literal = Token.t (* pattern #\/((\/[^#])|[^\n])+\/# *)
+type property_modifier = [
+    `Static of Token.t (* "static" *)
+  | `Dyna of Token.t (* "dynamic" *)
+  | `Opt of Token.t (* "optional" *)
+  | `Class of Token.t (* "class" *)
+  | `Dist of Token.t (* "distributed" *)
+]
+
+type implicit_semi = Token.t
+
+type tok_pat_c201ddc = Token.t
+
+type arrow_operator_custom = Token.t
+
+type raw_str_part = Token.t
+
+type catch_keyword = Token.t
+
+type bitwise_binary_operator = [
+    `AMP of Token.t (* "&" *)
+  | `BAR of Token.t (* "|" *)
+  | `HAT of Token.t (* "^" *)
+  | `LTLT of Token.t (* "<<" *)
+  | `GTGT of Token.t (* ">>" *)
+]
+
+type pat_888b548 = Token.t (* pattern \{[0-9a-fA-F]+\} *)
+
+type raw_str_continuing_indicator = Token.t
+
+type explicit_semi = Token.t
+
+type imm_tok_qmark = Token.t (* "?" *)
+
+type oct_literal = Token.t
+
+type real_literal = Token.t
+
+type async_keyword_custom = Token.t
+
+type eq_custom = Token.t
+
+type parameter_ownership_modifier = [
+    `Borr of Token.t (* "borrowing" *)
+  | `Cons of Token.t (* "consuming" *)
+  | `Send of Token.t (* "sending" *)
+  | `Isol of Token.t (* "isolated" *)
+]
+
+type semgrep_metavar = Token.t
+
+type bang_custom = Token.t
+
+type where_keyword = Token.t
+
+type directive_if = Token.t
+
+type imm_tok_bang = Token.t (* "!" *)
+
+type pat_df3f30e = Token.t (* pattern warning([^\r\n]*\
+  ) *)
+
+type raw_str_end_part = Token.t
+
+type pat_88eeeaa =
+  Token.t (* pattern [_\p{XID_Start}\p{Emoji}&&[^0-9#*]](\p{EMod}|\x{FE0F}\x{20E3}?)?([_\p{XID_Continue}\p{Emoji}\x{200D}](\p{EMod}|\x{FE0F}\x{20E3}?)?)* *)
+
+type fake_try_bang = Token.t
+
+type statement_label = Token.t
+
+type as_bang_custom = Token.t
+
+type pat_dc892ba = Token.t (* pattern \/((\/[^#])|[^\n])+\/# *)
+
+type comparison_operator = [
+    `LT of Token.t (* "<" *)
+  | `GT of Token.t (* ">" *)
+  | `LTEQ of Token.t (* "<=" *)
+  | `GTEQ of Token.t (* ">=" *)
+]
+
+type throws_keyword = Token.t
+
+type directive_elseif = Token.t
 
 type function_modifier = [
     `Infix of Token.t (* "infix" *)
   | `Post of Token.t (* "postfix" *)
   | `Prefix of Token.t (* "prefix" *)
 ]
+
+type tok_dollar_pat_88eeeaa = Token.t
+
+type pat_c332828 = Token.t (* pattern \$[0-9]+ *)
+
+type rethrows_keyword = Token.t
+
+type value_binding_pattern = [
+    `Var of Token.t (* "var" *)
+  | `Let of Token.t (* "let" *)
+]
+
+type custom_operator_ = Token.t
+
+type pat_bfe1c73 = Token.t (* pattern (\/[^#]|[^/])*?\n[ \t]*\/# *)
+
+type line_str_text = Token.t (* pattern "[^\\\\\"]+" *)
+
+type double_optional_custom = Token.t
 
 type import_kind = [
     `Typeas of Token.t (* "typealias" *)
@@ -31,204 +195,58 @@ type import_kind = [
   | `Func of Token.t (* "func" *)
 ]
 
-type pat_c6c5536 = Token.t (* pattern #\/\n *)
-
-type pat_c332828 = Token.t (* pattern \$[0-9]+ *)
-
-type async_modifier = Token.t
-
-type hex_literal = Token.t
-
-type multiline_comment = Token.t
-
-type real_literal = Token.t
-
-type throws_keyword = Token.t
-
-type pat_97d645c = Token.t (* pattern `[^\r\n` ]*` *)
-
-type rethrows_keyword = Token.t
-
-type raw_str_end_part = Token.t
-
-type multi_line_str_text = Token.t (* pattern "[^\\\\\"]+" *)
-
-type arrow_operator_custom = Token.t
-
-type special_literal = [
-    `HASH_36725ee of Token.t (* "#file" *)
-  | `HASH_ee0b998 of Token.t (* "#fileID" *)
-  | `HASH_bd759bd of Token.t (* "#filePath" *)
-  | `HASH_709af6a of Token.t (* "#line" *)
-  | `HASH_be35129 of Token.t (* "#column" *)
-  | `HASH_96a7ced of Token.t (* "#function" *)
-  | `HASH_4d47dbe of Token.t (* "#dsohandle" *)
-]
-
-type catch_keyword = Token.t
-
-type bitwise_binary_operator = [
-    `AMP of Token.t (* "&" *)
-  | `BAR of Token.t (* "|" *)
-  | `HAT of Token.t (* "^" *)
-  | `LTLT of Token.t (* "<<" *)
-  | `GTGT of Token.t (* ">>" *)
-]
-
-type ownership_modifier = [
-    `Weak of Token.t (* "weak" *)
-  | `Unow_7c8c304 of Token.t (* "unowned" *)
-  | `Unow_e455cde of Token.t (* "unowned(safe)" *)
-  | `Unow_8fda70e of Token.t (* "unowned(unsafe)" *)
-]
-
-type pat_88eeeaa =
-  Token.t (* pattern [_\p{XID_Start}\p{Emoji}&&[^0-9#*]](\p{EMod}|\x{FE0F}\x{20E3}?)?([_\p{XID_Continue}\p{Emoji}\x{200D}](\p{EMod}|\x{FE0F}\x{20E3}?)?)* *)
-
-type pat_27d7db1 = Token.t (* pattern (\/[^#]|[^/])*?\n\/# *)
-
-type plus_then_ws = Token.t
-
-type statement_label = Token.t
-
-type async_keyword_custom = Token.t
-
-type inheritance_modifier = [ `Final of Token.t (* "final" *) ]
-
-type fake_try_bang = Token.t
-
-type tok_pat_c201ddc = Token.t
-
-type bang_custom = Token.t
-
-type custom_operator_ = Token.t
-
-type oct_literal = Token.t
-
-type raw_str_continuing_indicator = Token.t
-
-type imm_tok_qmark = Token.t (* "?" *)
-
-type as_bang_custom = Token.t
-
-type where_keyword = Token.t
-
-type tok_dollar_pat_88eeeaa = Token.t
-
-type tok_prec_n4_slash = Token.t
-
-type comparison_operator = [
-    `LT of Token.t (* "<" *)
-  | `GT of Token.t (* ">" *)
-  | `LTEQ of Token.t (* "<=" *)
-  | `GTEQ of Token.t (* ">=" *)
-]
-
-type implicit_semi = Token.t
-
-type property_modifier = [
-    `Static of Token.t (* "static" *)
-  | `Dyna of Token.t (* "dynamic" *)
-  | `Opt of Token.t (* "optional" *)
-  | `Class of Token.t (* "class" *)
-  | `Dist of Token.t (* "distributed" *)
-]
-
-type imm_tok_bang = Token.t (* "!" *)
-
-type minus_then_ws = Token.t
-
-type explicit_semi = Token.t
-
-type semgrep_ellipsis_metavar =
-  Token.t (* pattern \$\.\.\.[a-zA-Z_][a-zA-Z_0-9]* *)
-
 type boolean_literal = [
     `True of Token.t (* "true" *)
   | `False of Token.t (* "false" *)
 ]
 
-type escaped_identifier = Token.t (* pattern "\\\\[0\\\\tnr\"'\\n]" *)
-
-type member_modifier = [
-    `Over of Token.t (* "override" *)
-  | `Conv of Token.t (* "convenience" *)
-  | `Requ of Token.t (* "required" *)
-  | `Noni of Token.t (* "nonisolated" *)
-]
+type compilation_module_version = Token.t
 
 type eq_eq_custom = Token.t
 
-type oneline_regex_literal = Token.t
-
-type raw_str_part = Token.t
-
-type parameter_ownership_modifier = [
-    `Borr of Token.t (* "borrowing" *)
-  | `Cons of Token.t (* "consuming" *)
-]
-
-type pat_888b548 = Token.t (* pattern \{[0-9a-fA-F]+\} *)
-
-type default_keyword = Token.t
-
-type disjunction_operator_custom = Token.t
+type hex_literal = Token.t
 
 type integer_literal = Token.t
 
-type optionally_valueful_control_keyword = [
-    `Ret of Token.t (* "return" *)
-  | `Cont of Token.t (* "continue" *)
-  | `Brk of Token.t (* "break" *)
-  | `Yield of Token.t (* "yield" *)
-]
+type disjunction_operator_custom = Token.t
 
-type raw_str_interpolation_start = Token.t (* pattern \\#*\( *)
+type inheritance_modifier = [ `Final of Token.t (* "final" *) ]
 
-type else_ = Token.t
+type pat_c3dd7cb = Token.t (* pattern \/\n *)
 
-type as_quest_custom = Token.t
+type directive_else = Token.t
 
-type eq_custom = Token.t
+type hash_symbol_custom = Token.t
 
-type value_binding_pattern = [
-    `Var of Token.t (* "var" *)
-  | `Let of Token.t (* "let" *)
-]
+type plus_then_ws = Token.t
 
-type dot_custom = Token.t
-
-type line_str_text = Token.t (* pattern "[^\\\\\"]+" *)
+type nil_coalescing_operator_custom = Token.t
 
 type mutation_modifier = [
     `Muta of Token.t (* "mutating" *)
   | `Nonm of Token.t (* "nonmutating" *)
 ]
 
+type pat_cb3fb28 = Token.t (* pattern error([^\r\n]*\
+  ) *)
+
+type as_quest_custom = Token.t
+
+type dot_custom = Token.t
+
+type directive_endif = Token.t
+
+type minus_then_ws = Token.t
+
 type as_custom = Token.t
 
-type conjunction_operator_custom = Token.t
+type multiline_comment = Token.t
 
-type nil_coalescing_operator_custom = Token.t
+type default_keyword = Token.t
+
+type multi_line_str_text = Token.t (* pattern "[^\\\\\"]+" *)
 
 type bin_literal = Token.t
-
-type shebang_line = (Token.t (* "#!" *) * pat_f630af3)
-
-type throws = [
-    `Throws_kw of throws_keyword (*tok*)
-  | `Rethrs_kw of rethrows_keyword (*tok*)
-]
-
-type bang = [
-    `Bang_custom of bang_custom (*tok*)
-  | `BANG of Token.t (* "!" *)
-]
-
-type custom_operator = [
-    `Tok_pat_c201ddc of tok_pat_c201ddc (*tok*)
-  | `Custom_op_ of custom_operator_ (*tok*)
-]
 
 type multiplicative_operator = [
     `STAR of Token.t (* "*" *)
@@ -236,40 +254,9 @@ type multiplicative_operator = [
   | `PERC of Token.t (* "%" *)
 ]
 
-type try_operator_type = [
-    `Imm_tok_bang of imm_tok_bang (*tok*)
-  | `Imm_tok_qmark of imm_tok_qmark (*tok*)
-]
-
-type additive_operator = [
-    `Plus_then_ws of plus_then_ws (*tok*)
-  | `Minus_then_ws of minus_then_ws (*tok*)
-  | `PLUS of Token.t (* "+" *)
-  | `DASH of Token.t (* "-" *)
-]
-
-type locally_permitted_modifier = [
-    `Owne_modi of ownership_modifier
-  | `Inhe_modi of inheritance_modifier
-  | `Prop_beha_modi of Token.t (* "lazy" *)
-]
-
 type semi = [
     `Impl_semi of implicit_semi (*tok*)
   | `Expl_semi of explicit_semi (*tok*)
-]
-
-type contextual_simple_identifier = [
-    `Choice_actor of [
-        `Actor of Token.t (* "actor" *)
-      | `Async of Token.t (* "async" *)
-      | `Each of Token.t (* "each" *)
-      | `Lazy of Token.t (* "lazy" *)
-      | `Repeat of Token.t (* "repeat" *)
-      | `Pack of Token.t (* "package" *)
-      | `Param_owne_modi of parameter_ownership_modifier
-    ]
-  | `Each of Token.t (* "each" *)
 ]
 
 type parameter_modifier = [
@@ -279,9 +266,38 @@ type parameter_modifier = [
   | `Param_owne_modi of parameter_ownership_modifier
 ]
 
+type contextual_simple_identifier = [
+    `Actor of Token.t (* "actor" *)
+  | `Async of Token.t (* "async" *)
+  | `Cons of Token.t (* "consume" *)
+  | `Copy of Token.t (* "copy" *)
+  | `Disc of Token.t (* "discard" *)
+  | `Each of Token.t (* "each" *)
+  | `Lazy of Token.t (* "lazy" *)
+  | `Repeat of Token.t (* "repeat" *)
+  | `Pack of Token.t (* "package" *)
+  | `Unsafe of Token.t (* "unsafe" *)
+  | `Param_owne_modi of parameter_ownership_modifier
+]
+
+type bang = [
+    `Bang_custom of bang_custom (*tok*)
+  | `BANG of Token.t (* "!" *)
+]
+
+type try_operator_type = [
+    `Imm_tok_bang of imm_tok_bang (*tok*)
+  | `Imm_tok_qmark of imm_tok_qmark (*tok*)
+]
+
 type range_operator = [
     `Open_ended_range_op of Token.t (* "..<" *)
   | `Three_dot_op of Token.t (* "..." *)
+]
+
+type throws = [
+    `Throws_kw of throws_keyword (*tok*)
+  | `Rethrs_kw of rethrows_keyword (*tok*)
 ]
 
 type possibly_async_binding_pattern_kind = (
@@ -289,53 +305,53 @@ type possibly_async_binding_pattern_kind = (
   * value_binding_pattern
 )
 
+type custom_operator = [
+    `Tok_pat_c201ddc of tok_pat_c201ddc (*tok*)
+  | `Custom_op_ of custom_operator_ (*tok*)
+]
+
+type locally_permitted_modifier = [
+    `Owne_modi of ownership_modifier
+  | `Inhe_modi of inheritance_modifier
+  | `Prop_beha_modi of Token.t (* "lazy" *)
+]
+
+type discard_statement = [
+    `Disc_op_self_exp of (Token.t (* "discard" *) * Token.t (* "self" *))
+  | `Disc_semg_meta of (Token.t (* "discard" *) * semgrep_metavar (*tok*))
+]
+
 type setter_specifier = (mutation_modifier option * Token.t (* "set" *))
 
 type modify_specifier = (mutation_modifier option * Token.t (* "_modify" *))
 
-type regex_literal = [
-    `Exte_regex_lit of extended_regex_literal (*tok*)
-  | `Mult_regex_lit of (pat_c6c5536 * pat_27d7db1)
-  | `Onel_regex_lit of oneline_regex_literal (*tok*)
+type additive_operator = [
+    `Plus_then_ws of plus_then_ws (*tok*)
+  | `Minus_then_ws of minus_then_ws (*tok*)
+  | `PLUS of Token.t (* "+" *)
+  | `DASH of Token.t (* "-" *)
 ]
 
-type getter_effects =
-  [ `Async_kw of async_keyword_custom (*tok*) | `Throws of throws ]
-    list (* one or more *)
-
-type postfix_unary_operator = [
-    `PLUSPLUS of Token.t (* "++" *)
-  | `DASHDASH of Token.t (* "--" *)
-  | `Bang of bang
+type str_escaped_char = [
+    `Esca_id of escaped_identifier (*tok*)
+  | `Uni_char_lit of (Token.t (* "\\" *) * Token.t (* "u" *) * pat_888b548)
 ]
-
-type try_operator = (
-    Token.t (* "try" *)
-  * [
-        `Opt_try_op_type of try_operator_type option
-      | `Fake_try_bang of fake_try_bang (*tok*)
-    ]
-)
 
 type class_member_separator = [
     `Semi of semi
   | `Mult_comm_expl of multiline_comment_explicit (*tok*)
 ]
 
-type equality_operator = [
-    `BANGEQ of Token.t (* "!=" *)
-  | `BANGEQEQ of Token.t (* "!==" *)
-  | `Eq_eq of eq_eq_custom (*tok*)
-  | `EQEQEQ of Token.t (* "===" *)
+type assignment_and_operator = [
+    `PLUSEQ of Token.t (* "+=" *)
+  | `DASHEQ of Token.t (* "-=" *)
+  | `STAREQ of Token.t (* "*=" *)
+  | `SLASHEQ of Token.t (* "/=" *)
+  | `PERCEQ of Token.t (* "%=" *)
+  | `Equal_sign of eq_custom (*tok*)
 ]
 
-type simple_identifier = [
-    `Pat_88eeeaa of pat_88eeeaa
-  | `Pat_97d645c of pat_97d645c
-  | `Pat_c332828 of pat_c332828
-  | `Tok_dollar_pat_88eeeaa of tok_dollar_pat_88eeeaa
-  | `Cont_simple_id of contextual_simple_identifier
-]
+type parameter_modifiers = parameter_modifier list (* one or more *)
 
 type non_local_scope_modifier = [
     `Member_modi of member_modifier
@@ -356,21 +372,47 @@ type non_local_scope_modifier = [
   | `Param_modi of parameter_modifier
 ]
 
-type parameter_modifiers = parameter_modifier list (* one or more *)
-
-type str_escaped_char = [
-    `Esca_id of escaped_identifier (*tok*)
-  | `Uni_char_lit of (Token.t (* "\\" *) * Token.t (* "u" *) * pat_888b548)
+type simple_identifier = [
+    `Pat_88eeeaa of pat_88eeeaa
+  | `Pat_b9a3713 of pat_b9a3713
+  | `Pat_c332828 of pat_c332828
+  | `Tok_dollar_pat_88eeeaa of tok_dollar_pat_88eeeaa
+  | `Cont_simple_id of contextual_simple_identifier
 ]
 
-type assignment_and_operator = [
-    `PLUSEQ of Token.t (* "+=" *)
-  | `DASHEQ of Token.t (* "-=" *)
-  | `STAREQ of Token.t (* "*=" *)
-  | `SLASHEQ of Token.t (* "/=" *)
-  | `PERCEQ of Token.t (* "%=" *)
-  | `Equal_sign of eq_custom (*tok*)
+type postfix_unary_operator = [
+    `PLUSPLUS of Token.t (* "++" *)
+  | `DASHDASH of Token.t (* "--" *)
+  | `Bang of bang
 ]
+
+type try_operator = (
+    Token.t (* "try" *)
+  * [
+        `Opt_try_op_type of try_operator_type option
+      | `Fake_try_bang of fake_try_bang (*tok*)
+    ]
+)
+
+type equality_operator = [
+    `BANGEQ of Token.t (* "!=" *)
+  | `BANGEQEQ of Token.t (* "!==" *)
+  | `Eq_eq of eq_eq_custom (*tok*)
+  | `EQEQEQ of Token.t (* "===" *)
+]
+
+type diagnostic = (
+    hash_symbol_custom (*tok*)
+  * [
+        `Pat_cb3fb28 of pat_cb3fb28
+      | `Pat_df3f30e of pat_df3f30e
+      | `Pat_4adc6d7 of pat_4adc6d7
+    ]
+)
+
+type shebang_line = (
+    hash_symbol_custom (*tok*) * Token.t (* "!" *) * pat_f630af3
+)
 
 type prefix_unary_operator = [
     `PLUSPLUS of Token.t (* "++" *)
@@ -390,13 +432,10 @@ type as_operator = [
   | `As_bang of as_bang_custom (*tok*)
 ]
 
-type getter_specifier = (
-    mutation_modifier option
-  * Token.t (* "get" *)
-  * getter_effects option
-)
-
-type bound_identifier = simple_identifier
+type line_string_content = [
+    `Line_str_text of line_str_text (*tok*)
+  | `Str_esca_char of str_escaped_char
+]
 
 type multi_line_string_content = [
     `Multi_line_str_text of multi_line_str_text (*tok*)
@@ -404,10 +443,7 @@ type multi_line_string_content = [
   | `DQUOT of Token.t (* "\"" *)
 ]
 
-type line_string_content = [
-    `Line_str_text of line_str_text (*tok*)
-  | `Str_esca_char of str_escaped_char
-]
+type bound_identifier = simple_identifier
 
 type referenceable_operator = [
     `Custom_op of custom_operator
@@ -427,11 +463,18 @@ type referenceable_operator = [
   | `AMP of Token.t (* "&" *)
 ]
 
-type protocol_property_requirements = (
-    Token.t (* "{" *)
-  * [ `Getter_spec of getter_specifier | `Setter_spec of setter_specifier ]
-      list (* zero or more *)
-  * Token.t (* "}" *)
+type regex_literal = [
+    `Exte_regex_lit of (hash_symbol_custom (*tok*) * pat_dc892ba)
+  | `Mult_regex_lit of (
+        hash_symbol_custom (*tok*) * pat_c3dd7cb * pat_bfe1c73
+    )
+  | `Onel_regex_lit of oneline_regex_literal (*tok*)
+]
+
+type tuple_type_item_identifier = (
+    Token.t (* "_" *) option
+  * bound_identifier
+  * Token.t (* ":" *)
 )
 
 type precedence_group_attribute = (
@@ -446,11 +489,6 @@ type value_argument_label = [
   | `Switch of Token.t (* "switch" *)
 ]
 
-type identifier = (
-    bound_identifier
-  * (dot_custom (*tok*) * bound_identifier) list (* zero or more *)
-)
-
 type navigation_suffix = [
     `Dot_choice_simple_id of (
         dot_custom (*tok*)
@@ -462,10 +500,11 @@ type navigation_suffix = [
   | `Dot_semg_ellips of (dot_custom (*tok*) * Token.t (* "..." *))
 ]
 
-type tuple_type_item_identifier = (
-    Token.t (* "_" *) option
-  * bound_identifier
-  * Token.t (* ":" *)
+type suppressed_constraint = (Token.t (* "~" *) * bound_identifier)
+
+type identifier = (
+    bound_identifier
+  * (dot_custom (*tok*) * bound_identifier) list (* zero or more *)
 )
 
 type non_constructor_function_decl = (
@@ -477,12 +516,16 @@ type precedence_group_attributes =
   precedence_group_attribute list (* one or more *)
 
 type availability_argument = [
-    `Id_int_lit_rep_DOT_int_lit of (
-        identifier
-      * integer_literal (*tok*)
-      * (Token.t (* "." *) * integer_literal (*tok*)) list (* zero or more *)
-    )
-  | `STAR of Token.t (* "*" *)
+    `Choice_id_int_lit_rep_DOT_int_lit of [
+        `Id_int_lit_rep_DOT_int_lit of (
+            identifier
+          * integer_literal (*tok*)
+          * (Token.t (* "." *) * integer_literal (*tok*))
+              list (* zero or more *)
+        )
+      | `STAR of Token.t (* "*" *)
+    ]
+  | `Semg_ellips of Token.t (* "..." *)
 ]
 
 type precedence_group_declaration = (
@@ -498,7 +541,66 @@ type annotated_inheritance_specifier = (
   * inheritance_specifier
 )
 
-and array_type = (Token.t (* "[" *) * type_ * Token.t (* "]" *))
+and anon_choice_dire_8105695 = [ `Dire of directive | `Diag of diagnostic ]
+
+and anon_choice_navi_type_exp_28fd4ee = [
+    `Navi_type_exp of navigable_type_expression
+  | `Exp of directly_assignable_expression
+  | `Paren_type of parenthesized_type
+]
+
+and anon_choice_prot_member_decl_1a989c9 = [
+    `Prot_member_decl of protocol_member_declaration
+  | `Dire of directive
+]
+
+and anon_choice_throws_clause_02977fc = [
+    `Throws_clause of throws_clause
+  | `Throws of throws
+]
+
+and anon_choice_type_2a7d980 = [
+    `Type of type_
+  | `Int_lit of integer_literal (*tok*)
+]
+
+and anon_choice_type_level_decl_7dd28d1 = [
+    `Type_level_decl of type_level_declaration
+  | `Dire of directive
+]
+
+and anon_opt_arrow_op_opt_param_modifs_poss_impl_unwr_type_5f1bf49 =
+  (
+      arrow_operator_custom (*tok*)
+    * parameter_modifiers option
+    * possibly_implicitly_unwrapped_type
+  )
+    option
+
+and anon_rep_choice_dire_opt_semi_0223c1c =
+  (anon_choice_dire_8105695 * semi option) list (* zero or more *)
+
+and array_type = [
+    `Choice_LBRACK_type_RBRACK of [
+        `LBRACK_type_RBRACK of (
+            Token.t (* "[" *) * type_ * Token.t (* "]" *)
+        )
+      | `LBRACK_choice_int_lit_of_type_RBRACK of (
+            Token.t (* "[" *)
+          * [
+                `Int_lit of integer_literal (*tok*)
+              | `Simple_id of bound_identifier
+            ]
+          * Token.t (* "of" *)
+          * type_
+          * Token.t (* "]" *)
+        )
+    ]
+  | `LBRACK_semg_ellips_of_type_RBRACK of (
+        Token.t (* "[" *) * Token.t (* "..." *) * Token.t (* "of" *) * type_
+      * Token.t (* "]" *)
+    )
+]
 
 and assignment = (
     directly_assignable_expression * assignment_and_operator
@@ -519,8 +621,12 @@ and attribute = (
   * user_type
   * (
         Token.t (* "(" *)
-      * attribute_argument
-      * (Token.t (* "," *) * attribute_argument) list (* zero or more *)
+      * (
+            attribute_argument
+          * (Token.t (* "," *) * attribute_argument) list (* zero or more *)
+          * Token.t (* "," *) option
+        )
+          option
       * Token.t (* ")" *)
     )
       option
@@ -538,7 +644,24 @@ and attribute_argument = [
       * integer_literal (*tok*)
       * (Token.t (* "." *) * integer_literal (*tok*)) list (* zero or more *)
     )
+  | `Simple_id_COLON_rep1_simple_id_int_lit_rep_DOT_int_lit of (
+        bound_identifier
+      * Token.t (* ":" *)
+      * bound_identifier list (* one or more *)
+      * integer_literal (*tok*)
+      * (Token.t (* "." *) * integer_literal (*tok*)) list (* zero or more *)
+    )
 ]
+
+and await_expression = (
+    Token.t (* "await" *)
+  * [
+        `Exp of directly_assignable_expression
+      | `Call_exp of call_expression
+      | `Unsafe_exp of unsafe_expression
+      | `Tern_exp of ternary_expression
+    ]
+)
 
 and basic_literal = [
     `Int_lit of integer_literal (*tok*)
@@ -549,7 +672,7 @@ and basic_literal = [
   | `Bool_lit of boolean_literal
   | `Str_lit of string_literal
   | `Regex_lit of regex_literal
-  | `Nil of Token.t (* "nil" *)
+  | `Nil_lit of Token.t (* "nil" *)
 ]
 
 and binary_expression = [
@@ -635,6 +758,11 @@ and bodyless_function_declaration = (
   * modifierless_function_declaration_no_body
 )
 
+and bracket_qualified_type = (
+    [ `Array_type of array_type | `Dict_type of dictionary_type ]
+  * (Token.t (* "." *) * bound_identifier) list (* one or more *)
+)
+
 and call_expression = (directly_assignable_expression * call_suffix)
 
 and call_suffix = [
@@ -649,6 +777,7 @@ and capture_list = (
     Token.t (* "[" *)
   * capture_list_item
   * (Token.t (* "," *) * capture_list_item) list (* zero or more *)
+  * Token.t (* "," *) option
   * Token.t (* "]" *)
 )
 
@@ -677,10 +806,96 @@ and class_body = (
 and class_declaration = (modifiers option * modifierless_class_declaration)
 
 and class_member_declarations = (
-    type_level_declaration
-  * (class_member_separator * type_level_declaration) list (* zero or more *)
+    anon_choice_type_level_decl_7dd28d1
+  * (class_member_separator * anon_choice_type_level_decl_7dd28d1)
+      list (* zero or more *)
   * class_member_separator option
 )
+
+and compilation_condition = [
+    `Choice_os_LPAR_simple_id_RPAR of [
+        `Os_LPAR_simple_id_RPAR of (
+            Token.t (* "os" *) * Token.t (* "(" *) * bound_identifier
+          * Token.t (* ")" *)
+        )
+      | `Arch_LPAR_simple_id_RPAR of (
+            Token.t (* "arch" *) * Token.t (* "(" *) * bound_identifier
+          * Token.t (* ")" *)
+        )
+      | `Swift_LPAR_comp_op_int_lit_rep_DOT_int_lit_RPAR of (
+            Token.t (* "swift" *)
+          * Token.t (* "(" *)
+          * comparison_operator
+          * integer_literal (*tok*)
+          * (Token.t (* "." *) * integer_literal (*tok*))
+              list (* zero or more *)
+          * Token.t (* ")" *)
+        )
+      | `Comp_LPAR_comp_op_int_lit_rep_DOT_int_lit_RPAR of (
+            Token.t (* "compiler" *)
+          * Token.t (* "(" *)
+          * comparison_operator
+          * integer_literal (*tok*)
+          * (Token.t (* "." *) * integer_literal (*tok*))
+              list (* zero or more *)
+          * Token.t (* ")" *)
+        )
+      | `CanI_LPAR_simple_id_rep_DOT_simple_id_RPAR of (
+            Token.t (* "canImport" *)
+          * Token.t (* "(" *)
+          * bound_identifier
+          * (Token.t (* "." *) * bound_identifier) list (* zero or more *)
+          * Token.t (* ")" *)
+        )
+      | `Targ_LPAR_simple_id_RPAR of (
+            Token.t (* "targetEnvironment" *) * Token.t (* "(" *)
+          * bound_identifier * Token.t (* ")" *)
+        )
+      | `Bool_lit of boolean_literal
+      | `Simple_id of bound_identifier
+      | `LPAR_comp_cond_RPAR of (
+            Token.t (* "(" *) * compilation_condition * Token.t (* ")" *)
+        )
+      | `BANG_comp_cond of (Token.t (* "!" *) * compilation_condition)
+      | `Comp_cond_conj_op_comp_cond of (
+            compilation_condition * conjunction_operator_custom (*tok*)
+          * compilation_condition
+        )
+      | `Comp_cond_disj_op_comp_cond of (
+            compilation_condition * disjunction_operator_custom (*tok*)
+          * compilation_condition
+        )
+    ]
+  | `Choice_hasF_LPAR_simple_id_RPAR of (
+        [
+            `HasF of Token.t (* "hasFeature" *)
+          | `HasA of Token.t (* "hasAttribute" *)
+          | `X__runt of Token.t (* "_runtime" *)
+          | `X__endian of Token.t (* "_endian" *)
+          | `X__ptra of Token.t (* "_ptrauth" *)
+        ]
+      * Token.t (* "(" *)
+      * bound_identifier
+      * Token.t (* ")" *)
+    )
+  | `CanI_LPAR_simple_id_rep_DOT_simple_id_COMMA_choice__vers_COLON_choice_comp_module_vers_RPAR of (
+        Token.t (* "canImport" *)
+      * Token.t (* "(" *)
+      * bound_identifier
+      * (Token.t (* "." *) * bound_identifier) list (* zero or more *)
+      * Token.t (* "," *)
+      * [
+            `X__vers of Token.t (* "_version" *)
+          | `X__unde of Token.t (* "_underlyingVersion" *)
+        ]
+      * Token.t (* ":" *)
+      * [
+            `Comp_module_vers of compilation_module_version (*tok*)
+          | `Str_lit of string_literal
+        ]
+      * Token.t (* ")" *)
+    )
+]
 
 and computed_getter = (
     attribute list (* zero or more *)
@@ -698,13 +913,26 @@ and computed_property = (
     Token.t (* "{" *)
   * [
         `Opt_stmts of statements option
-      | `Rep_choice_comp_getter of
-          [
-              `Comp_getter of computed_getter
-            | `Comp_setter of computed_setter
-            | `Comp_modify of computed_modify
-          ]
-            list (* zero or more *)
+      | `Rep_choice_dire_opt_semi_choice_comp_getter_opt_semi_rep_choice_comp_getter_opt_semi of (
+            anon_rep_choice_dire_opt_semi_0223c1c
+          * [
+                `Comp_getter of computed_getter
+              | `Comp_setter of computed_setter
+              | `Comp_modify of computed_modify
+            ]
+          * semi option
+          * (
+                [
+                    `Comp_getter of computed_getter
+                  | `Comp_setter of computed_setter
+                  | `Comp_modify of computed_modify
+                  | `Dire of directive
+                  | `Diag of diagnostic
+                ]
+              * semi option
+            )
+              list (* zero or more *)
+        )
     ]
   * Token.t (* "}" *)
 )
@@ -790,10 +1018,20 @@ and direct_or_indirect_binding = (
   * type_annotation option
 )
 
+and directive = [
+    `Dire_if_comp_cond of (directive_if (*tok*) * compilation_condition)
+  | `Dire_elseif_comp_cond of (
+        directive_elseif (*tok*) * compilation_condition
+    )
+  | `Dire_else of directive_else (*tok*)
+  | `Dire_endif of directive_endif (*tok*)
+]
+
 and directly_assignable_expression = expression
 
 and do_statement = (
     Token.t (* "do" *)
+  * anon_choice_throws_clause_02977fc option
   * function_body
   * catch_block list (* zero or more *)
 )
@@ -805,6 +1043,7 @@ and enum_class_body = (
   * [
         `Enum_entry of enum_entry
       | `Type_level_decl of type_level_declaration
+      | `Dire of directive
     ]
       list (* zero or more *)
   * Token.t (* "}" *)
@@ -896,6 +1135,7 @@ and for_statement = (
     Token.t (* "for" *)
   * try_operator option
   * Token.t (* "await" *) option
+  * Token.t (* "unsafe" *) option
   * binding_pattern_no_expr
   * type_annotation option
   * Token.t (* "in" *)
@@ -909,6 +1149,9 @@ and for_statement_collection = [
   | `For_stmt_await of (
         Token.t (* "await" *) * directly_assignable_expression
     )
+  | `For_stmt_unsafe of (
+        Token.t (* "unsafe" *) * directly_assignable_expression
+    )
 ]
 
 and function_body = block
@@ -918,7 +1161,7 @@ and function_declaration = (bodyless_function_declaration * function_body)
 and function_type = (
     [ `Tuple_type of tuple_type | `Unan_type of unannotated_type ]
   * async_keyword_custom (*tok*) option
-  * throws option
+  * anon_choice_throws_clause_02977fc option
   * arrow_operator_custom (*tok*)
   * type_
 )
@@ -936,11 +1179,26 @@ and function_value_parameters =
           function_value_parameter
         * (Token.t (* "," *) * function_value_parameter)
             list (* zero or more *)
+        * Token.t (* "," *) option
       )
         option
     * Token.t (* ")" *)
   )
     list (* one or more *)
+
+and getter_effects =
+  [
+      `Async_kw of async_keyword_custom (*tok*)
+    | `Throws_clause of throws_clause
+    | `Throws of throws
+  ]
+    list (* one or more *)
+
+and getter_specifier = (
+    mutation_modifier option
+  * Token.t (* "get" *)
+  * getter_effects option
+)
 
 and guard_statement = (
     Token.t (* "guard" *)
@@ -958,13 +1216,15 @@ and if_condition_sequence_item = [
     )
   | `Exp of directly_assignable_expression
   | `Avai_cond of (
-        [
-            `HASH_8da4fa1 of Token.t (* "#available" *)
-          | `HASH_459dd9a of Token.t (* "#unavailable" *)
+        hash_symbol_custom (*tok*)
+      * [
+            `Avai of Token.t (* "available" *)
+          | `Unav of Token.t (* "unavailable" *)
         ]
       * Token.t (* "(" *)
       * availability_argument
       * (Token.t (* "," *) * availability_argument) list (* zero or more *)
+      * Token.t (* "," *) option
       * Token.t (* ")" *)
     )
 ]
@@ -987,6 +1247,7 @@ and import_declaration = (
 and inheritance_specifier = [
     `User_type of user_type
   | `Func_type of function_type
+  | `Supp_cons of suppressed_constraint
 ]
 
 and inheritance_specifiers = (
@@ -1006,7 +1267,7 @@ and init_declaration = (
   * type_parameters option
   * function_value_parameters
   * async_keyword_custom (*tok*) option
-  * throws option
+  * anon_choice_throws_clause_02977fc option
   * type_constraints option
   * function_body option
 )
@@ -1018,6 +1279,7 @@ and interpolation = (
 and interpolation_contents = (
     value_argument
   * (Token.t (* "," *) * value_argument) list (* zero or more *)
+  * Token.t (* "," *) option
 )
 
 and key_path_component = [
@@ -1034,7 +1296,11 @@ and key_path_postfixes = [
   | `Self of Token.t (* "self" *)
   | `LBRACK_opt_value_arg_rep_COMMA_value_arg_RBRACK of (
         Token.t (* "[" *)
-      * interpolation_contents option
+      * (
+            value_argument
+          * (Token.t (* "," *) * value_argument) list (* zero or more *)
+        )
+          option
       * Token.t (* "]" *)
     )
 ]
@@ -1062,14 +1328,14 @@ and lambda_function_type = (
         )
     ]
   * async_keyword_custom (*tok*) option
-  * throws option
-  * (arrow_operator_custom (*tok*) * possibly_implicitly_unwrapped_type)
-      option
+  * anon_choice_throws_clause_02977fc option
+  * anon_opt_arrow_op_opt_param_modifs_poss_impl_unwr_type_5f1bf49
 )
 
 and lambda_function_type_parameters = (
     lambda_parameter
   * (Token.t (* "," *) * lambda_parameter) list (* zero or more *)
+  * Token.t (* "," *) option
 )
 
 and lambda_literal = (
@@ -1118,15 +1384,31 @@ and local_declaration = [
 ]
 
 and local_statement = [
-    `Exp of directly_assignable_expression
-  | `Local_decl of local_declaration
-  | `Labe_stmt of labeled_statement
-  | `Cont_tran_stmt of control_transfer_statement
+    `Choice_exp of [
+        `Exp of directly_assignable_expression
+      | `Local_decl of local_declaration
+      | `Labe_stmt of labeled_statement
+      | `Cont_tran_stmt of control_transfer_statement
+    ]
+  | `Dire of directive
+  | `Diag of diagnostic
 ]
 
 and locally_permitted_modifiers =
-  [ `Attr of attribute | `Loca_perm_modi of locally_permitted_modifier ]
+  [
+      `Choice_attr of [
+          `Attr of attribute
+        | `Loca_perm_modi of locally_permitted_modifier
+      ]
+    | `Attr_rep1_dire of (attribute * directive list (* one or more *))
+  ]
     list (* one or more *)
+
+and metatype = (
+    unannotated_type
+  * Token.t (* "." *)
+  * [ `Type of Token.t (* "Type" *) | `Prot of Token.t (* "Protocol" *) ]
+)
 
 and modifierless_class_declaration = [
     `Choice_class_simple_id_opt_type_params_opt_COLON_inhe_specis_opt_type_consts_class_body of (
@@ -1169,9 +1451,8 @@ and modifierless_function_declaration_no_body = (
   * type_parameters option
   * function_value_parameters
   * async_keyword_custom (*tok*) option
-  * throws option
-  * (arrow_operator_custom (*tok*) * possibly_implicitly_unwrapped_type)
-      option
+  * anon_choice_throws_clause_02977fc option
+  * anon_opt_arrow_op_opt_param_modifs_poss_impl_unwr_type_5f1bf49
   * type_constraints option
 )
 
@@ -1193,7 +1474,7 @@ and modifierless_typealias_declaration = (
 and modifiers =
   [
       `Non_local_scope_modi of non_local_scope_modifier
-    | `Rep1_choice_attr of locally_permitted_modifiers
+    | `Rep1_choice_choice_attr of locally_permitted_modifiers
   ]
     list (* one or more *)
 
@@ -1225,6 +1506,21 @@ and operator_declaration = (
   * deprecated_operator_declaration_body option
 )
 
+and optional_type = (
+    [
+        `User_type of user_type
+      | `Tuple_type of tuple_type
+      | `Array_type of array_type
+      | `Dict_type of dictionary_type
+      | `Brac_qual_type of bracket_qualified_type
+    ]
+  * [
+        `Imme_quest of Token.t (* "?" *)
+      | `Double_opt of double_optional_custom (*tok*)
+    ]
+      list (* one or more *)
+)
+
 and parameter = [
     `Opt_simple_id_simple_id_COLON_opt_param_modifs_poss_impl_unwr_type_opt_three_dot_op of (
         bound_identifier option
@@ -1253,6 +1549,36 @@ and possibly_implicitly_unwrapped_type = (
   * imm_tok_bang (*tok*) option
 )
 
+and postfix_ifconfig_block = (
+    postfix_directive_if (*tok*)
+  * compilation_condition
+  * postfix_ifconfig_entry list (* zero or more *)
+  * (
+        directive_elseif (*tok*)
+      * compilation_condition
+      * postfix_ifconfig_entry list (* zero or more *)
+    )
+      list (* zero or more *)
+  * (directive_else (*tok*) * postfix_ifconfig_entry list (* zero or more *))
+      option
+  * directive_endif (*tok*)
+)
+
+and postfix_ifconfig_entry = [
+    `Navi_suffix_rep_post_ifco_tail of (
+        navigation_suffix
+      * postfix_ifconfig_tail list (* zero or more *)
+    )
+  | `Post_ifco_blk of postfix_ifconfig_block
+]
+
+and postfix_ifconfig_tail = [
+    `Type_args of type_arguments
+  | `Call_suffix of call_suffix
+  | `Post_un_op of postfix_unary_operator
+  | `Imme_quest of Token.t (* "?" *)
+]
+
 and primary_expression = [
     `Tuple_exp of (
         Token.t (* "(" *)
@@ -1264,16 +1590,29 @@ and primary_expression = [
           * directly_assignable_expression
         )
           list (* zero or more *)
+      * Token.t (* "," *) option
       * Token.t (* ")" *)
     )
   | `Basic_lit of basic_literal
   | `Lambda_lit of lambda_literal
-  | `Spec_lit of special_literal
+  | `Spec_lit of (
+        hash_symbol_custom (*tok*)
+      * [
+            `File_8c7dd92 of Token.t (* "file" *)
+          | `FileID of Token.t (* "fileID" *)
+          | `File_47826ca of Token.t (* "filePath" *)
+          | `Line of Token.t (* "line" *)
+          | `Column of Token.t (* "column" *)
+          | `Func of Token.t (* "function" *)
+          | `Dsoh of Token.t (* "dsohandle" *)
+        ]
+    )
   | `Play_lit of (
-        [
-            `HASH_38ce0d0 of Token.t (* "#colorLiteral" *)
-          | `HASH_34ae46a of Token.t (* "#fileLiteral" *)
-          | `HASH_71f9c0e of Token.t (* "#imageLiteral" *)
+        hash_symbol_custom (*tok*)
+      * [
+            `Colo of Token.t (* "colorLiteral" *)
+          | `File of Token.t (* "fileLiteral" *)
+          | `Imag of Token.t (* "imageLiteral" *)
         ]
       * Token.t (* "(" *)
       * bound_identifier
@@ -1284,6 +1623,7 @@ and primary_expression = [
           * directly_assignable_expression
         )
           list (* zero or more *)
+      * Token.t (* "," *) option
       * Token.t (* ")" *)
     )
   | `Array_lit of (
@@ -1292,19 +1632,20 @@ and primary_expression = [
             directly_assignable_expression
           * (Token.t (* "," *) * directly_assignable_expression)
               list (* zero or more *)
+          * Token.t (* "," *) option
         )
           option
-      * Token.t (* "," *) option
       * Token.t (* "]" *)
     )
   | `Dict_lit of (
         Token.t (* "[" *)
       * [
             `COLON of Token.t (* ":" *)
-          | `Dict_lit_item_rep_COMMA_dict_lit_item of (
+          | `Dict_lit_item_rep_COMMA_dict_lit_item_opt_COMMA of (
                 dictionary_literal_item
               * (Token.t (* "," *) * dictionary_literal_item)
                   list (* zero or more *)
+              * Token.t (* "," *) option
             )
         ]
       * Token.t (* "," *) option
@@ -1312,23 +1653,18 @@ and primary_expression = [
     )
   | `Self_exp of Token.t (* "self" *)
   | `Super_exp of Token.t (* "super" *)
-  | `Try_exp of (
-        try_operator
-      * [
-            `Exp of directly_assignable_expression
-          | `Bin_exp of binary_expression
-          | `Call_exp of call_expression
-          | `Tern_exp of ternary_expression
-        ]
-    )
-  | `Await_exp of (
-        Token.t (* "await" *)
+  | `Try_exp of try_expression
+  | `Await_exp of await_expression
+  | `Cons_exp of (
+        consume_operator
       * [
             `Exp of directly_assignable_expression
           | `Call_exp of call_expression
           | `Tern_exp of ternary_expression
         ]
     )
+  | `Unsafe_exp of unsafe_expression
+  | `Disc_stmt of discard_statement
   | `Refe_op of referenceable_operator
   | `Key_path_exp of (
         Token.t (* "\\" *)
@@ -1341,8 +1677,9 @@ and primary_expression = [
       * (Token.t (* "." *) * key_path_component) list (* zero or more *)
     )
   | `Key_path_str_exp of (
-        Token.t (* "#keyPath" *) * Token.t (* "(" *)
-      * directly_assignable_expression * Token.t (* ")" *)
+        hash_symbol_custom (*tok*) * Token.t (* "keyPath" *)
+      * Token.t (* "(" *) * directly_assignable_expression
+      * Token.t (* ")" *)
     )
   | `Three_dot_op of Token.t (* "..." *)
 ]
@@ -1358,6 +1695,11 @@ and protocol_body = (
   * Token.t (* "}" *)
 )
 
+and protocol_composition_type = (
+    unannotated_type
+  * (Token.t (* "&" *) * unannotated_type) list (* one or more *)
+)
+
 and protocol_declaration = (
     modifiers option
   * Token.t (* "protocol" *)
@@ -1369,28 +1711,40 @@ and protocol_declaration = (
 )
 
 and protocol_member_declaration = [
-    `Body_func_decl_opt_func_body of (
-        bodyless_function_declaration
-      * function_body option
-    )
-  | `Init_decl of init_declaration
-  | `Deinit_decl of deinit_declaration
-  | `Prot_prop_decl of (
-        modifiers option
-      * binding_kind_and_pattern
-      * type_annotation option
-      * type_constraints option
-      * protocol_property_requirements
-    )
-  | `Typeas_decl of typealias_declaration
-  | `Asso_decl of associatedtype_declaration
-  | `Subs_decl of subscript_declaration
+    `Choice_body_func_decl_opt_func_body of [
+        `Body_func_decl_opt_func_body of (
+            bodyless_function_declaration
+          * function_body option
+        )
+      | `Init_decl of init_declaration
+      | `Deinit_decl of deinit_declaration
+      | `Prot_prop_decl of protocol_property_declaration
+      | `Typeas_decl of typealias_declaration
+      | `Asso_decl of associatedtype_declaration
+      | `Subs_decl of subscript_declaration
+    ]
+  | `Diag of diagnostic
 ]
 
 and protocol_member_declarations = (
-    protocol_member_declaration
-  * (semi * protocol_member_declaration) list (* zero or more *)
+    anon_choice_prot_member_decl_1a989c9
+  * (semi * anon_choice_prot_member_decl_1a989c9) list (* zero or more *)
   * semi option
+)
+
+and protocol_property_declaration = (
+    modifiers option
+  * binding_kind_and_pattern
+  * type_annotation option
+  * type_constraints option
+  * protocol_property_requirements
+)
+
+and protocol_property_requirements = (
+    Token.t (* "{" *)
+  * [ `Getter_spec of getter_specifier | `Setter_spec of setter_specifier ]
+      list (* zero or more *)
+  * Token.t (* "}" *)
 )
 
 and raw_str_interpolation = (
@@ -1426,7 +1780,12 @@ and single_modifierless_property_declaration = (
 
 and statements = (
     local_statement
-  * (semi * local_statement) list (* zero or more *)
+  * [
+        `Semi_local_stmt of (semi * local_statement)
+      | `Dire of directive
+      | `Diag of diagnostic
+    ]
+      list (* zero or more *)
   * semi option
 )
 
@@ -1465,8 +1824,7 @@ and subscript_declaration = (
   * Token.t (* "subscript" *)
   * type_parameters option
   * function_value_parameters
-  * (arrow_operator_custom (*tok*) * possibly_implicitly_unwrapped_type)
-      option
+  * anon_opt_arrow_op_opt_param_modifs_poss_impl_unwr_type_5f1bf49
   * type_constraints option
   * computed_property
 )
@@ -1474,11 +1832,12 @@ and subscript_declaration = (
 and switch_entry = (
     modifiers option
   * [
-        `Case_switch_pat_opt_where_kw_exp_rep_COMMA_switch_pat of (
+        `Case_switch_pat_opt_where_kw_exp_rep_COMMA_switch_pat_opt_where_kw_exp of (
             Token.t (* "case" *)
           * switch_pattern
           * where_clause option
-          * (Token.t (* "," *) * switch_pattern) list (* zero or more *)
+          * (Token.t (* "," *) * switch_pattern * where_clause option)
+              list (* zero or more *)
         )
       | `Defa_kw of default_keyword (*tok*)
     ]
@@ -1493,7 +1852,11 @@ and switch_statement = (
     Token.t (* "switch" *)
   * directly_assignable_expression
   * Token.t (* "{" *)
-  * switch_entry list (* zero or more *)
+  * [
+        `Switch_entry of switch_entry
+      | `Choice_dire_opt_semi of (anon_choice_dire_8105695 * semi option)
+    ]
+      list (* zero or more *)
   * Token.t (* "}" *)
 )
 
@@ -1507,10 +1870,28 @@ and throw_statement = (
     Token.t (* "throw" *) * directly_assignable_expression
 )
 
+and throws_clause = (
+    throws_keyword (*tok*) * Token.t (* "(" *) * unannotated_type
+  * Token.t (* ")" *)
+)
+
+and try_expression = (
+    try_operator
+  * [
+        `Exp of directly_assignable_expression
+      | `Bin_exp of binary_expression
+      | `Call_exp of call_expression
+      | `Await_exp of await_expression
+      | `Unsafe_exp of unsafe_expression
+      | `Tern_exp of ternary_expression
+    ]
+)
+
 and tuple_pattern = (
     Token.t (* "(" *)
   * tuple_pattern_item
   * (Token.t (* "," *) * tuple_pattern_item) list (* zero or more *)
+  * Token.t (* "," *) option
   * Token.t (* ")" *)
 )
 
@@ -1522,11 +1903,12 @@ and tuple_pattern_item = [
 ]
 
 and tuple_type = [
-    `LPAR_opt_tuple_type_item_rep_COMMA_tuple_type_item_RPAR of (
+    `LPAR_opt_tuple_type_item_rep_COMMA_tuple_type_item_opt_COMMA_RPAR of (
         Token.t (* "(" *)
       * (
             tuple_type_item
           * (Token.t (* "," *) * tuple_type_item) list (* zero or more *)
+          * Token.t (* "," *) option
         )
           option
       * Token.t (* ")" *)
@@ -1540,10 +1922,7 @@ and tuple_type_item = (
   * type_
 )
 
-and type_ = [
-    `Opt_type_modifs_unan_type of (type_modifiers option * unannotated_type)
-  | `Semg_ellips of Token.t (* "..." *)
-]
+and type_ = (type_modifiers option * unannotated_type)
 
 and type_annotation = (
     Token.t (* ":" *) * possibly_implicitly_unwrapped_type
@@ -1551,8 +1930,9 @@ and type_annotation = (
 
 and type_arguments = (
     Token.t (* "<" *)
-  * type_
-  * (Token.t (* "," *) * type_) list (* zero or more *)
+  * anon_choice_type_2a7d980
+  * (Token.t (* "," *) * anon_choice_type_2a7d980) list (* zero or more *)
+  * Token.t (* "," *) option
   * Token.t (* ">" *)
 )
 
@@ -1582,6 +1962,7 @@ and type_constraints = (
     where_keyword (*tok*)
   * type_constraint
   * (Token.t (* "," *) * type_constraint) list (* zero or more *)
+  * Token.t (* "," *) option
 )
 
 and type_level_declaration = [
@@ -1600,13 +1981,17 @@ and type_level_declaration = [
       | `Asso_decl of associatedtype_declaration
     ]
   | `Semg_ellips of Token.t (* "..." *)
+  | `Diag of diagnostic
 ]
 
 and type_modifiers = attribute list (* one or more *)
 
+and type_pack_expansion = (Token.t (* "repeat" *) * unannotated_type)
+
 and type_parameter = [
-    `Opt_type_param_modifs_type_param_poss_packed_opt_COLON_type of (
+    `Opt_type_param_modifs_opt_let_type_param_poss_packed_opt_COLON_type of (
         type_parameter_modifiers option
+      * Token.t (* "let" *) option
       * type_parameter_possibly_packed
       * (Token.t (* ":" *) * type_) option
     )
@@ -1626,6 +2011,7 @@ and type_parameters = (
     Token.t (* "<" *)
   * type_parameter
   * (Token.t (* "," *) * type_parameter) list (* zero or more *)
+  * Token.t (* "," *) option
   * type_constraints option
   * Token.t (* ">" *)
 )
@@ -1636,38 +2022,35 @@ and typealias_declaration = (
 )
 
 and unannotated_type = [
-    `User_type of user_type
-  | `Tuple_type of tuple_type
-  | `Func_type of function_type
-  | `Array_type of array_type
-  | `Dict_type of dictionary_type
-  | `Opt_type of (
-        [
-            `User_type of user_type
-          | `Tuple_type of tuple_type
-          | `Array_type of array_type
-          | `Dict_type of dictionary_type
-        ]
-      * Token.t (* "?" *) list (* one or more *)
-    )
-  | `Meta of (
-        unannotated_type
-      * Token.t (* "." *)
-      * [ `Type of Token.t (* "Type" *) | `Prot of Token.t (* "Protocol" *) ]
-    )
-  | `Opaque_type of opaque_type
-  | `Exis_type of existential_type
-  | `Prot_comp_type of (
-        unannotated_type
-      * (Token.t (* "&" *) * unannotated_type) list (* one or more *)
-    )
-  | `Type_param_pack of type_parameter_pack
-  | `Type_pack_expa of (Token.t (* "repeat" *) * unannotated_type)
+    `Choice_user_type of [
+        `User_type of user_type
+      | `Tuple_type of tuple_type
+      | `Func_type of function_type
+      | `Array_type of array_type
+      | `Dict_type of dictionary_type
+      | `Opt_type of optional_type
+      | `Meta of metatype
+      | `Brac_qual_type of bracket_qualified_type
+      | `Opaque_type of opaque_type
+      | `Exis_type of existential_type
+      | `Prot_comp_type of protocol_composition_type
+      | `Type_param_pack of type_parameter_pack
+      | `Type_pack_expa of type_pack_expansion
+      | `Supp_cons of suppressed_constraint
+    ]
+  | `Semg_ellips of Token.t (* "..." *)
 ]
 
 and unary_expression = [
     `Post_exp of (directly_assignable_expression * postfix_unary_operator)
   | `Call_exp of call_expression
+  | `Macro_invo of (
+        hash_symbol_custom (*tok*)
+      * bound_identifier
+      * [ `Type_params of type_parameters | `Type_args of type_arguments ]
+          option
+      * call_suffix option
+    )
   | `Cons_exp of (
         [
             `Array_type of array_type
@@ -1676,14 +2059,7 @@ and unary_expression = [
         ]
       * constructor_suffix
     )
-  | `Navi_exp of (
-        [
-            `Navi_type_exp of navigable_type_expression
-          | `Exp of directly_assignable_expression
-          | `Paren_type of parenthesized_type
-        ]
-      * navigation_suffix
-    )
+  | `Navi_exp of (anon_choice_navi_type_exp_28fd4ee * navigation_suffix)
   | `Prefix_exp of (
         prefix_unary_operator
       * [
@@ -1697,7 +2073,8 @@ and unary_expression = [
     )
   | `As_exp of (directly_assignable_expression * as_operator * type_)
   | `Sele_exp of (
-        Token.t (* "#selector" *)
+        hash_symbol_custom (*tok*)
+      * Token.t (* "selector" *)
       * Token.t (* "(" *)
       * [
             `Gett of Token.t (* "getter:" *)
@@ -1713,6 +2090,9 @@ and unary_expression = [
   | `Open_end_range_exp of (
         directly_assignable_expression * Token.t (* "..." *)
     )
+  | `Post_ifco_exp of (
+        anon_choice_navi_type_exp_28fd4ee * postfix_ifconfig_block
+    )
 ]
 
 and universally_allowed_pattern = [
@@ -1727,6 +2107,17 @@ and universally_allowed_pattern = [
       * tuple_pattern option
     )
 ]
+
+and unsafe_expression = (
+    Token.t (* "unsafe" *)
+  * [
+        `Exp of directly_assignable_expression
+      | `Call_exp of call_expression
+      | `Try_exp of try_expression
+      | `Await_exp of await_expression
+      | `Tern_exp of ternary_expression
+    ]
+)
 
 and user_type = (
     simple_user_type
@@ -1746,9 +2137,9 @@ and value_argument = (
 )
 
 and value_arguments = [
-    `LPAR_opt_value_arg_rep_COMMA_value_arg_RPAR of
+    `LPAR_opt_value_arg_rep_COMMA_value_arg_opt_COMMA_RPAR of
       constructor_value_arguments
-  | `LBRACK_opt_value_arg_rep_COMMA_value_arg_RBRACK of (
+  | `LBRACK_opt_value_arg_rep_COMMA_value_arg_opt_COMMA_RBRACK of (
         Token.t (* "[" *)
       * interpolation_contents option
       * Token.t (* "]" *)
@@ -1781,23 +2172,22 @@ and willset_clause = (
   * function_body
 )
 
-and willset_didset_block = [
-    `LCURL_will_clause_opt_didset_clause_RCURL of (
-        Token.t (* "{" *)
-      * willset_clause
-      * didset_clause option
-      * Token.t (* "}" *)
+and willset_didset_block = (
+    Token.t (* "{" *)
+  * anon_rep_choice_dire_opt_semi_0223c1c
+  * [ `Will_clause of willset_clause | `Didset_clause of didset_clause ]
+  * semi option
+  * (
+        [
+            `Will_clause of willset_clause
+          | `Didset_clause of didset_clause
+          | `Dire of directive
+          | `Diag of diagnostic
+        ]
+      * semi option
     )
-  | `LCURL_didset_clause_opt_will_clause_RCURL of (
-        Token.t (* "{" *)
-      * didset_clause
-      * willset_clause option
-      * Token.t (* "}" *)
-    )
-]
-
-type external_macro_definition = (
-    Token.t (* "#externalMacro" *) * expr_hack_at_ternary_binary_call_suffix
+      list (* zero or more *)
+  * Token.t (* "}" *)
 )
 
 type macro_head = (modifiers option * Token.t (* "macro" *))
@@ -1805,6 +2195,11 @@ type macro_head = (modifiers option * Token.t (* "macro" *))
 type macro_signature = (
     function_value_parameters
   * (arrow_operator_custom (*tok*) * unannotated_type) option
+)
+
+type external_macro_definition = (
+    hash_symbol_custom (*tok*) * Token.t (* "externalMacro" *)
+  * expr_hack_at_ternary_binary_call_suffix
 )
 
 type macro_definition = (
@@ -1837,10 +2232,14 @@ type global_declaration = [
 ]
 
 type top_level_statement = [
-    `Exp of directly_assignable_expression
-  | `Global_decl of global_declaration
-  | `Labe_stmt of labeled_statement
-  | `Throw_stmt of throw_statement
+    `Choice_exp of [
+        `Exp of directly_assignable_expression
+      | `Global_decl of global_declaration
+      | `Labe_stmt of labeled_statement
+      | `Throw_stmt of throw_statement
+    ]
+  | `Dire of directive
+  | `Diag of diagnostic
 ]
 
 type source_file = (
@@ -1853,36 +2252,11 @@ type source_file = (
       option
 )
 
-type semgrep_expression_ellipsis (* inlined *) = Token.t (* "..." *)
+type quest (* inlined *) = Token.t (* "?" *)
 
-type wildcard_pattern (* inlined *) = Token.t (* "_" *)
+type unsafe_operator (* inlined *) = Token.t (* "unsafe" *)
 
-type comment (* inlined *) = Token.t
-
-type self_expression (* inlined *) = Token.t (* "self" *)
-
-type await_operator (* inlined *) = Token.t (* "await" *)
-
-type immediate_quest (* inlined *) = Token.t (* "?" *)
-
-type unused_for_backward_compatibility (* inlined *) = [
-    `Unused1 of Token.t (* "unused1" *)
-  | `Unused2 of Token.t (* "unused2" *)
-]
-
-type super_expression (* inlined *) = Token.t (* "super" *)
-
-type visibility_modifier (* inlined *) = (
-    [
-        `Public of Token.t (* "public" *)
-      | `Priv of Token.t (* "private" *)
-      | `Inte of Token.t (* "internal" *)
-      | `File of Token.t (* "fileprivate" *)
-      | `Open of Token.t (* "open" *)
-      | `Pack of Token.t (* "package" *)
-    ]
-  * (Token.t (* "(" *) * Token.t (* "set" *) * Token.t (* ")" *)) option
-)
+type open_ended_range_operator (* inlined *) = Token.t (* "..<" *)
 
 type use_site_target (* inlined *) = (
     [
@@ -1897,54 +2271,104 @@ type use_site_target (* inlined *) = (
   * Token.t (* ":" *)
 )
 
-type three_dot_operator (* inlined *) = Token.t (* "..." *)
+type immediate_quest (* inlined *) = Token.t (* "?" *)
 
-type diagnostic (* inlined *) = Token.t
+type super_expression (* inlined *) = Token.t (* "super" *)
 
-type property_behavior_modifier (* inlined *) = Token.t (* "lazy" *)
-
-type throw_keyword (* inlined *) = Token.t (* "throw" *)
-
-type is_operator (* inlined *) = Token.t (* "is" *)
-
-type open_ended_range_operator (* inlined *) = Token.t (* "..<" *)
-
-type quest (* inlined *) = Token.t (* "?" *)
-
-type directive (* inlined *) = Token.t
+type nil_literal (* inlined *) = Token.t (* "nil" *)
 
 type semgrep_ellipsis (* inlined *) = Token.t (* "..." *)
 
-type dummy_alias0 (* inlined *) = multiline_comment (*tok*)
+type unused_for_backward_compatibility (* inlined *) = [
+    `Unused1 of Token.t (* "unused1" *)
+  | `Unused2 of Token.t (* "unused2" *)
+]
+
+type comment (* inlined *) = Token.t
+
+type await_operator (* inlined *) = Token.t (* "await" *)
+
+type throw_keyword (* inlined *) = Token.t (* "throw" *)
+
+type semgrep_expression_ellipsis (* inlined *) = Token.t (* "..." *)
+
+type three_dot_operator (* inlined *) = Token.t (* "..." *)
+
+type visibility_modifier (* inlined *) = (
+    [
+        `Public of Token.t (* "public" *)
+      | `Priv of Token.t (* "private" *)
+      | `Inte of Token.t (* "internal" *)
+      | `File of Token.t (* "fileprivate" *)
+      | `Open of Token.t (* "open" *)
+      | `Pack of Token.t (* "package" *)
+    ]
+  * (Token.t (* "(" *) * Token.t (* "set" *) * Token.t (* ")" *)) option
+)
+
+type is_operator (* inlined *) = Token.t (* "is" *)
+
+type property_behavior_modifier (* inlined *) = Token.t (* "lazy" *)
+
+type self_expression (* inlined *) = Token.t (* "self" *)
+
+type wildcard_pattern (* inlined *) = Token.t (* "_" *)
+
+type discard_operator (* inlined *) = Token.t (* "discard" *)
+
+type conjunction_operator (* inlined *) = conjunction_operator_custom (*tok*)
 
 type arrow_operator (* inlined *) = arrow_operator_custom (*tok*)
-
-type multiline_regex_literal (* inlined *) = (pat_c6c5536 * pat_27d7db1)
-
-type async_keyword (* inlined *) = async_keyword_custom (*tok*)
-
-type as_bang (* inlined *) = as_bang_custom (*tok*)
-
-type eq_eq (* inlined *) = eq_eq_custom (*tok*)
 
 type uni_character_literal (* inlined *) = (
     Token.t (* "\\" *) * Token.t (* "u" *) * pat_888b548
 )
 
-type disjunction_operator (* inlined *) = disjunction_operator_custom (*tok*)
-
-type as_quest (* inlined *) = as_quest_custom (*tok*)
+type async_keyword (* inlined *) = async_keyword_custom (*tok*)
 
 type equal_sign (* inlined *) = eq_custom (*tok*)
+
+type as_bang (* inlined *) = as_bang_custom (*tok*)
+
+type double_optional (* inlined *) = double_optional_custom (*tok*)
+
+type eq_eq (* inlined *) = eq_eq_custom (*tok*)
+
+type disjunction_operator (* inlined *) = disjunction_operator_custom (*tok*)
+
+type hash_symbol (* inlined *) = hash_symbol_custom (*tok*)
+
+type nil_coalescing_operator (* inlined *) =
+  nil_coalescing_operator_custom (*tok*)
+
+type as_quest (* inlined *) = as_quest_custom (*tok*)
 
 type dot (* inlined *) = dot_custom (*tok*)
 
 type as_ (* inlined *) = as_custom (*tok*)
 
-type conjunction_operator (* inlined *) = conjunction_operator_custom (*tok*)
+type dummy_alias0 (* inlined *) = multiline_comment (*tok*)
 
-type nil_coalescing_operator (* inlined *) =
-  nil_coalescing_operator_custom (*tok*)
+type multiline_regex_literal (* inlined *) = (
+    hash_symbol_custom (*tok*) * pat_c3dd7cb * pat_bfe1c73
+)
+
+type extended_regex_literal (* inlined *) = (
+    hash_symbol_custom (*tok*) * pat_dc892ba
+)
+
+type special_literal (* inlined *) = (
+    hash_symbol_custom (*tok*)
+  * [
+        `File_8c7dd92 of Token.t (* "file" *)
+      | `FileID of Token.t (* "fileID" *)
+      | `File_47826ca of Token.t (* "filePath" *)
+      | `Line of Token.t (* "line" *)
+      | `Column of Token.t (* "column" *)
+      | `Func of Token.t (* "function" *)
+      | `Dsoh of Token.t (* "dsohandle" *)
+    ]
+)
 
 type modifier (* inlined *) = [
     `Non_local_scope_modi of non_local_scope_modifier
@@ -1952,13 +2376,15 @@ type modifier (* inlined *) = [
 ]
 
 type availability_condition (* inlined *) = (
-    [
-        `HASH_8da4fa1 of Token.t (* "#available" *)
-      | `HASH_459dd9a of Token.t (* "#unavailable" *)
+    hash_symbol_custom (*tok*)
+  * [
+        `Avai of Token.t (* "available" *)
+      | `Unav of Token.t (* "unavailable" *)
     ]
   * Token.t (* "(" *)
   * availability_argument
   * (Token.t (* "," *) * availability_argument) list (* zero or more *)
+  * Token.t (* "," *) option
   * Token.t (* ")" *)
 )
 
@@ -1973,23 +2399,14 @@ type array_literal (* inlined *) = (
         directly_assignable_expression
       * (Token.t (* "," *) * directly_assignable_expression)
           list (* zero or more *)
+      * Token.t (* "," *) option
     )
       option
-  * Token.t (* "," *) option
   * Token.t (* "]" *)
 )
 
 type as_expression (* inlined *) = (
     directly_assignable_expression * as_operator * type_
-)
-
-type await_expression (* inlined *) = (
-    Token.t (* "await" *)
-  * [
-        `Exp of directly_assignable_expression
-      | `Call_exp of call_expression
-      | `Tern_exp of ternary_expression
-    ]
 )
 
 type bitwise_operation (* inlined *) = (
@@ -2028,14 +2445,24 @@ type constructor_expression (* inlined *) = (
   * constructor_suffix
 )
 
+type consume_expression (* inlined *) = (
+    consume_operator
+  * [
+        `Exp of directly_assignable_expression
+      | `Call_exp of call_expression
+      | `Tern_exp of ternary_expression
+    ]
+)
+
 type dictionary_literal (* inlined *) = (
     Token.t (* "[" *)
   * [
         `COLON of Token.t (* ":" *)
-      | `Dict_lit_item_rep_COMMA_dict_lit_item of (
+      | `Dict_lit_item_rep_COMMA_dict_lit_item_opt_COMMA of (
             dictionary_literal_item
           * (Token.t (* "," *) * dictionary_literal_item)
               list (* zero or more *)
+          * Token.t (* "," *) option
         )
     ]
   * Token.t (* "," *) option
@@ -2085,6 +2512,10 @@ type for_statement_await (* inlined *) = (
     Token.t (* "await" *) * directly_assignable_expression
 )
 
+type for_statement_unsafe (* inlined *) = (
+    Token.t (* "unsafe" *) * directly_assignable_expression
+)
+
 type if_let_binding (* inlined *) = (
     direct_or_indirect_binding
   * expression_without_willset_didset option
@@ -2115,7 +2546,7 @@ type key_path_expression (* inlined *) = (
 )
 
 type key_path_string_expression (* inlined *) = (
-    Token.t (* "#keyPath" *) * Token.t (* "(" *)
+    hash_symbol_custom (*tok*) * Token.t (* "keyPath" *) * Token.t (* "(" *)
   * directly_assignable_expression * Token.t (* ")" *)
 )
 
@@ -2146,10 +2577,11 @@ type local_typealias_declaration (* inlined *) = (
   * modifierless_typealias_declaration
 )
 
-type metatype (* inlined *) = (
-    unannotated_type
-  * Token.t (* "." *)
-  * [ `Type of Token.t (* "Type" *) | `Prot of Token.t (* "Protocol" *) ]
+type macro_invocation (* inlined *) = (
+    hash_symbol_custom (*tok*)
+  * bound_identifier
+  * [ `Type_params of type_parameters | `Type_args of type_arguments ] option
+  * call_suffix option
 )
 
 type multi_line_string_literal (* inlined *) = (
@@ -2168,12 +2600,7 @@ type multiplicative_expression (* inlined *) = (
 )
 
 type navigation_expression (* inlined *) = (
-    [
-        `Navi_type_exp of navigable_type_expression
-      | `Exp of directly_assignable_expression
-      | `Paren_type of parenthesized_type
-    ]
-  * navigation_suffix
+    anon_choice_navi_type_exp_28fd4ee * navigation_suffix
 )
 
 type nil_coalescing_expression (* inlined *) = (
@@ -2189,21 +2616,12 @@ type open_start_range_expression (* inlined *) = (
     range_operator * directly_assignable_expression
 )
 
-type optional_type (* inlined *) = (
-    [
-        `User_type of user_type
-      | `Tuple_type of tuple_type
-      | `Array_type of array_type
-      | `Dict_type of dictionary_type
-    ]
-  * Token.t (* "?" *) list (* one or more *)
-)
-
 type playground_literal (* inlined *) = (
-    [
-        `HASH_38ce0d0 of Token.t (* "#colorLiteral" *)
-      | `HASH_34ae46a of Token.t (* "#fileLiteral" *)
-      | `HASH_71f9c0e of Token.t (* "#imageLiteral" *)
+    hash_symbol_custom (*tok*)
+  * [
+        `Colo of Token.t (* "colorLiteral" *)
+      | `File of Token.t (* "fileLiteral" *)
+      | `Imag of Token.t (* "imageLiteral" *)
     ]
   * Token.t (* "(" *)
   * bound_identifier
@@ -2214,11 +2632,16 @@ type playground_literal (* inlined *) = (
       * directly_assignable_expression
     )
       list (* zero or more *)
+  * Token.t (* "," *) option
   * Token.t (* ")" *)
 )
 
 type postfix_expression (* inlined *) = (
     directly_assignable_expression * postfix_unary_operator
+)
+
+type postfix_ifconfig_expression (* inlined *) = (
+    anon_choice_navi_type_exp_28fd4ee * postfix_ifconfig_block
 )
 
 type prefix_expression (* inlined *) = (
@@ -2231,19 +2654,6 @@ type prefix_expression (* inlined *) = (
           | `Switch of Token.t (* "switch" *)
         ]
     ]
-)
-
-type protocol_composition_type (* inlined *) = (
-    unannotated_type
-  * (Token.t (* "&" *) * unannotated_type) list (* one or more *)
-)
-
-type protocol_property_declaration (* inlined *) = (
-    modifiers option
-  * binding_kind_and_pattern
-  * type_annotation option
-  * type_constraints option
-  * protocol_property_requirements
 )
 
 type range_expression (* inlined *) = (
@@ -2262,7 +2672,8 @@ type raw_string_literal (* inlined *) = (
 )
 
 type selector_expression (* inlined *) = (
-    Token.t (* "#selector" *)
+    hash_symbol_custom (*tok*)
+  * Token.t (* "selector" *)
   * Token.t (* "(" *)
   * [ `Gett of Token.t (* "getter:" *) | `Sett of Token.t (* "setter:" *) ]
       option
@@ -2272,16 +2683,6 @@ type selector_expression (* inlined *) = (
 
 type semgrep_deep_ellipsis (* inlined *) = (
     Token.t (* "<..." *) * directly_assignable_expression * custom_operator
-)
-
-type try_expression (* inlined *) = (
-    try_operator
-  * [
-        `Exp of directly_assignable_expression
-      | `Bin_exp of binary_expression
-      | `Call_exp of call_expression
-      | `Tern_exp of ternary_expression
-    ]
 )
 
 type tuple_expression (* inlined *) = (
@@ -2294,11 +2695,8 @@ type tuple_expression (* inlined *) = (
       * directly_assignable_expression
     )
       list (* zero or more *)
+  * Token.t (* "," *) option
   * Token.t (* ")" *)
-)
-
-type type_pack_expansion (* inlined *) = (
-    Token.t (* "repeat" *) * unannotated_type
 )
 
 type non_binding_pattern_with_expr (* inlined *) = (
@@ -2321,8 +2719,6 @@ type macro_declaration (* inlined *) = (
 type extra = [
     `Comment of Loc.t * comment
   | `Multiline_comment of Loc.t * multiline_comment
-  | `Directive of Loc.t * directive
-  | `Diagnostic of Loc.t * diagnostic
 ]
 
 type extras = extra list
