@@ -1,0 +1,1 @@
+Supply Chain: dependencies declared in the standard `[project]` table (PEP 621) of a Poetry 2 `pyproject.toml` are now recognized as direct. Previously only `[tool.poetry.dependencies]` was read, so every dependency in `poetry.lock` was reported with unknown transitivity.
