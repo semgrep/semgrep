@@ -1,0 +1,1 @@
+Add `--rewrite-rule-ids-relative-to-config` to `semgrep scan` and `semgrep ci`: rewritten rule IDs use paths relative to each local `--config` file or folder, so the config path itself no longer appears in rule IDs (for example `php.myrule` instead of `semgrep-rules.php.myrule` for `--config semgrep-rules`)

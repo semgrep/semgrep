@@ -361,6 +361,7 @@ def project_depends_on(raw_rule: Dict[str, Any]) -> List[Dict[str, str]]:
 def parse_yaml_and_filter_versions(
     contents: str,
     filename: Optional[str],
+    rule_id_path: Optional[str] = None,
 ) -> Tuple[YamlTree, List[SemgrepError]]:
     """Parse YAML with span preservation and filter out version-incompatible rules.
     Does NOT do schema validation."""
@@ -368,7 +369,7 @@ def parse_yaml_and_filter_versions(
     if not data:
         raise EmptyYamlException()
     errors = remove_incompatible_version_yamltree(
-        data, filename, no_rewrite_rule_ids=False
+        data, filename, no_rewrite_rule_ids=False, rule_id_path=rule_id_path
     )
     return data, errors
 
@@ -377,13 +378,16 @@ def parse_yaml_and_filter_versions(
 def parse_json_and_filter_versions(
     contents: str,
     filename: Optional[str],
+    rule_id_path: Optional[str] = None,
 ) -> Tuple[Dict[str, Any], List[SemgrepError]]:
     """Parse JSON and filter out version-incompatible rules.
     Does NOT do schema validation. Mirrors parse_yaml_and_filter_versions for
     JSON config sources."""
     data: Dict[str, Any] = json.loads(contents)
     raw_rules = data.get("rules", [])
-    surviving, errors = remove_incompatible_version_dicts(raw_rules, filename)
+    surviving, errors = remove_incompatible_version_dicts(
+        raw_rules, filename, rule_id_path=rule_id_path
+    )
     data["rules"] = [raw_rules[i] for i in surviving]
     return data, errors
 
@@ -587,6 +591,7 @@ def remove_incompatible_version_dicts(
     rule_dicts: List[Dict[str, Any]],
     filename: Optional[str] = None,
     no_rewrite_rule_ids: bool = False,
+    rule_id_path: Optional[str] = None,
 ) -> Tuple[List[int], List[SemgrepError]]:
     """Check min-version/max-version constraints on a list of rule dicts.
 
@@ -598,7 +603,13 @@ def remove_incompatible_version_dicts(
     for i, raw_rule in enumerate(rule_dicts):
         rule_id = raw_rule.get("id", MISSING_RULE_ID)
         if not no_rewrite_rule_ids:
-            rule_id = prepend_rule_path(filename or "", rule_id)
+            # rule_id_path, when given, is the path relative to the
+            # --config baseline (see --rewrite-rule-ids-relative-to-config);
+            # the error location still points at the real filename.
+            rule_id = prepend_rule_path(
+                rule_id_path if rule_id_path is not None else (filename or ""),
+                rule_id,
+            )
 
         min_version = raw_rule.get("min-version")
         if min_version and Version(__VERSION__) < Version(min_version):
@@ -629,7 +640,10 @@ def remove_incompatible_version_dicts(
 
 @telemetry.trace()
 def remove_incompatible_version_yamltree(
-    root: YamlTree, filename: Optional[str], no_rewrite_rule_ids: bool = False
+    root: YamlTree,
+    filename: Optional[str],
+    no_rewrite_rule_ids: bool = False,
+    rule_id_path: Optional[str] = None,
 ) -> List[SemgrepError]:
     """
     Modifies a YamlTree of the form {"rules": [{<rule_1>}, {<rule_2}, ...]} by removing any rules with invalid versions.
@@ -642,7 +656,7 @@ def remove_incompatible_version_yamltree(
     rules_value = rules.value
     rule_dicts = [rule.unroll_dict() for rule in rules_value]
     surviving, errors = remove_incompatible_version_dicts(
-        rule_dicts, filename, no_rewrite_rule_ids
+        rule_dicts, filename, no_rewrite_rule_ids, rule_id_path=rule_id_path
     )
     rules.value = [rules_value[i] for i in surviving]
     return errors

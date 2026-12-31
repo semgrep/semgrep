@@ -20,6 +20,7 @@ import pytest
 
 import semgrep.semgrep_interfaces.semgrep_output_v1 as out
 from semgrep import __VERSION__
+from semgrep.config_resolver import Config
 from semgrep.config_resolver import ConfigFile
 from semgrep.config_resolver import ConfigLoader
 from semgrep.config_resolver import ConfigType
@@ -643,3 +644,97 @@ rules:
 
     assert exc_info.value.long_msg is not None
     assert "severity" in exc_info.value.long_msg.lower()
+
+
+def _write_rule(path, rule_id, extra=""):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        "rules:\n"
+        f"  - id: {rule_id}\n"
+        "    pattern: $X == $X\n"
+        "    message: test rule\n"
+        "    languages: [python]\n"
+        "    severity: WARNING\n"
+        f"{extra}"
+    )
+    return path
+
+
+def _rule_ids(configs, **kwargs):
+    config, errors = Config.from_config_list(
+        configs,
+        None,
+        validation_mode=RuleValidationMode.NONE,
+        **kwargs,
+    )
+    assert errors == []
+    return sorted(rule.id for rule in config.get_rules(False))
+
+
+@pytest.mark.quick
+@pytest.mark.osemfail
+def test_rewrite_rule_ids_relative_to_config_folder(tmp_path):
+    rules_dir = tmp_path / "semgrep-rules"
+    _write_rule(rules_dir / "php" / "myrule.yml", "myrule")
+    _write_rule(rules_dir / "toprule.yml", "toprule")
+
+    # Without the flag, the config folder itself is part of the prefix.
+    default_ids = _rule_ids([str(rules_dir)])
+    assert any(rule_id.endswith("semgrep-rules.php.myrule") for rule_id in default_ids)
+
+    # With the flag, only the path inside the config folder is used, and
+    # a rule at the top of the folder gets no prefix at all.
+    relative_ids = _rule_ids([str(rules_dir)], rewrite_rule_ids_relative_to_config=True)
+    assert relative_ids == ["php.myrule", "toprule"]
+
+
+@pytest.mark.quick
+@pytest.mark.osemfail
+def test_rewrite_rule_ids_relative_to_config_file(tmp_path):
+    rule_file = _write_rule(tmp_path / "semgrep-rules" / "php" / "myrule.yml", "myrule")
+
+    default_ids = _rule_ids([str(rule_file)])
+    assert any(rule_id.endswith("php.myrule") for rule_id in default_ids)
+
+    # A single config file is its own baseline, so no directory
+    # components end up in the rewritten rule ID.
+    relative_ids = _rule_ids([str(rule_file)], rewrite_rule_ids_relative_to_config=True)
+    assert relative_ids == ["myrule"]
+
+
+@pytest.mark.quick
+@pytest.mark.osemfail
+def test_rewrite_rule_ids_relative_to_each_config_folder(tmp_path):
+    first = tmp_path / "first-rules"
+    second = tmp_path / "second-rules"
+    _write_rule(first / "php" / "one.yml", "one")
+    _write_rule(second / "php" / "two.yml", "two")
+
+    relative_ids = _rule_ids(
+        [str(first), str(second)], rewrite_rule_ids_relative_to_config=True
+    )
+    assert relative_ids == ["php.one", "php.two"]
+
+
+@pytest.mark.quick
+@pytest.mark.osemfail
+def test_rewrite_rule_ids_relative_to_config_version_error(tmp_path):
+    rules_dir = tmp_path / "semgrep-rules"
+    _write_rule(
+        rules_dir / "php" / "myrule.yml",
+        "myrule",
+        extra="    min-version: 999.0.0\n",
+    )
+
+    config, errors = Config.from_config_list(
+        [str(rules_dir)],
+        None,
+        validation_mode=RuleValidationMode.NONE,
+        rewrite_rule_ids_relative_to_config=True,
+    )
+
+    # The version-incompatibility error reports the same relative rule ID
+    # the rule would have had if it had run.
+    assert config.get_rules(False) == []
+    assert len(errors) == 1
+    assert errors[0].core.rule_id.value == "php.myrule"

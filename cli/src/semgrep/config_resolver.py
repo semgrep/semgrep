@@ -100,6 +100,10 @@ class ConfigFile(NamedTuple):
     config_id: Optional[str]  # None for remote files
     contents: str
     config_path: str
+    # Path used to prefix rule IDs when rewriting them, when it differs
+    # from config_path (see --rewrite-rule-ids-relative-to-config).
+    # None means "derive the prefix from config_path", as before.
+    rule_id_path: Optional[str] = None
 
 
 class ConfigType(Enum):
@@ -120,6 +124,7 @@ class ConfigLoader:
         self,
         config_str: str,
         project_url: Optional[str] = None,
+        rewrite_rule_ids_relative_to_config: bool = False,
     ) -> None:
         """
         Mutates Metrics state!
@@ -129,6 +134,7 @@ class ConfigLoader:
         """
         state = get_state()
         self._project_url = project_url
+        self._rewrite_rule_ids_relative_to_config = rewrite_rule_ids_relative_to_config
         self._origin = ConfigType.REMOTE
         self._supports_fallback_config = False
 
@@ -269,9 +275,21 @@ class ConfigLoader:
         logger.debug(f"Loading local config from {loc}")
         if loc.exists():
             if loc.is_file():
-                config = [read_config_at_path(loc)]
+                # A single config file is its own baseline: with
+                # --rewrite-rule-ids-relative-to-config, none of its
+                # directory components end up in the rewritten rule IDs.
+                config = [
+                    read_config_at_path(
+                        loc,
+                        loc.parent
+                        if self._rewrite_rule_ids_relative_to_config
+                        else None,
+                    )
+                ]
             elif loc.is_dir():
-                config = read_config_folder(loc)
+                config = read_config_folder(
+                    loc, relative=self._rewrite_rule_ids_relative_to_config
+                )
             else:
                 raise SemgrepError(f"config location `{loc}` is not a file or folder!")
         else:
@@ -422,12 +440,24 @@ class ConfigLoader:
 def read_config_at_path(loc: Path, base_path: Optional[Path] = None) -> ConfigFile:
     """
     Assumes file at loc exists
+
+    When base_path is given, the config_id (and therefore the prefix used
+    when rewriting rule IDs) is the path of loc relative to base_path, so
+    the base path itself does not leak into rule IDs. This backs
+    --rewrite-rule-ids-relative-to-config.
     """
     config_id = str(loc)
-    if base_path:
-        config_id = str(loc).replace(str(base_path), "")
+    rule_id_path = None
+    if base_path is not None:
+        try:
+            config_id = str(loc.relative_to(base_path))
+        except ValueError:
+            # loc is not under base_path (e.g. a symlinked config folder);
+            # fall back to the full path rather than failing to load.
+            config_id = str(loc)
+        rule_id_path = config_id
 
-    return ConfigFile(config_id, loc.read_text(), str(loc))
+    return ConfigFile(config_id, loc.read_text(), str(loc), rule_id_path=rule_id_path)
 
 
 def read_config_folder(loc: Path, relative: bool = False) -> List[ConfigFile]:
@@ -491,7 +521,10 @@ def parse_config_files(
     # TODO(sal): Abstract the use of threadpool with a context-aware wrapper
     # to prevent this issue from recurring.
     with concurrent.futures.ThreadPoolExecutor() as executor:
-        for config_id, contents, config_path in loaded_config_infos:
+        for loaded_config in loaded_config_infos:
+            config_id = loaded_config.config_id
+            contents = loaded_config.contents
+            config_path = loaded_config.config_path
             if not config_id:  # registry rules don't have config ids
                 # Note: we must disambiguate registry sourced remote rules from
                 # non-registry sourced ones for security purposes. Namely, we
@@ -513,6 +546,7 @@ def parse_config_files(
                 filename,
                 validation_mode=validation_mode,
                 force_jsonschema=force_jsonschema,
+                rule_id_path=loaded_config.rule_id_path,
             )
             future_to_config_id_and_path[validation_future] = config_id, config_path
         for future in concurrent.futures.as_completed(
@@ -547,10 +581,15 @@ def resolve_config(
     project_url: Optional[str] = None,
     force_jsonschema: bool = False,
     validation_mode: RuleValidationMode = RuleValidationMode.FULL,
+    rewrite_rule_ids_relative_to_config: bool = False,
 ) -> Tuple[Dict[str, List[Rule]], List[SemgrepError], int]:
     """resolves if config arg is a registry entry, a url, or a file, folder, or loads from defaults if None"""
     start_t = time.time()
-    config_loader = ConfigLoader(config_str, project_url)
+    config_loader = ConfigLoader(
+        config_str,
+        project_url,
+        rewrite_rule_ids_relative_to_config=rewrite_rule_ids_relative_to_config,
+    )
     config, errors, missed_rule_count = parse_config_files(
         config_loader.load_config(),
         force_jsonschema=force_jsonschema,
@@ -653,6 +692,7 @@ class Config:
         project_url: Optional[str],
         force_jsonschema: bool = False,
         validation_mode: RuleValidationMode = RuleValidationMode.FULL,
+        rewrite_rule_ids_relative_to_config: bool = False,
     ) -> Tuple["Config", List[SemgrepError]]:
         """
         Takes in list of files/directories and returns Config object as well as
@@ -676,6 +716,9 @@ class Config:
                     project_url,
                     force_jsonschema=force_jsonschema,
                     validation_mode=validation_mode,
+                    rewrite_rule_ids_relative_to_config=(
+                        rewrite_rule_ids_relative_to_config
+                    ),
                 )
                 errors.extend(config_errors)
                 missed_rule_count += missed
@@ -866,6 +909,7 @@ def parse_config_string(
     filename: Optional[str],
     force_jsonschema: bool = False,
     validation_mode: RuleValidationMode = RuleValidationMode.FULL,
+    rule_id_path: Optional[str] = None,
 ) -> ParsedConfig:
     """Parse config contents (JSON or YAML), validate, and create Rule objects.
 
@@ -899,11 +943,15 @@ def parse_config_string(
     try:
         if is_json:
             logger.debug(f"Parsing {filename} as JSON")
-            data, ver_errors = parse_json_and_filter_versions(contents, filename)
+            data, ver_errors = parse_json_and_filter_versions(
+                contents, filename, rule_id_path=rule_id_path
+            )
             errors.extend(ver_errors)
         else:
             logger.debug(f"Parsing {filename} as YAML")
-            yaml_tree, parse_errors = parse_yaml_and_filter_versions(contents, filename)
+            yaml_tree, parse_errors = parse_yaml_and_filter_versions(
+                contents, filename, rule_id_path=rule_id_path
+            )
             errors.extend(parse_errors)
             # Guard against YAML that parses to a non-mapping (e.g. a bare
             # string or list). Downstream code assumes a mapping at the top.
