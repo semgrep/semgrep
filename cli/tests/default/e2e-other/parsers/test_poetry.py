@@ -11,9 +11,11 @@
 # LICENSE for more details.
 #
 import textwrap
+from pathlib import Path
 
 import pytest
 
+import semgrep.semgrep_interfaces.semgrep_output_v1 as out
 from semdep.parsers import poetry
 
 
@@ -130,6 +132,152 @@ def test_manifest_parser() -> None:
     )
 
     assert poetry.parse_pyproject_toml(original) == {"toml", "python", "requests"}
+
+
+@pytest.mark.quick
+@pytest.mark.parametrize(
+    "requirement, expected",
+    [
+        ("requests", "requests"),
+        ("requests (>=2.23.0,<3.0.0)", "requests"),
+        ("requests>=2.23.0", "requests"),
+        ("requests~=2.23", "requests"),
+        ("uvicorn[standard]>=0.30", "uvicorn"),
+        ("zope.interface==6.0", "zope.interface"),
+        ("typing_extensions ; python_version < '3.11'", "typing_extensions"),
+        ("mylib @ git+https://github.com/org/mylib.git@v1", "mylib"),
+    ],
+)
+def test_manifest_parser_pep_621_requirement_forms(
+    requirement: str, expected: str
+) -> None:
+    original = f"""[project]\nname = "demo"\ndependencies = ["{requirement}"]\n"""
+    assert poetry.parse_pyproject_toml(original) == {expected}
+
+
+@pytest.mark.quick
+def test_manifest_parser_pep_621_optional_dependencies() -> None:
+    original = textwrap.dedent(
+        """\
+        [project]
+        name = "demo"
+        dependencies = ["flask (>=2.2.2,<3.0.0)"]
+
+        [project.optional-dependencies]
+        postgres = ["psycopg2 (>=2.9)"]
+        cache = ["redis (>=5.0)", "hiredis"]
+    """
+    )
+    assert poetry.parse_pyproject_toml(original) == {
+        "flask",
+        "psycopg2",
+        "redis",
+        "hiredis",
+    }
+
+
+@pytest.mark.quick
+def test_manifest_parser_merges_pep_621_and_poetry_dependencies() -> None:
+    # Poetry 2 allows [project] to leave its dependencies to [tool.poetry]
+    # while still declaring the extras itself
+    original = textwrap.dedent(
+        """\
+        [project]
+        name = "demo"
+        dynamic = ["dependencies"]
+
+        [project.optional-dependencies]
+        cache = ["redis (>=5.0)"]
+
+        [tool.poetry.dependencies]
+        python = "^3.9"
+        flask = "^2.2.2"
+    """
+    )
+    assert poetry.parse_pyproject_toml(original) == {"python", "flask", "redis"}
+
+
+@pytest.mark.quick
+def test_manifest_parser_without_dependencies() -> None:
+    assert poetry.parse_pyproject_toml('[project]\nname = "demo"\n') == set()
+
+
+POETRY_2_LOCKFILE = """\
+[[package]]
+name = "flask"
+version = "2.2.2"
+description = "A simple framework for building complex web applications."
+optional = false
+python-versions = ">=3.7"
+groups = ["main"]
+files = []
+
+[package.dependencies]
+Werkzeug = ">=2.2.2"
+
+[[package]]
+name = "typing-extensions"
+version = "4.12.2"
+description = "Backported and Experimental Type Hints"
+optional = false
+python-versions = ">=3.8"
+groups = ["main"]
+files = []
+
+[[package]]
+name = "werkzeug"
+version = "2.2.2"
+description = "The comprehensive WSGI web application library."
+optional = false
+python-versions = ">=3.7"
+groups = ["main"]
+files = []
+
+[metadata]
+lock-version = "2.1"
+python-versions = ">=3.9"
+content-hash = "0000"
+"""
+
+
+@pytest.mark.quick
+@pytest.mark.parametrize(
+    "manifest",
+    [
+        pytest.param(
+            """\
+[tool.poetry.dependencies]
+python = "^3.9"
+Flask = "^2.2.2"
+typing_extensions = "^4.12"
+""",
+            id="poetry-table",
+        ),
+        pytest.param(
+            """\
+[project]
+name = "demo"
+requires-python = ">=3.9"
+dependencies = ["Flask (>=2.2.2,<3.0.0)", "typing_extensions>=4.12"]
+""",
+            id="pep-621-project-table",
+        ),
+    ],
+)
+def test_parse_poetry_transitivity(tmp_path: Path, manifest: str) -> None:
+    lockfile_path = tmp_path / "poetry.lock"
+    manifest_path = tmp_path / "pyproject.toml"
+    lockfile_path.write_text(POETRY_2_LOCKFILE)
+    manifest_path.write_text(manifest)
+
+    dependencies, errors = poetry.parse_poetry(lockfile_path, manifest_path)
+
+    assert errors == []
+    assert {dep.package: dep.transitivity for dep in dependencies} == {
+        "flask": out.DependencyKind(out.Direct()),
+        "typing-extensions": out.DependencyKind(out.Direct()),
+        "werkzeug": out.DependencyKind(out.Transitive()),
+    }
 
 
 @pytest.mark.quick

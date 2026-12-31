@@ -16,8 +16,10 @@ I could not find any comprehensive description of this format online, I just loo
 If you find any sort of spec, please link it here
 Here's the docs for poetry: https://python-poetry.org/docs/
 """
+import re
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 from typing import Dict
 from typing import List
 from typing import Optional
@@ -250,14 +252,42 @@ poetry = (
 )
 
 
+# The project name at the start of a PEP 508 requirement string, which ends at
+# the first character that can't be part of a name.
+# Examples:
+# requests (>=2.23.0,<3.0.0)
+# uvicorn[standard]>=0.30 ; python_version >= "3.9"
+PEP_508_NAME_REGEX = re.compile(r"\s*([A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?)")
+
+
+def parse_pep_621_deps(project: Dict[str, Any]) -> set[str]:
+    """
+    The package names declared by the [project] table of a pyproject.toml, in
+    either `dependencies` or any extra of `optional-dependencies`. Both hold
+    PEP 508 strings rather than the name-to-constraint tables Poetry uses.
+    """
+    requirements = list(project.get("dependencies", []))
+    for extra_requirements in project.get("optional-dependencies", {}).values():
+        requirements.extend(extra_requirements)
+    matches = (PEP_508_NAME_REGEX.match(requirement) for requirement in requirements)
+    return {match.group(1) for match in matches if match}
+
+
 def parse_pyproject_toml(
     raw_manifest: str,
 ) -> set[str]:
+    """
+    The names of the direct dependencies declared in a pyproject.toml.
+
+    Since Poetry 2.0 they can be declared in the standard [project] table
+    (PEP 621), in [tool.poetry.dependencies], or in a mix of the two.
+    See https://python-poetry.org/docs/dependency-specification/
+    """
     parsed_manifest = tomli.loads(raw_manifest)
-    manifest_deps: set[str] = set(
+    poetry_deps: set[str] = set(
         parsed_manifest.get("tool", {}).get("poetry", {}).get("dependencies", {}).keys()
     )
-    return manifest_deps
+    return poetry_deps | parse_pep_621_deps(parsed_manifest.get("project", {}))
 
 
 @telemetry.trace(telemetry.TraceOwner.SSC)
