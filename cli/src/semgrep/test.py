@@ -94,8 +94,10 @@ def normalize_rule_ids(line: str) -> Set[str]:
 def _annotations(annotation: str) -> Set[str]:
     # returns something like: {"#ruleid:", "# ruleid:", "//ruleid:", ...}
     return {
-        f"{comment_syntax[0]}{space}{annotation}"
-        for comment_syntax, space in product(COMMENT_SYNTAXES, SPACE_OR_NO_SPACE)
+        f"{comment_syntax[0]}{space}{annotation}{colon}"
+        for comment_syntax, space, colon in product(
+            COMMENT_SYNTAXES, SPACE_OR_NO_SPACE, (":", " :")
+        )
     }
 
 
