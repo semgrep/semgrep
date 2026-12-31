@@ -309,7 +309,8 @@ _scan_options: List[Callable] = [
         "--profile/--no-profile",
         is_flag=True,
         default=False,
-        hidden=True,
+        help="Enable profiling of the scan and include profiling times "
+        "(config, core and total time) in the output.",
     ),
     optgroup.option(
         "--matching-explanations",
