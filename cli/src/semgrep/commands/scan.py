@@ -289,6 +289,20 @@ _scan_options: List[Callable] = [
         default=True,
     ),
     optgroup.option(
+        "--rewrite-rule-ids-relative-to-config",
+        is_flag=True,
+        default=False,
+        help=(
+            "When rewriting rule IDs, use paths relative to each local "
+            "--config file or folder instead of including the config path "
+            "itself. For example, a rule in 'semgrep-rules/php/myrule.yml' "
+            "loaded with '--config semgrep-rules' is reported as "
+            "'php.<rule-id>' instead of 'semgrep-rules.php.<rule-id>'. "
+            "Has no effect with --no-rewrite-rule-ids or for registry and "
+            "remote configs."
+        ),
+    ),
+    optgroup.option(
         "--time/--no-time",
         "time_flag",
         is_flag=True,
@@ -794,6 +808,7 @@ def scan(
     quiet: bool,
     replacement: Optional[str],
     rewrite_rule_ids: bool,
+    rewrite_rule_ids_relative_to_config: bool,
     scan_unknown_extensions: bool,
     secrets_timeout: Optional[int],
     severity: Optional[Tuple[str, ...]],
@@ -1111,6 +1126,9 @@ def scan(
                             get_project_url(),
                             force_jsonschema=True,
                             validation_mode=validation_mode,
+                            rewrite_rule_ids_relative_to_config=(
+                                rewrite_rule_ids_relative_to_config
+                            ),
                         )
 
                     # Run `semgrep-core -check_rules` on the config files. This
@@ -1186,6 +1204,9 @@ def scan(
                         lang=lang,
                         config_strs=(config or ["auto"]),
                         no_rewrite_rule_ids=(not rewrite_rule_ids),
+                        rewrite_rule_ids_relative_to_config=(
+                            rewrite_rule_ids_relative_to_config
+                        ),
                         jobs=jobs,
                         include=include,
                         exclude={product: (exclude or ()) for product in ALL_PRODUCTS},

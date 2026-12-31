@@ -1736,6 +1736,7 @@ def run_scan(
     rules_string: Optional[str] = None,
     validation_mode: RuleValidationMode = RuleValidationMode.FULL,
     no_rewrite_rule_ids: bool = False,
+    rewrite_rule_ids_relative_to_config: bool = False,
     jobs: Optional[int] = None,
     include: Optional[Sequence[str]] = None,
     exclude: Optional[Mapping[Product, Sequence[str]]] = None,
@@ -1868,6 +1869,9 @@ def run_scan(
                     config_strs or [],
                     project_url,
                     validation_mode=validation_mode,
+                    rewrite_rule_ids_relative_to_config=(
+                        rewrite_rule_ids_relative_to_config
+                    ),
                 )
 
         progress.remove_task(task_id)

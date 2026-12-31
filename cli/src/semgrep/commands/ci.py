@@ -393,6 +393,7 @@ def ci(
     requested_engine: EngineType,
     quiet: bool,
     rewrite_rule_ids: bool,
+    rewrite_rule_ids_relative_to_config: bool,
     run_secrets_flag: bool,
     disable_secrets_validation_flag: bool,
     compute_secret_hash_flag: bool,
@@ -1072,6 +1073,9 @@ def ci(
             "config_strs": config,
             "validation_mode": effective_validation_mode,
             "no_rewrite_rule_ids": (not rewrite_rule_ids),
+            "rewrite_rule_ids_relative_to_config": (
+                rewrite_rule_ids_relative_to_config
+            ),
             "dump_command_for_core": dump_command_for_core,
             "jobs": jobs,
             "include": include,
