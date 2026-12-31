@@ -1,0 +1,1 @@
+`semgrep scan --test` no longer mistakes comments and URLs that only start like a test annotation, such as `# okta: ...`, for annotations.

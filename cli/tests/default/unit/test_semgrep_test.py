@@ -95,6 +95,26 @@ def test_line_has_ok(test_case, expected):
 
 
 @pytest.mark.quick
+@pytest.mark.parametrize(
+    "line",
+    [
+        "# okta: login provider",
+        'url = "https://okta.example.com"',
+        "# ruleid-old: a.b.c",
+    ],
+)
+def test_similar_text_is_not_an_annotation(line):
+    assert not line_has_ok(line)
+    assert not line_has_rule(line)
+
+
+@pytest.mark.quick
+def test_space_before_colon_is_accepted():
+    assert line_has_ok("# ok : a.b.c")
+    assert line_has_rule("# ruleid : a.b.c")
+
+
+@pytest.mark.quick
 def test_relatively_eq():
     p1 = Path("rules")
     p2 = Path("tests")
