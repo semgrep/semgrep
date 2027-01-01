@@ -40,3 +40,12 @@ TESTS = [
 def test_parse_size() -> None:
     for input, expected_output in TESTS:
         assert parse_size(input) == expected_output
+
+
+@pytest.mark.quick
+@pytest.mark.parametrize(
+    "input", ["inf", "inf MB", "-inf", "nan", "1e999", "1e308 TB", "-5", "-5 MB"]
+)
+def test_parse_size_rejects_non_finite_and_negative(input: str) -> None:
+    with pytest.raises(ValueError):
+        parse_size(input)

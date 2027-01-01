@@ -53,7 +53,18 @@ def parse_size(input: str) -> int:
     else:
         raise ValueError(f"Invalid representation for a number of bytes: '{input}'")
     if unit in UNITS:
-        return int(float(number) * UNITS[unit])
+        import math
+
+        value = float(number) * UNITS[unit]
+        # float() accepts 'inf'/'nan' and overflows to inf for inputs such
+        # as '1e999'; int() then raises OverflowError, which the click type
+        # does not turn into a usage error. A negative size is meaningless
+        # for --max-target-bytes, so reject both here as ValueError.
+        if not math.isfinite(value) or value < 0:
+            raise ValueError(
+                f"Invalid representation for a number of bytes: '{input}'"
+            )
+        return int(value)
     else:
         raise ValueError(f"Invalid representation for a number of bytes: '{input}'")
 
